@@ -595,6 +595,14 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   mitigation. Set `$env:PLAYWRIGHT_BROWSERS_PATH = "$env:LOCALAPPDATA\ms-playwright"` before
   `playwright install` or the browser lands in a sandbox cache. Target is `/vtt/join`, not `/vtt/`.
   Downloads are saved to `C:\Install` (or `harness/downloads`).
+- **The harness browser is Playwright's pinned, Juggler-patched Firefox Nightly, never stock
+  Firefox** — the version is Playwright's choice per release (playwright 1.62.1 → build 1538 →
+  Firefox 153.0), and it always trails current Nightly. Nothing we configured pins it.
+  `navigator.userAgent` over `/eval` reports the running one. Upgrade by bumping the `playwright`
+  dep and re-running `npm run setup` (then confirm the persistent profile still logs in). Exact
+  parity with the table's own browser is not obtainable from Playwright; if a rendering or codec
+  difference ever matters (MediaRecorder for push-to-log is the known candidate), verify that
+  feature in a stock browser by hand.
 
 ### What each diagnostic channel can see
 
