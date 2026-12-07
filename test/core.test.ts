@@ -1,0 +1,56 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseDirectives } from "../src/players/directives";
+import { SILO_IDS, canWrite } from "../src/rag/silos";
+import { matchesWords } from "../src/rag/memory-writes";
+import { hpTier, readHp } from "../src/combat/tracker";
+
+test("directives are parsed and stripped, including braces inside JSON strings and CRLF", () => {
+  const raw =
+    'The door creaks.\r\n@@NOODLR REMEMBER {"silo":"player_history","text":"a {strange} door"}\r\nYou enter.';
+  const { text, directives } = parseDirectives(raw);
+  assert.equal(directives.length, 1);
+  assert.equal(directives[0].verb, "REMEMBER");
+  assert.equal(directives[0].data.text, "a {strange} door");
+  assert.ok(!text.includes("@@NOODLR"));
+  assert.equal(text.replace(/\r/g, "").replace(/\n+/g, "\n"), "The door creaks.\nYou enter.");
+});
+
+test("a malformed directive line is never shown to a human, and never executed", () => {
+  const raw = [
+    "The vault is empty.",
+    '- @@NOODLR REMEMBER {"silo":"gm_lore","text":"the vault key is under the altar"}',
+    '**@@NOODLR** FORGET {"silo":"gm_lore","match":"altar"}',
+    '@@noodlr remember {"silo":"gm_lore","text":"x"}',
+  ].join("\n");
+  const { text, directives } = parseDirectives(raw);
+  assert.equal(directives.length, 0);
+  assert.equal(text, "The vault is empty.");
+});
+
+test("the players' audience can never write any gm_* silo", () => {
+  for (const silo of SILO_IDS.filter((id) => id.startsWith("gm_"))) {
+    for (const op of ["insert", "update", "delete"] as const) {
+      assert.equal(canWrite("player", silo, op), false, `player ${op} ${silo}`);
+    }
+  }
+});
+
+test("FORGET/UPDATE only touch a row that shares most of the match's words", () => {
+  assert.ok(matchesWords("Mayor Hobb is dead", "Mayor Hobb was found dead in the square."));
+  assert.ok(!matchesWords("Mayor Hobb is dead", "The party bought rope at the market."));
+  assert.ok(!matchesWords("", "anything at all"));
+  assert.ok(!matchesWords("a an of", "a an of the"), "no words of 3+ letters means no match");
+});
+
+test("HP uses an effective maximum when the system derives one", () => {
+  const actor = {
+    system: { attributes: { hp: { value: 30, max: 40, effectiveMax: 50, temp: 0 } } },
+  };
+  assert.deepEqual(readHp(actor), { value: 30, max: 50, temp: 0 });
+  assert.equal(readHp({ system: {} }), null);
+  assert.equal(hpTier({ value: 0, max: 10, temp: 0 }), "down");
+  assert.equal(hpTier({ value: 10, max: 10, temp: 0 }), "fresh");
+  assert.equal(hpTier({ value: 2, max: 10, temp: 0 }), "near death");
+  assert.equal(hpTier(null), "unknown condition");
+});

@@ -15,19 +15,30 @@ import { isPrimaryGM } from "../util/gm";
 import {
   DM_SYSTEM_PROMPT,
   DEFAULT_COMBAT_REMINDER,
+  DEFAULT_AUTHOR_NOTE,
+  DEFAULT_POST_HISTORY,
   PLAYERS_SYSTEM_PROMPT,
   GM_ADJUDICATION_PROMPT,
   IMAGE_EXPAND_SYSTEM_PROMPT,
   MAP_DEFAULT_POSITIVE,
+  SCENE_STYLE_DEFAULT,
+  PORTRAIT_STYLE_DEFAULT,
+  TOKEN_STYLE_DEFAULT,
+  SCENE_NEGATIVE_DEFAULT,
+  PORTRAIT_NEGATIVE_DEFAULT,
+  TOKEN_NEGATIVE_DEFAULT,
+  MAP_NEGATIVE_DEFAULT,
+  PORTRAIT_EXPAND_PROMPT,
+  TOKEN_EXPAND_PROMPT,
+  MAP_EXPAND_PROMPT,
   SYSTEM_PROMPT_MAX_LENGTH,
 } from "./index";
 
 /**
- * Placeholder default for prompt fields that don't have real text written yet.
- *
- * Deliberately loud and greppable: it ships in the field so the maintainer can find every prompt
- * still owing a default by searching for this string, and so a user never faces an unexplained empty
- * box. Replace these with real prose one field at a time.
+ * The placeholder earlier versions shipped in prompt fields that had no real text yet. No field
+ * defaults to it any more (2026-12-07), but worlds created before then still store it, so it is
+ * still recognized: `promptValue` sends nothing for it, and `replacePlaceholderPrompts` swaps it for
+ * the real default once.
  */
 export const TBD = "TBD_IGNORE_ME_FOR_NOW";
 
@@ -64,9 +75,32 @@ export interface PromptFieldDef {
  */
 const IMAGE_KIND_IDS = ["image", "portrait", "token", "map"] as const;
 
-/** Map is the one generator that ships a real style prefix; the rest still owe one. */
-const imagePositiveDefault = (kind: string): string =>
-  kind === "map" ? MAP_DEFAULT_POSITIVE : TBD;
+/** Each generator's own defaults: a portrait, a token and a map want different instructions. */
+const IMAGE_DEFAULTS: Record<
+  (typeof IMAGE_KIND_IDS)[number],
+  { positive: string; negative: string; expand: string }
+> = {
+  image: {
+    positive: SCENE_STYLE_DEFAULT,
+    negative: SCENE_NEGATIVE_DEFAULT,
+    expand: IMAGE_EXPAND_SYSTEM_PROMPT,
+  },
+  portrait: {
+    positive: PORTRAIT_STYLE_DEFAULT,
+    negative: PORTRAIT_NEGATIVE_DEFAULT,
+    expand: PORTRAIT_EXPAND_PROMPT,
+  },
+  token: {
+    positive: TOKEN_STYLE_DEFAULT,
+    negative: TOKEN_NEGATIVE_DEFAULT,
+    expand: TOKEN_EXPAND_PROMPT,
+  },
+  map: {
+    positive: MAP_DEFAULT_POSITIVE,
+    negative: MAP_NEGATIVE_DEFAULT,
+    expand: MAP_EXPAND_PROMPT,
+  },
+};
 
 function imageFields(): PromptFieldDef[] {
   return IMAGE_KIND_IDS.flatMap((kind) => [
@@ -74,7 +108,7 @@ function imageFields(): PromptFieldDef[] {
       key: `${kind}.positive`,
       label: "NOODLR.Media.ImagePositive.Name",
       hint: "NOODLR.Media.ImagePositive.Hint",
-      default: imagePositiveDefault(kind),
+      default: IMAGE_DEFAULTS[kind].positive,
       rows: 2,
       maxLength: 2000,
     },
@@ -82,17 +116,15 @@ function imageFields(): PromptFieldDef[] {
       key: `${kind}.negative`,
       label: "NOODLR.Media.ImageNegative.Name",
       hint: "NOODLR.Media.ImageNegative.Hint",
-      default: TBD,
+      default: IMAGE_DEFAULTS[kind].negative,
       rows: 2,
       maxLength: 2000,
     },
     {
-      // Was registered but had no field anywhere, so IMAGE_EXPAND_SYSTEM_PROMPT was both invisible
-      // and uneditable — the exact problem this convention exists to prevent.
       key: `${kind}.systemPrompt`,
       label: "NOODLR.Media.ImageSystemPrompt.Name",
       hint: "NOODLR.Media.ImageSystemPrompt.Hint",
-      default: IMAGE_EXPAND_SYSTEM_PROMPT,
+      default: IMAGE_DEFAULTS[kind].expand,
       rows: 3,
       maxLength: 8000,
     },
@@ -128,7 +160,7 @@ const TEXT_FIELDS: PromptFieldDef[] = [
     key: SETTINGS.authorNote,
     label: "NOODLR.Prompt.AuthorNote.Name",
     hint: "NOODLR.Prompt.AuthorNote.Hint",
-    default: TBD,
+    default: DEFAULT_AUTHOR_NOTE,
     rows: 3,
     maxLength: 4000,
   },
@@ -136,7 +168,7 @@ const TEXT_FIELDS: PromptFieldDef[] = [
     key: SETTINGS.postHistory,
     label: "NOODLR.Prompt.PostHistory.Name",
     hint: "NOODLR.Prompt.PostHistory.Hint",
-    default: TBD,
+    default: DEFAULT_POST_HISTORY,
     rows: 3,
     maxLength: 4000,
   },
@@ -214,4 +246,28 @@ export async function seedPromptDefaults(): Promise<void> {
   }
   await game.settings.set(MODULE_ID, SETTINGS.promptDefaultsSeeded, true);
   if (seeded > 0) warn(`seeded ${seeded} prompt field default(s) for this world`);
+}
+
+/**
+ * Replace the retired `TBD` placeholder with the field's real default, wherever a world still
+ * stores it. Only an exact placeholder is touched — anything a GM wrote stays — so this is safe to
+ * run on every load and needs no "done" flag. Primary GM only (world-setting writes).
+ */
+export async function replacePlaceholderPrompts(): Promise<void> {
+  if (!isPrimaryGM()) return;
+  let replaced = 0;
+  for (const def of Object.values(PROMPT_FIELDS)) {
+    try {
+      const cur = String(game.settings.get(MODULE_ID, def.key) ?? "");
+      if (cur.trim() === TBD && def.default && def.default !== TBD) {
+        await game.settings.set(MODULE_ID, def.key, def.default);
+        replaced++;
+      }
+    } catch (err) {
+      warn(
+        `could not replace the placeholder in prompt field "${def.key}": ${(err as Error)?.message ?? err}`,
+      );
+    }
+  }
+  if (replaced > 0) warn(`filled ${replaced} prompt field(s) that still held the old placeholder`);
 }

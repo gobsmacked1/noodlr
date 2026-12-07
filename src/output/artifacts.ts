@@ -20,8 +20,8 @@
 
 import { MODULE_ID, SOCKET, RETRY_WINDOW_MS, log } from "../constants";
 import { getRagClient, isRagEnabled, getEmbedOverride } from "../rag/config";
-import { IMPORTANCE, withImportance } from "../rag/importance";
-import type { SiloId } from "../rag/silos";
+import { IMPORTANCE } from "../rag/importance";
+import { canWrite, isSiloId, type SiloId } from "../rag/silos";
 import { setLedgerEntry, type LedgerEntry } from "../media/storage";
 import type { ImageKind } from "../media/config";
 import { bumpStats } from "../util/stats";
@@ -34,6 +34,8 @@ export interface RegenSpec {
   description: string;
   entityKey?: string;
   seconds?: number;
+  /** GM-prep output: a Retry must stay hidden too, never broadcast. */
+  hidden?: boolean;
 }
 
 /** What the GM commits to memory when the window closes (all optional/best-effort). */
@@ -85,8 +87,29 @@ export function artifactFlags(input: ArtifactInput): Record<string, unknown> {
   return { [MODULE_ID]: { sceneArt: true, artifact: flag } };
 }
 
+/**
+ * The artifact flag, but only when it is the real author's own: any user may create a chat message
+ * carrying arbitrary `flags.noodlr.*`, so a flag whose `authorId` is not the message's actual author
+ * is a forgery and is ignored everywhere.
+ */
 function getArtifact(message: any): ArtifactFlag | undefined {
-  return message?.getFlag?.(MODULE_ID, "artifact") as ArtifactFlag | undefined;
+  const art = message?.getFlag?.(MODULE_ID, "artifact") as ArtifactFlag | undefined;
+  if (!art || typeof art !== "object") return undefined;
+  const authorId = message?.author?.id ?? message?.user?.id;
+  if (!authorId || art.authorId !== authorId) return undefined;
+  return art;
+}
+
+/**
+ * What the GM may commit for this card. A GM-authored card is the module's own output. A
+ * player-authored card may only write a silo the players' audience can write, and never the
+ * world-scoped continuity ledger.
+ */
+function trustedCommit(message: any, commit: ArtifactCommit): ArtifactCommit | undefined {
+  if (message?.author?.isGM) return commit;
+  const rag = commit.rag;
+  if (!rag || !isSiloId(rag.silo) || !canWrite("player", rag.silo, "insert")) return undefined;
+  return { rag };
 }
 
 function canControl(art: ArtifactFlag): boolean {
@@ -121,12 +144,14 @@ async function doCommit(commit: ArtifactCommit): Promise<void> {
       await setLedgerEntry(commit.ledger.kind, commit.ledger.entityKey, commit.ledger.entry);
     }
     if (commit.rag && isRagEnabled()) {
+      // Importance and retraction are ours to set, not the flag's.
+      const { importance: _i, retracted: _r, ...meta } = commit.rag.metadata ?? {};
       const res = await getRagClient().ingest(
         commit.rag.silo,
         [
           {
-            text: commit.rag.text,
-            metadata: withImportance(commit.rag.metadata, IMPORTANCE.artifact),
+            text: String(commit.rag.text ?? ""),
+            metadata: { ...meta, importance: IMPORTANCE.artifact },
           },
         ],
         getEmbedOverride(),
@@ -155,7 +180,8 @@ async function runCleanup(cleanup: ArtifactCleanup): Promise<void> {
 async function retireLocal(message: any): Promise<void> {
   cancelCommit(message.id);
   const art = getArtifact(message);
-  if (art?.cleanup) await runCleanup(art.cleanup);
+  // Only the module's own (GM-authored) cards name a playlist sound to delete.
+  if (art?.cleanup && message?.author?.isGM) await runCleanup(art.cleanup);
   try {
     await message.delete();
   } catch (err) {
@@ -179,18 +205,21 @@ async function requestRetire(message: any): Promise<void> {
   removeActions(message.id);
 }
 
-/** GM handler for a player's socket retire request. Verifies the requester is the author. */
-export function handleArtifactSocket(data: unknown): void {
+/**
+ * GM handler for a player's socket retire request. `senderId` is the authenticated sender Foundry's
+ * server appends to every module socket message; the payload's own `by` is client-written and is
+ * not trusted. Only the author of a genuine artifact card may retire it.
+ */
+export function handleArtifactSocket(data: unknown, senderId: string): void {
   // Primary GM only: the request reaches every connected GM, and a second client racing to delete
   // the same message (and clean up the same playlist) just logs a failure for the loser.
   if (!isPrimaryGM()) return;
   const d = data as Partial<RetireSocket> | undefined;
-  if (d?.type !== "artifact-retire" || !d.messageId) return;
+  if (d?.type !== "artifact-retire" || typeof d.messageId !== "string") return;
   const message = (game.messages as any)?.get(d.messageId);
   if (!message) return;
   const art = getArtifact(message);
-  // Only the author may retire via socket (the GM never uses the socket — it retires locally).
-  if (art && d.by && art.authorId !== d.by) return;
+  if (!art || art.authorId !== senderId) return;
   void retireLocal(message);
 }
 
@@ -201,15 +230,28 @@ async function regenerate(gen: RegenSpec): Promise<void> {
     if (gen.fn === "image") {
       const { createAndShareImage } = await import("../media/scene-art");
       await createAndShareImage(
-        { description: gen.description, entityKey: gen.entityKey, title: gen.entityKey },
+        {
+          description: gen.description,
+          entityKey: gen.entityKey,
+          title: gen.entityKey,
+          hidden: gen.hidden,
+        },
         gen.kind ?? "image",
       );
     } else if (gen.fn === "music") {
       const { createAndPlayMusic } = await import("../media/av-gen");
-      await createAndPlayMusic({ description: gen.description, seconds: gen.seconds });
+      await createAndPlayMusic({
+        description: gen.description,
+        seconds: gen.seconds,
+        hidden: gen.hidden,
+      });
     } else if (gen.fn === "video") {
       const { createAndShareVideo } = await import("../media/av-gen");
-      await createAndShareVideo({ description: gen.description, seconds: gen.seconds });
+      await createAndShareVideo({
+        description: gen.description,
+        seconds: gen.seconds,
+        hidden: gen.hidden,
+      });
     }
   } catch (err) {
     log("artifact regenerate failed:", err);
@@ -327,7 +369,9 @@ export function registerArtifactHooks(): void {
     if (!isPrimaryGM()) return;
     const art = getArtifact(message);
     if (!art?.commit) return;
-    scheduleCommit(message.id, art.commit, Number(message.timestamp ?? Date.now()));
+    const commit = trustedCommit(message, art.commit);
+    if (!commit) return;
+    scheduleCommit(message.id, commit, Number(message.timestamp ?? Date.now()));
   });
 
   // Cancelling stays open to any GM: if the designation changes while a commit is pending, the

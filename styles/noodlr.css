@@ -266,7 +266,7 @@
   gap: 0.5rem;
 }
 
-/* Per-creature voice assignment table (collapsed inside a <details>). */
+/* Per-creature voice assignment table (the Creature Voices window). */
 .noodlr-creature-table {
   width: 100%;
   border-collapse: collapse;
@@ -361,66 +361,6 @@
   gap: 0.5rem;
   align-items: center;
   flex-wrap: wrap;
-}
-
-/* Developer-only compendium export. Tinted so it never reads as part of normal play. */
-.noodlr-memory__dev {
-  border-style: dashed;
-  background: rgba(120, 90, 200, 0.06);
-}
-
-/* A world can carry 60+ packs, so the list scrolls rather than pushing the buttons off-window. */
-.noodlr-memory__packlist {
-  max-height: 14rem;
-  overflow-y: auto;
-  border: 1px solid var(--color-border-light-tertiary, #666);
-  border-radius: 4px;
-  padding: 0.25rem 0.5rem;
-}
-
-.noodlr-memory__packrow {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  padding: 0.1rem 0;
-  cursor: pointer;
-}
-
-.noodlr-memory__packrow:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.noodlr-memory__packtype {
-  margin-left: auto;
-  opacity: 0.6;
-  font-size: 0.85em;
-}
-
-/* Finished exports, one clickable link each. The GM must click them; a browser will not save a
-   batch of files without a user gesture behind every one. */
-.noodlr-memory__exportfiles {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  max-height: 14rem;
-  overflow-y: auto;
-}
-
-.noodlr-memory__exportfile {
-  padding: 0.15rem 0.3rem;
-  border-radius: 3px;
-  font-family: monospace;
-  font-size: 0.9em;
-}
-
-.noodlr-memory__exportfile:hover {
-  background: rgba(120, 90, 200, 0.12);
-}
-
-/* Dimmed once clicked, so a long list stays legible about what is still outstanding. */
-.noodlr-memory__exportfile.is-saved {
-  opacity: 0.45;
-  text-decoration: line-through;
 }
 
 .noodlr-danger {

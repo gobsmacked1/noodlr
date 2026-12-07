@@ -8,7 +8,7 @@
 // the turn is committed to the `chat` RAG silo when the window closes (players never write RAG).
 
 import { MODULE_ID, RETRY_WINDOW_MS } from "../constants";
-import { Conversation } from "../chat/conversation";
+import { Conversation, TurnAbortedError } from "../chat/conversation";
 import { getAssistantName, localizeWithAssistant } from "../chat/assistant";
 import { ChatClientError } from "../providers/chat-client";
 import { getFeatureConfig } from "../providers/config";
@@ -17,7 +17,7 @@ import { renderMarkdown } from "../util/markdown";
 import { sanitizeUserText } from "../util/sanitize";
 import type { ResolvedRoll } from "../dice/roll-macros";
 import { getTtsAutoRead } from "../media/config";
-import { speak, speakShared } from "../media/tts";
+import { speak, speakShared, warnSpeechFailed } from "../media/tts";
 import { getRagClient, isRagEnabled, getEmbedOverride } from "../rag/config";
 import { IMPORTANCE, withImportance } from "../rag/importance";
 import { bumpStats } from "../util/stats";
@@ -107,6 +107,15 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   #liveEntry: TranscriptEntry | null = null;
   /** The current retry-able turn (only the latest turn carries controls). */
   #turn: ActiveTurn | null = null;
+
+  /**
+   * Closing the window stops a reply in flight. The conversation is shared across instances, so a
+   * stream left running here would interleave with a turn started from a reopened panel.
+   */
+  _onClose(options: unknown): void {
+    this.#abort?.abort();
+    (super._onClose as ((o: unknown) => void) | undefined)?.call(this, options);
+  }
 
   /** Typed accessor for the root element (base `element` is loosely typed `any`). */
   #root(): HTMLElement | null {
@@ -252,9 +261,7 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
           const rendered = this.#appendMessage(this.#liveEntry);
           bodyEl = rendered.bodyEl;
           turn.assistantMsgEl = rendered.msgEl;
-          // "Hide output" is a sticky checkbox, so it silently keeps applying to every later turn.
-          // Mark each affected reply instead of relying on the GM noticing the box is still ticked
-          // (the symptom otherwise reads as "the table stopped seeing and hearing anything").
+          // Badge every reply the players will never see, so a hidden turn is obvious at a glance.
           if (turn.hidden) this.#markHidden(rendered.msgEl);
         },
         onDelta: (delta: string) => {
@@ -274,7 +281,11 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
           // A hidden turn must stay local. Broadcasting it would read the GM's secret aloud on every
           // player's machine, and the stored file sits at a predictable, unauthenticated URL — the
           // text was hidden while the voice gave it away. `speak()` never leaves this tab.
-          if (getTtsAutoRead()) void (turn.hidden ? speak(finalText) : speakShared(finalText));
+          if (getTtsAutoRead()) {
+            (turn.hidden ? speak(finalText) : speakShared(finalText)).catch((err: unknown) =>
+              warnSpeechFailed(err),
+            );
+          }
           // Attach/refresh controls on the latest assistant bubble. The 60 s window (re)starts
           // here, so it always begins once the final rendered output is displayed.
           turn.finalText = finalText;
@@ -284,9 +295,13 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
         },
       });
     } catch (err) {
-      const msg = err instanceof ChatClientError ? err.message : String(err);
-      this.#appendMessage({ role: "error", author: "Error", content: msg, html: false });
       this.#turn = null;
+      // A stopped turn is not an error: the partial text stays on screen as it was, and nothing
+      // about it was finalized (see TurnAbortedError).
+      if (!(err instanceof TurnAbortedError)) {
+        const msg = err instanceof ChatClientError ? err.message : String(err);
+        this.#appendMessage({ role: "error", author: "Error", content: msg, html: false });
+      }
     } finally {
       this.#liveEntry = null;
       this.#setStreaming(false);

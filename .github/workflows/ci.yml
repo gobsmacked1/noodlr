@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      # onnxruntime-node (a transformers.js dependency the browser build never loads) would download
+      # hundreds of MB of CUDA libraries on linux-x64; its install script honours this switch.
+      - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      # Packaging (scripts/package.ps1) is a local release step: it needs the ONNX weights that
+      # `npm run fetch-model` downloads, and it zips for a GitHub release. The build alone is the
+      # CI signal that every chunk resolves.
+      - run: npm run build

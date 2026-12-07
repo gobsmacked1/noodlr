@@ -74,7 +74,7 @@ export function speakerFor(subject: any, fallbackName?: string): Record<string, 
  * Ownership is tested with `testUserPermission` rather than a raw `ownership[userId] === 3` lookup, because
  * Foundry resolves ownership through the default row and its ownership dialog *deletes* the per-user entry
  * for anyone left on "Default" — so a world set to "All Players: Owner" has nothing for a raw lookup to
- * match. Same hole that made midi prompt the GM for everything; see `rollerForActor`.
+ * match — hence `testUserPermission`, never `ownership[id] === 3`.
  */
 export function playedTokens(user: any): any[] {
   const out: any[] = [];

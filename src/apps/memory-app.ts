@@ -3,8 +3,7 @@
 // settings live in the Memory & Knowledge window; this window handles the data actions.
 // Opened from the Memory & Knowledge window's "Manage Memory" button.
 
-import { MODULE_ID, isDeveloperMode, warn } from "../constants";
-import { exportPacks, type ExportResult } from "../dev/pack-export";
+import { MODULE_ID, warn } from "../constants";
 import { getRagClient, isRagEnabled } from "../rag/config";
 import { RagClientError } from "../rag/client";
 import { SILOS, SILO_IDS, isSiloId, type SiloId } from "../rag/silos";
@@ -38,8 +37,6 @@ export class NoodlrMemoryApp extends HandlebarsApplicationMixin(ApplicationV2) {
       resetSilo: NoodlrMemoryApp.#onResetSilo,
       ingestPack: NoodlrMemoryApp.#onIngestPack,
       ingestFile: NoodlrMemoryApp.#onIngestFile,
-      exportPacks: NoodlrMemoryApp.#onExportPacks,
-      selectAllPacks: NoodlrMemoryApp.#onSelectAllPacks,
       cancelJob: NoodlrMemoryApp.#onCancelJob,
       resumeJob: NoodlrMemoryApp.#onResumeJob,
       cancelAllJobs: NoodlrMemoryApp.#onCancelAll,
@@ -48,8 +45,6 @@ export class NoodlrMemoryApp extends HandlebarsApplicationMixin(ApplicationV2) {
   };
 
   static PARTS = { main: { template: `modules/${MODULE_ID}/templates/memory.hbs` } };
-
-  #busy = false;
 
   async _prepareContext(): Promise<Record<string, unknown>> {
     const enabled = isRagEnabled();
@@ -101,7 +96,6 @@ export class NoodlrMemoryApp extends HandlebarsApplicationMixin(ApplicationV2) {
       silos,
       siloOptions,
       packs,
-      developer: isDeveloperMode(),
     };
   }
 
@@ -215,131 +209,10 @@ export class NoodlrMemoryApp extends HandlebarsApplicationMixin(ApplicationV2) {
     ui.notifications?.info(game.i18n.format("NOODLR.Rag.Queue.Queued", { label: file.name }));
   }
 
-  /**
-   * Export the ticked packs as JSONL for the offline rules miner.
-   *
-   * Separate from ingest on purpose: this writes complete, untruncated documents to disk and sends
-   * nothing anywhere, whereas ingest summarizes and embeds. Sharing a button would eventually mean
-   * sharing an extraction path, and a truncated export silently produces a wrong gap inventory.
-   */
-  static async #onExportPacks(this: NoodlrMemoryApp): Promise<void> {
-    if (this.#busy) return;
-    const root = this.element as HTMLElement | null;
-    const checked = [
-      ...(root?.querySelectorAll<HTMLInputElement>('[data-role="export-pack"]') ?? []),
-    ]
-      .filter((box) => box.checked)
-      .map((box) => box.value);
-
-    if (checked.length === 0) {
-      ui.notifications?.warn(game.i18n.localize("NOODLR.Dev.ExportNoPacks"));
-      return;
-    }
-
-    this.#busy = true;
-    const status = root?.querySelector<HTMLElement>('[data-role="export-status"]');
-    const list = root?.querySelector<HTMLElement>('[data-role="export-files"]');
-    const say = (text: string) => {
-      if (status) status.textContent = text;
-    };
-
-    this.#releaseExportUrls();
-    if (list) list.replaceChildren();
-
-    say(game.i18n.format("NOODLR.Dev.ExportStart", { count: checked.length }));
-    try {
-      const { results, failures } = await exportPacks(
-        checked,
-        (p) => say(`${p.pack}: ${p.processed}/${p.total}`),
-        (result) => this.#addExportLink(list, result),
-      );
-
-      const documents = results.reduce((sum, r) => sum + r.documents, 0);
-      // Records outnumber documents wherever a creature carries features: each trait, action,
-      // reaction and legendary action is its own mining unit, because that is what holds one rule.
-      const records = results.reduce((sum, r) => sum + r.records, 0);
-      const megabytes = (results.reduce((sum, r) => sum + r.bytes, 0) / 1_048_576).toFixed(1);
-      say(
-        game.i18n.format("NOODLR.Dev.ExportDone", {
-          packs: results.length,
-          documents,
-          records,
-          size: megabytes,
-        }),
-      );
-      for (const failure of failures) {
-        ui.notifications?.error(`${failure.packId}: ${failure.error}`);
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      say(msg);
-      ui.notifications?.error(msg);
-    } finally {
-      this.#busy = false;
-    }
-  }
-
-  /** Object URLs handed to the export links, released when the window closes or a run restarts. */
-  #exportUrls: string[] = [];
-
-  /**
-   * Hold the blobs until the window closes.
-   *
-   * Revoking on a timer would be simpler and wrong: an export is tens of megabytes per pack and the
-   * GM may work through a dozen links at their own pace, so a link that expired while they were
-   * still saving would fail with nothing to explain it.
-   */
   _onClose(options?: unknown): void {
-    this.#releaseExportUrls();
     this.#unsubscribe?.();
     this.#unsubscribe = undefined;
     (super._onClose as ((o?: unknown) => void) | undefined)?.call(this, options);
-  }
-
-  /**
-   * Offer one finished pack as a link the GM clicks.
-   *
-   * A link rather than a scripted download, because a scripted one cannot be made to work: browsers
-   * block a burst of programmatic saves, so only the first arrives, and the rest fail with no error
-   * anywhere. A click on a real anchor carries a user gesture, so every file saves and every file
-   * keeps the name in its `download` attribute.
-   */
-  #addExportLink(list: HTMLElement | null | undefined, result: ExportResult): void {
-    if (!list) return;
-    const url = URL.createObjectURL(result.blob);
-    this.#exportUrls.push(url);
-
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = result.file;
-    anchor.className = "noodlr-memory__exportfile";
-    anchor.append(
-      Object.assign(document.createElement("i"), { className: "fa-solid fa-download" }),
-      document.createTextNode(
-        ` ${result.file} — ${result.records} records, ${(result.bytes / 1_048_576).toFixed(1)} MB`,
-      ),
-    );
-    // A saved link dims, so a long list stays legible about what is still outstanding.
-    anchor.addEventListener("click", () => anchor.classList.add("is-saved"));
-    list.append(anchor);
-  }
-
-  #releaseExportUrls(): void {
-    for (const url of this.#exportUrls) URL.revokeObjectURL(url);
-    this.#exportUrls = [];
-  }
-
-  /** Tick or untick every pack checkbox at once; 60-odd packs is too many to click through. */
-  static #onSelectAllPacks(this: NoodlrMemoryApp, _event: Event, target: HTMLElement): void {
-    const root = this.element as HTMLElement | null;
-    const boxes = [
-      ...(root?.querySelectorAll<HTMLInputElement>('[data-role="export-pack"]') ?? []),
-    ];
-    const turnOn = boxes.some((box) => !box.checked);
-    boxes.forEach((box) => (box.checked = turnOn));
-    target.textContent = game.i18n.localize(
-      turnOn ? "NOODLR.Dev.ExportSelectNone" : "NOODLR.Dev.ExportSelectAll",
-    );
   }
 
   /**
@@ -371,9 +244,9 @@ export class NoodlrMemoryApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     // Everything that would embed against the same key, or move the ground under a running job, is
     // locked while the queue has work. The ingest buttons are deliberately NOT locked: they queue.
-    for (const sel of ['[data-action="ingestFile"]', '[data-action="exportPacks"]']) {
-      root.querySelectorAll<HTMLButtonElement>(sel).forEach((b) => (b.disabled = active));
-    }
+    root
+      .querySelectorAll<HTMLButtonElement>('[data-action="ingestFile"]')
+      .forEach((b) => (b.disabled = active));
     root
       .querySelectorAll<HTMLButtonElement>('[data-action="resetSilo"]')
       .forEach((b) => (b.disabled = active));

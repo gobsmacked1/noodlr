@@ -66,7 +66,8 @@ const options = {
   sourcemap: true,
   // Node-only backends transformers.js may reference; never used in the browser build.
   external: ["onnxruntime-node", "sharp"],
-  // Keep output human-inspectable during early development; minify at packaging time.
+  // Never minified, release builds included: console stack traces from play are the primary
+  // diagnostic channel, and they need readable names and line numbers.
   minify: false,
   logLevel: "info",
   banner: {

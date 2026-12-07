@@ -1,8 +1,8 @@
 // Noodlr entry point. Wires lifecycle hooks, registers settings + keybindings, exposes a
-// small module API, and provides launch points for the (stub) chat panel. Everything
-// here is our own clean-room code written against Foundry v14's public API.
+// small module API, routes the module socket, and provides launch points for the chat panels.
+// Everything here is our own clean-room code written against Foundry v14's public API.
 
-import { MODULE_ID, KEYBINDINGS, SOCKET, debug, log } from "./constants";
+import { MODULE_ID, KEYBINDINGS, SOCKET, debug, log, warn } from "./constants";
 import { registerSettings } from "./settings";
 import { registerStatsSettings } from "./util/stats";
 import { sanitizeUserText } from "./util/sanitize";
@@ -14,14 +14,14 @@ import { NoodlrAudioGenApp } from "./apps/audio-gen-app";
 import { NoodlrImageGenApp } from "./apps/image-gen-app";
 import { NoodlrSecurityApp } from "./apps/security-app";
 import { registerNoodlrPartials } from "./apps/partials";
-import { seedPromptDefaults } from "./prompts/fields";
+import { replacePlaceholderPrompts, seedPromptDefaults } from "./prompts/fields";
 import { NoodlrMemoryApp, rebuildIngestTask } from "./apps/memory-app";
 import { restoreIngestQueue } from "./rag/ingest-queue";
 import { isRagEnabled } from "./rag/config";
 import { isPrimaryGM } from "./util/gm";
 import { NoodlrLorebookApp } from "./apps/lorebook-app";
 import { NoodlrRagBrowserApp } from "./apps/rag-browser-app";
-import { speak, stopSpeaking } from "./media/tts";
+import { speak, stopSpeaking, warnSpeechFailed } from "./media/tts";
 import { createAndShareImage } from "./media/scene-art";
 import { createAndPlayMusic, createAndShareVideo } from "./media/av-gen";
 import { ensureMediaFolder, scopeMediaFolder } from "./media/storage";
@@ -34,21 +34,21 @@ import {
   IMAGE_KIND_META,
   type ImageKind,
 } from "./media/config";
-import { refreshPushToLogButton, pushToLog, type TranscriptPayload } from "./media/push-to-log";
+import { refreshPushToLogButton, pushToLog } from "./media/push-to-log";
 import { registerArtifactHooks, handleArtifactSocket } from "./output/artifacts";
 import { initChatSniffer } from "./log/chat-sniffer";
 import { initAdjudicationCapture } from "./players/adjudication";
 import { surveyPlayed } from "./util/played-survey";
-import { exportPacks } from "./dev/pack-export";
 import {
   PLAYER_ASK,
   PLAYER_ACK,
   PLAYER_ACK_HOOK,
   handlePlayerAsk,
   handlePlayerAckSocket,
-  type PlayerAskPayload,
+  playerAskFromSocket,
   type PlayerAckPayload,
   type PlayerBotFlag,
+  type SocketSender,
 } from "./players/relay";
 
 /** Public surface other code (macros, console, future features) can call. */
@@ -71,8 +71,6 @@ export interface NoodlrApi {
   generateVideo(description: string): Promise<void>;
   togglePushToLog(): void;
   surveyPlayed(): Record<string, unknown>;
-  /** Developer only: write compendiums to disk as JSONL. */
-  exportPacks(packIds: string[]): Promise<unknown>;
 }
 
 const api: NoodlrApi = {
@@ -111,7 +109,7 @@ const api: NoodlrApi = {
   openRagBrowser: () => {
     new NoodlrRagBrowserApp().render({ force: true });
   },
-  speak: (text: string) => void speak(text),
+  speak: (text: string) => void speak(text).catch(warnSpeechFailed),
   stopSpeaking: () => stopSpeaking(),
   generateSceneImage: (description: string) => createAndShareImage({ description }),
   generateMusic: (description: string) => createAndPlayMusic({ description }),
@@ -119,12 +117,6 @@ const api: NoodlrApi = {
   togglePushToLog: () => pushToLog.toggle(),
   /** Which character each connected user is actually playing, versus the one Foundry falls back to. */
   surveyPlayed: () => surveyPlayed(),
-  /**
-   * Bulk compendium export. Ticking sixty checkboxes is worse than one console call:
-   *   api.exportPacks(game.packs.filter(p => p.metadata.packageName.startsWith("dnd-")).map(p => p.collection))
-   */
-  exportPacks: (packIds: string[]) =>
-    exportPacks(packIds, (p) => log(`${p.pack}: ${p.processed}/${p.total}`)),
 };
 
 Hooks.once("init", () => {
@@ -147,34 +139,53 @@ Hooks.once("ready", () => {
 
   // GM receives relayed messages from player clients: push-to-log transcripts, requests to retire
   // (delete + clean up) an AI-output artifact card, and players-only "Ask the Table" requests.
-  game.socket?.on(SOCKET, (data: { type?: string } & Record<string, unknown>) => {
-    // The GM's receipt for a player question is handled on EVERY client (the asking player needs it
-    // to know the request crossed the socket), so it must be routed before the GM-only gate.
-    if (data?.type === PLAYER_ACK) {
-      handlePlayerAckSocket(data as unknown as PlayerAckPayload);
-      return;
-    }
-    if (!game.user?.isGM) return;
-    debug("socket received", { type: data?.type });
-    if (data?.type === "transcript")
-      pushToLog.handleTranscript(data as unknown as TranscriptPayload);
-    else if (data?.type === "artifact-retire") handleArtifactSocket(data);
-    else if (data?.type === PLAYER_ASK) {
-      // Deliberately not debug-gated: whether a player's question reaches the GM at all is the one
-      // fact worth having in the log by default when this feature misbehaves.
-      log(`player question relayed from ${String(data.userName ?? "a player")}`);
-      void handlePlayerAsk(data as unknown as PlayerAskPayload);
-    }
-  });
+  // Foundry's server appends the authenticated sender's user id to every module socket message
+  // (`emit(event, data, this.user.id)` in its handleCustomSocket). That id is the only identity
+  // trusted below; ids and names inside `data` are written by the sending client.
+  game.socket?.on(
+    SOCKET,
+    (data: { type?: string } & Record<string, unknown>, senderId?: string) => {
+      const sender: SocketSender | undefined =
+        typeof senderId === "string" ? (game.users as any)?.get(senderId) : undefined;
+      // The GM's receipt for a player question is handled on EVERY client (the asking player needs it
+      // to know the request crossed the socket), so it must be routed before the GM-only gate.
+      if (data?.type === PLAYER_ACK) {
+        handlePlayerAckSocket(data as unknown as PlayerAckPayload, sender);
+        return;
+      }
+      if (!game.user?.isGM) return;
+      if (!sender) {
+        warn(`ignoring a "${String(data?.type)}" socket message with no known sender`);
+        return;
+      }
+      debug("socket received", { type: data?.type, from: sender.name });
+      if (data?.type === "transcript") pushToLog.handleRelayedTranscript(data, sender);
+      else if (data?.type === "artifact-retire") handleArtifactSocket(data, sender.id);
+      else if (data?.type === PLAYER_ASK) {
+        const ask = playerAskFromSocket(data, sender);
+        if (!ask) {
+          warn(`ignoring a malformed player question from ${sender.name}`);
+          return;
+        }
+        // Deliberately not debug-gated: whether a player's question reaches the GM at all is the one
+        // fact worth having in the log by default when this feature misbehaves.
+        log(`player question relayed from ${ask.userName}`);
+        void handlePlayerAsk(ask);
+      }
+    },
+  );
 
   Hooks.on(PLAYER_ACK_HOOK, (requestId: string) => NoodlrPlayerPanel.acknowledged(requestId));
 
   // Adopt players-only "Ask the Table" results into any open player panel (all clients). The
   // result rides a public ChatMessage (Foundry mirrors it), so this fires everywhere.
+  // The flag is only honoured on a GM-authored message: any user can create a message carrying
+  // arbitrary `flags.noodlr.*`, and the real answer is always posted from the GM's client.
   Hooks.on("createChatMessage", (message: any) => {
+    if (!message?.author?.isGM) return;
     const flag =
       message?.getFlag?.(MODULE_ID, "playerBot") ?? message?.flags?.[MODULE_ID]?.playerBot;
-    if (flag) NoodlrPlayerPanel.receive(flag as PlayerBotFlag);
+    if (flag && typeof flag.answer === "string") NoodlrPlayerPanel.receive(flag as PlayerBotFlag);
   });
 
   // Retry/Reject controls + deferred RAG commit for AI-generated media outputs.
@@ -192,8 +203,9 @@ Hooks.once("ready", () => {
       if (isPrimaryGM()) await scopeMediaFolder();
       await ensureMediaFolder();
     })();
-    // One-time: fill prompt fields left empty under the old "empty means use the default" rule.
-    void seedPromptDefaults();
+    // One-time: fill prompt fields left empty under the old "empty means use the default" rule,
+    // then swap any field still holding the retired TBD placeholder for its real default.
+    void seedPromptDefaults().then(replacePlaceholderPrompts);
     // Native Foundry chat-log capture -> unfiltered_chat silo (only the primary GM records; the
     // handler self-gates on the enable toggle + primary-GM check).
     initChatSniffer();

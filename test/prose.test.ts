@@ -36,7 +36,7 @@ test("the Troll's authoring note goes and the rule beside it stays", () => {
   assert.ok(!html.includes("Foundry Note"));
   assert.ok(!html.includes("manually"));
   assert.ok(!html.includes("Effects tab"));
-  // The clause the compiler and a rules question both need is still there.
+  // The clause a rules question needs is still there.
   assert.ok(html.includes("1 &amp;Reference[Exhaustion apply=false] level for each missing limb"));
   assert.ok(html.includes("15+ Slashing damage"));
 });

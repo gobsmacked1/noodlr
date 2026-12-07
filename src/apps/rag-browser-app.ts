@@ -142,19 +142,15 @@ export class NoodlrRagBrowserApp extends HandlebarsApplicationMixin(ApplicationV
     if (!hit || !this.#silo) return;
     const result = await this.#openEditor({ text: hit.text, silo: this.#silo, pickSilo: false });
     if (!result) return;
-    // UPDATE = delete the old row, then ingest the corrected text into the same collection.
+    // UPDATE = replace the row with the corrected text in the same collection. The record keeps
+    // its own metadata (source, importance, a retraction); only the text and timestamp change.
     try {
-      await getRagClient().delete(this.#silo, { ids: [hit.id] });
-      await getRagClient().ingest(
-        this.#silo,
-        [
-          {
-            text: result.text,
-            metadata: withImportance({ source: "rag-browser", ts: Date.now() }, IMPORTANCE.curated),
-          },
-        ],
-        getEmbedOverride(),
-      );
+      const metadata = {
+        ...withImportance(hit.metadata ?? {}, IMPORTANCE.curated),
+        ts: Date.now(),
+        editedBy: game.user?.name ?? "",
+      };
+      await replaceRecord(this.#silo, hit, result.text, metadata);
       ui.notifications?.info(game.i18n.format("NOODLR.RagBrowser.Updated", { silo: this.#silo }));
       await NoodlrRagBrowserApp.#onSearch.call(this);
     } catch (err) {
@@ -194,8 +190,7 @@ export class NoodlrRagBrowserApp extends HandlebarsApplicationMixin(ApplicationV
         retractedBy: game.user?.name ?? "",
         importance: 0,
       };
-      await getRagClient().delete(this.#silo, { ids: [hit.id] });
-      await getRagClient().ingest(this.#silo, [{ text: hit.text, metadata }], getEmbedOverride());
+      await replaceRecord(this.#silo, hit, hit.text, metadata);
       ui.notifications?.info(game.i18n.format("NOODLR.RagBrowser.Retracted", { silo: this.#silo }));
       await NoodlrRagBrowserApp.#onSearch.call(this);
     } catch (err) {
@@ -315,4 +310,30 @@ async function confirmDialog(title: string, content: string): Promise<boolean> {
 
 function errMsg(err: unknown): string {
   return err instanceof RagClientError ? err.message : String(err);
+}
+
+/**
+ * Replace one stored record. Delete runs first on purpose: the service skips text whose hash is
+ * already stored, so storing first would silently drop a retraction (same text, new metadata). If
+ * the store then fails, the original row is put back so an edit can never lose a record.
+ */
+async function replaceRecord(
+  silo: SiloId,
+  hit: RagHit,
+  text: string,
+  metadata: Record<string, unknown>,
+): Promise<void> {
+  const client = getRagClient();
+  const embed = getEmbedOverride();
+  await client.delete(silo, { ids: [hit.id] });
+  try {
+    await client.ingest(silo, [{ text, metadata }], embed);
+  } catch (err) {
+    try {
+      await client.ingest(silo, [{ text: hit.text, metadata: hit.metadata ?? {} }], embed);
+    } catch {
+      /* the original error below is the one worth reporting */
+    }
+    throw err;
+  }
 }

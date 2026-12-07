@@ -1,6 +1,6 @@
-// Prompt-architecture data shapes (lorebook + chronicle). Stored as JSON in world
-// settings (decision, Phase 3: simplest reversible store, synchronously readable at
-// assembly time; revisit if lorebooks grow large).
+// Prompt-architecture data shapes (lorebook). Stored as JSON in a world setting (simplest
+// reversible store, synchronously readable at assembly time). Note that every world setting is
+// readable by every connected client — see AGENTS.md "Open decisions" on the lorebook.
 
 /** Where an activated lorebook entry is injected relative to the conversation. */
 export type LorebookPosition = "top" | "bottom";

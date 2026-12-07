@@ -20,9 +20,12 @@ export function readHp(actor: any): Hp | null {
       typeof hp === "object" &&
       (typeof hp.value === "number" || typeof hp.max === "number")
     ) {
+      // A system that derives an effective maximum (dnd5e: max + temporary max HP) reports it as
+      // `effectiveMax`; tiers and the "HP x/y" line are wrong against the base max while it is set.
+      const max = typeof hp.effectiveMax === "number" ? hp.effectiveMax : hp.max;
       return {
         value: Number(hp.value ?? 0),
-        max: Number(hp.max ?? hp.value ?? 0),
+        max: Number(max ?? hp.value ?? 0),
         temp: Number(hp.temp ?? 0),
       };
     }
@@ -41,19 +44,34 @@ export function hpTier(hp: Hp | null): string {
   return "near death";
 }
 
+/**
+ * Active statuses and effects, each named once. A status appears both as its id in
+ * `actor.statuses` ("prone") and as its effect's name ("Prone"), so labels are taken from
+ * `CONFIG.statusEffects` and de-duplicated case-insensitively. `appliedEffects` (when the core
+ * provides it) includes effects transferred from items, which `actor.effects` does not.
+ */
 function readConditions(actor: any): string[] {
-  const out = new Set<string>();
+  const out = new Map<string, string>();
+  const add = (label: string): void => {
+    const l = label.trim();
+    if (l && !out.has(l.toLowerCase())) out.set(l.toLowerCase(), l);
+  };
+  const statusLabel = (id: string): string => {
+    const def = ((CONFIG as any)?.statusEffects ?? []).find?.((s: any) => s?.id === id);
+    const name = def?.name ?? def?.label;
+    return name ? String(game.i18n?.localize?.(name) ?? name) : id;
+  };
   const statuses = actor?.statuses;
   if (statuses && typeof statuses.forEach === "function") {
-    statuses.forEach((s: string) => out.add(String(s)));
+    statuses.forEach((s: string) => add(statusLabel(String(s))));
   }
-  const effects = actor?.effects;
+  const effects = actor?.appliedEffects ?? actor?.effects;
   if (effects && typeof effects.forEach === "function") {
     effects.forEach((e: any) => {
-      if (!e?.disabled && e?.name) out.add(String(e.name));
+      if (!e?.disabled && e?.name) add(String(e.name));
     });
   }
-  return [...out];
+  return [...out.values()];
 }
 
 export function isCombatActive(): boolean {
@@ -73,7 +91,11 @@ export function buildCombatStateBlock(): string | null {
   const turnIdx = typeof combat.turn === "number" ? combat.turn : 0;
   const nextName = turns[(turnIdx + 1) % turns.length]?.name ?? "?";
 
-  const initLine = turns.map((c) => `${c.name}(${c.initiative ?? "—"})`).join(", ");
+  // A hidden combatant is the GM's secret: the block is GM-side, but the DM prompt asks for the
+  // tracker in replies that are mirrored to the players, so it carries an explicit marker.
+  const label = (c: any): string =>
+    c.hidden ? `${c.name} [hidden — never name to players]` : c.name;
+  const initLine = turns.map((c) => `${label(c)}(${c.initiative ?? "—"})`).join(", ");
 
   const lines: string[] = [
     `⚔️ ROUND ${round} — Turn: ${currentName} → next: ${nextName}`,
@@ -90,9 +112,9 @@ export function buildCombatStateBlock(): string | null {
 
     if (isPC && hp) {
       const temp = hp.temp > 0 ? ` (+${hp.temp})` : "";
-      lines.push(`${c.name}: HP ${hp.value}/${hp.max}${temp} | Cond: ${condStr}${defeated}`);
+      lines.push(`${label(c)}: HP ${hp.value}/${hp.max}${temp} | Cond: ${condStr}${defeated}`);
     } else {
-      lines.push(`${c.name}: ${hpTier(hp)} | Cond: ${condStr}${defeated}`);
+      lines.push(`${label(c)}: ${hpTier(hp)} | Cond: ${condStr}${defeated}`);
     }
   }
 

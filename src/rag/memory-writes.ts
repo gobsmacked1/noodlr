@@ -3,8 +3,9 @@
 // the players-bot in particular has zero write access to gm_*. Every write is audited to the GM.
 //
 // UPDATE/FORGET target a memory by a fuzzy `match` query (the model doesn't know internal ids): we
-// retrieve the single best match in that silo and act on its id. If nothing matches, we no-op rather
-// than guess — destructive actions never fall back to "delete something arbitrary".
+// retrieve the best candidates in that silo and act on the first that shares most of the match's
+// words (`matchesWords`). If none does, we no-op rather than guess — destructive actions never fall
+// back to "delete something arbitrary".
 
 import { getEmbedOverride, getRagClient, isRagEnabled } from "./config";
 import { IMPORTANCE, withImportance } from "./importance";
@@ -71,13 +72,15 @@ export async function applyMemoryDirective(
       return audit(true, `${audience} remembered → ${silo}: ${clip(text)}`);
     }
 
-    // UPDATE / FORGET both need to find the target row first.
+    // UPDATE / FORGET both need to find the target row first. Ranking alone always returns
+    // *something* from a non-empty silo (and favours recent, important rows), so a candidate must
+    // also share most of the match's words before a destructive write may touch it.
     if (!match) return reject(`${directive.verb} requires "match"`, audience, directive.verb);
     const found = await client.query(
-      { collections: [silo], searchText: match, topK: 1, hybrid: true, embed },
+      { collections: [silo], searchText: match, topK: 5, hybrid: true, embed },
       undefined,
     );
-    const hit = found.hits?.[0];
+    const hit = (found.hits ?? []).find((h) => h?.id && matchesWords(match, h.text ?? ""));
     if (!hit?.id)
       return audit(false, `${directive.verb} on ${silo}: no match for "${clip(match)}"`);
 
@@ -86,10 +89,19 @@ export async function applyMemoryDirective(
       return audit(true, `${audience} forgot from ${silo}: ${clip(hit.text ?? match)}`);
     }
 
-    // UPDATE = replace: delete the matched row, insert the new text.
+    // UPDATE = replace: delete the matched row, insert the new text, and put the old row back if
+    // the insert fails (delete first: the service skips text whose hash is already stored).
     if (!text) return reject("empty UPDATE text", audience, directive.verb);
     await client.delete(silo, { ids: [hit.id] });
-    const res = await client.ingest(silo, [{ text, metadata: writeMetadata(audience) }], embed);
+    let res;
+    try {
+      res = await client.ingest(silo, [{ text, metadata: writeMetadata(audience) }], embed);
+    } catch (err) {
+      await client
+        .ingest(silo, [{ text: hit.text ?? "", metadata: hit.metadata ?? {} }], embed)
+        .catch(() => undefined);
+      throw err;
+    }
     bumpStats({ ingestDocs: res?.inserted ?? 1, ingestChunks: res?.chunks ?? 0 });
     return audit(true, `${audience} updated ${silo}: ${clip(text)}`);
   } catch (err) {
@@ -117,6 +129,24 @@ function reject(reason: string, audience: MemoryAudience, verb: string): WriteRe
 function audit(ok: boolean, message: string): WriteResult {
   void auditToGM(message);
   return { ok, message };
+}
+
+/** Words of 3+ letters/digits, lowercased — enough to tell "the same fact" from "a nearby row". */
+function words(s: string): string[] {
+  return s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+}
+
+/**
+ * True when a candidate row contains at least half of the match's distinct words (and at least
+ * one). Deliberately lexical and backend-independent: a vector score's scale differs between the
+ * service and RAG Lite, and hybrid ranking boosts recency and importance over relevance.
+ */
+export function matchesWords(match: string, candidate: string): boolean {
+  const wanted = [...new Set(words(match))];
+  if (wanted.length === 0) return false;
+  const have = new Set(words(candidate));
+  const hits = wanted.filter((w) => have.has(w)).length;
+  return hits >= Math.max(1, Math.ceil(wanted.length / 2));
 }
 
 function clip(s: string): string {

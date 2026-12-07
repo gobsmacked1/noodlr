@@ -3,7 +3,7 @@
 // surfaces errors clearly. Runs in Foundry's browser context: uses fetch + ReadableStream.
 
 import { type ChatMessage, type FeatureProviderConfig, resolveBaseUrl } from "./types";
-import { MODULE_TITLE } from "../constants";
+import { MODULE_ID, MODULE_TITLE } from "../constants";
 import { bumpStats } from "../util/stats";
 
 /** Record token usage from a completion's `usage` object into diagnostics counters. */
@@ -44,8 +44,10 @@ function buildHeaders(cfg: FeatureProviderConfig): Record<string, string> {
   const key = cfg.apiKey.trim();
   if (key) headers["Authorization"] = `Bearer ${key}`;
   if (cfg.provider === "openrouter") {
-    // Optional attribution headers OpenRouter uses for ranking; harmless elsewhere.
-    headers["HTTP-Referer"] = "https://math.secretdoor.app/gobsmacked1/noodlr";
+    // Optional attribution headers OpenRouter uses for app ranking: the project's public home, as
+    // declared in module.json.
+    headers["HTTP-Referer"] =
+      game.modules?.get(MODULE_ID)?.url || "https://github.com/gobsmacked1/noodlr";
     headers["X-Title"] = MODULE_TITLE;
   }
   return headers;
@@ -139,6 +141,8 @@ export async function* streamChatCompletion(
       } catch {
         /* not JSON with usage — ignore */
       }
+      const failure = extractError(whole);
+      if (failure) throw new ChatClientError(failure.message, failure.code);
       const text = extractCompletionText(whole);
       if (text) yield text;
       return;
@@ -156,18 +160,22 @@ export async function* streamChatCompletion(
       while ((sepIndex = buffer.indexOf("\n\n")) !== -1) {
         const frame = buffer.slice(0, sepIndex);
         buffer = buffer.slice(sepIndex + 2);
-        const { content, done: isDone, usage } = parseSseFrame(frame);
+        const { content, done: isDone, usage, error } = parseSseFrame(frame);
         if (usage) recordUsage(usage);
         if (content) yield content;
+        if (error) throw new ChatClientError(error.message, error.code);
         if (isDone) return;
       }
     }
     // Flush any trailing frame that lacked a terminating blank line.
     buffer += decoder.decode();
-    const { content } = parseSseFrame(buffer.replace(/\r\n/g, "\n"));
-    if (content) yield content;
+    const tail = parseSseFrame(buffer.replace(/\r\n/g, "\n"));
+    if (tail.usage) recordUsage(tail.usage);
+    if (tail.content) yield tail.content;
+    if (tail.error) throw new ChatClientError(tail.error.message, tail.error.code);
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") return;
+    if (err instanceof ChatClientError) throw err;
     throw new ChatClientError(`Error reading stream: ${(err as Error).message}`);
   } finally {
     reader.releaseLock();
@@ -180,10 +188,16 @@ export async function* streamChatCompletion(
  * content that happens to share a frame with `[DONE]` (the previous bug: reaching `[DONE]`
  * returned immediately and threw away already-parsed text, so nothing ever rendered).
  */
-function parseSseFrame(frame: string): { content: string; done: boolean; usage?: unknown } {
+function parseSseFrame(frame: string): {
+  content: string;
+  done: boolean;
+  usage?: unknown;
+  error?: { message: string; code?: number };
+} {
   let content = "";
   let done = false;
   let usage: unknown;
+  let error: { message: string; code?: number } | undefined;
   for (const rawLine of frame.split("\n")) {
     const line = rawLine.trim();
     if (!line || line.startsWith(":")) continue; // comment / keep-alive
@@ -194,7 +208,10 @@ function parseSseFrame(frame: string): { content: string; done: boolean; usage?:
       continue;
     }
     content += extractDeltaContent(data);
-    // The final usage frame typically has an empty choices array + a `usage` object.
+    // The final usage frame typically has an empty choices array + a `usage` object. A provider
+    // that fails mid-reply sends a top-level `error` (or finish_reason "error") instead of [DONE];
+    // ignoring it would finalize a truncated reply as if it were complete.
+    error ??= extractError(data);
     try {
       const u = JSON.parse(data)?.usage;
       if (u) usage = u;
@@ -202,7 +219,26 @@ function parseSseFrame(frame: string): { content: string; done: boolean; usage?:
       /* partial */
     }
   }
-  return { content, done, usage };
+  return { content, done, usage, error };
+}
+
+/** A provider error carried inside a 200 response (mid-stream frame or JSON body), if any. */
+function extractError(data: string): { message: string; code?: number } | undefined {
+  try {
+    const json = JSON.parse(data);
+    const err = json?.error;
+    if (err) {
+      const message = typeof err === "string" ? err : String(err.message ?? "provider error");
+      const code = Number(err.code);
+      return { message, code: Number.isFinite(code) ? code : undefined };
+    }
+    if (json?.choices?.[0]?.finish_reason === "error") {
+      return { message: "The provider ended the reply with an error." };
+    }
+  } catch {
+    /* not JSON */
+  }
+  return undefined;
 }
 
 /** Extract streaming delta content from one SSE `data:` JSON payload. */

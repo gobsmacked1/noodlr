@@ -6,8 +6,6 @@ export const MODULE_TITLE = "Noodlr" as const;
 
 /** World/client setting keys (values are the persisted keys — do not rename lightly). */
 export const SETTINGS = {
-  /** Whether the module's features are active in this world. */
-  enabled: "enabled",
   /**
    * The single OpenRouter API key, shared by every feature whose provider is "openrouter".
    * World-scoped + write-only in the UI. Custom (local) endpoints keep their own optional key.
@@ -54,9 +52,6 @@ export const SETTINGS = {
 
   /** Verbose console diagnostics for both chatbots (prompt payloads, relay round trip). */
   debugLogging: "debugLogging",
-
-  /** Reveal developer-only tools (compendium export for the offline rules miner). */
-  developerMode: "developerMode",
 
   // --- Tipster: live scene briefing (T1) ---
   /** Inject the live scene briefing into the GM chatbot's prompts. */
@@ -236,15 +231,6 @@ export function debug(label: string, ...args: unknown[]): void {
 export function isDebugEnabled(): boolean {
   try {
     return Boolean(game?.settings?.get(MODULE_ID, SETTINGS.debugLogging));
-  } catch {
-    return false;
-  }
-}
-
-/** True when developer-only tools should be shown. Read defensively, like isDebugEnabled. */
-export function isDeveloperMode(): boolean {
-  try {
-    return Boolean(game?.settings?.get(MODULE_ID, SETTINGS.developerMode));
   } catch {
     return false;
   }

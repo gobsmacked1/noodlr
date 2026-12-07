@@ -1,7 +1,8 @@
 // Orchestrates the full "make an image and show everyone" flow: generate -> persist to disk
 // (+ update the continuity ledger for keyed entities) -> broadcast to all connected players
 // via Foundry's ImagePopout share -> optionally drop a chat card and ingest the prompt/tags
-// into the `scenes` RAG silo. Triggered by the scene-control button and the chat command.
+// into the `player_locations` silo (`gm_locations` for hidden GM prep). Triggered by the
+// scene-control button and the chat command.
 
 import { MODULE_ID, log } from "../constants";
 import { generateSceneImage, ImageError } from "./image";
@@ -190,7 +191,13 @@ export async function createAndShareImage(
       title,
       "image",
       {
-        gen: { fn: "image", kind, description: input.description, entityKey: input.entityKey },
+        gen: {
+          fn: "image",
+          kind,
+          description: input.description,
+          entityKey: input.entityKey,
+          hidden: input.hidden,
+        },
         commit,
       },
       { whisperGM: input.hidden },

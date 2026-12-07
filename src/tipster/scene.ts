@@ -30,10 +30,15 @@ export interface TipsterInput {
   /** Display name of the requesting user, when there is one. */
   userName?: string;
   /**
-   * The token whose perspective the briefing is built from. T1 only uses it for the header line;
-   * T2/T3 will read position, senses, and perception from it.
+   * The token whose perspective the briefing is built from. Used for the header line today; T3 will
+   * read position, senses, and perception from it.
    */
   token?: any;
+  /**
+   * For a player briefing: the asking user. The briefing describes the scene THAT user is viewing,
+   * never the one the GM's own canvas happens to show (the GM may be prepping another scene).
+   */
+  askUser?: any;
 }
 
 /** Round a number to at most one decimal place, without trailing ".0". */
@@ -211,7 +216,10 @@ function describeTokens(scene: any, forGm: boolean): string[] {
 
     const actor = t?.actor;
     const isPC = Boolean(actor?.hasPlayerOwner);
-    const name = String(t?.name || actor?.name || "").trim() || "unnamed token";
+    const realName = String(t?.name || actor?.name || "").trim() || "unnamed token";
+    // A player briefing only names a token whose name the players can see on the canvas: a GM who
+    // set a monster's nameplate to never show has decided its name is not theirs to know.
+    const name = forGm || isPC || nameShownToPlayers(t) ? realName : "an unidentified creature";
 
     let entry = name;
     if (forGm) {
@@ -240,6 +248,13 @@ function describeTokens(scene: any, forGm: boolean): string[] {
     lines.push(`${bucket}: ${shown.join(", ")}${overflow > 0 ? `, +${overflow} more` : ""}`);
   }
   return lines;
+}
+
+/** True when a token's nameplate is visible to every player (HOVER or ALWAYS display mode). */
+function nameShownToPlayers(token: any): boolean {
+  const modes = (globalThis as any).CONST?.TOKEN_DISPLAY_MODES ?? {};
+  const mode = Number(token?.displayName ?? modes.NONE ?? 0);
+  return mode === Number(modes.HOVER ?? 30) || mode === Number(modes.ALWAYS ?? 50);
 }
 
 /** Currently playing track — a strong, cheap mood signal the GM already curated. */
@@ -271,7 +286,7 @@ export function resolvePerspectiveToken(user: any): any {
   return playedTokens(user)[0];
 }
 
-/** The "Token/Object Speaking:" line. T2 will extend this with position, senses, and vitals. */
+/** The "Token/Object Speaking:" line. T3 will extend this with position, senses, and vitals. */
 function describeSpeaker(input: TipsterInput): string {
   const tokenName = input.token?.name ? String(input.token.name) : "";
   const who =
@@ -295,7 +310,13 @@ function describeSpeaker(input: TipsterInput): string {
  */
 export function buildTipsterBlock(input: TipsterInput): string | null {
   try {
-    const scene = (canvas as any)?.scene ?? (game as any).scenes?.active;
+    // A player briefing describes the scene the asking player is viewing; this runs on the GM's
+    // client, whose own canvas may show a scene being prepped in secret.
+    const scenes = (game as any).scenes;
+    const scene =
+      input.caller === "player"
+        ? (scenes?.get?.(input.askUser?.viewedScene) ?? scenes?.active)
+        : ((canvas as any)?.scene ?? scenes?.active);
     if (!scene) return null;
 
     const lines: string[] = [`Token/Object Speaking: ${describeSpeaker(input)}`];

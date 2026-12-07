@@ -2,7 +2,9 @@
 // toward narrative convenience); instead it emits macros like {{roll:1d20+5}} and the
 // module executes a real Foundry Roll, injecting the authoritative result back.
 
-const ROLL_MACRO = /\{\{\s*roll\s*:\s*([^}]+?)\s*\}\}/gi;
+// The formula may itself contain braces (a dice pool like `{2d20}kh`), so it runs lazily to the
+// first `}}` rather than stopping at the first `}`.
+const ROLL_MACRO = /\{\{\s*roll\s*:\s*([\s\S]+?)\s*\}\}/gi;
 
 export interface ResolvedRoll {
   /** The formula as written in the macro. */
@@ -20,12 +22,6 @@ export interface RollResolution {
   text: string;
   /** Every roll performed, in order. */
   rolls: ResolvedRoll[];
-}
-
-/** True if the text contains at least one roll macro. */
-export function hasRollMacro(text: string): boolean {
-  ROLL_MACRO.lastIndex = 0;
-  return ROLL_MACRO.test(text);
 }
 
 async function evaluateFormula(formula: string): Promise<ResolvedRoll> {

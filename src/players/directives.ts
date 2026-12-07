@@ -32,7 +32,15 @@ export interface ParsedOutput {
 }
 
 // Anchored to line start; JSON object payload runs to end of line. The `m` flag makes ^/$ per-line.
-const DIRECTIVE_RE = /^[ \t]*@@NOODLR[ \t]+([A-Z]+)[ \t]+(\{.*\})[ \t]*$/gm;
+// `\r?` tolerates CRLF output without leaving a stray carriage return behind.
+const DIRECTIVE_RE = /^[ \t]*@@NOODLR[ \t]+([A-Z]+)[ \t]+(\{.*\})[ \t]*\r?$/gm;
+
+/**
+ * Any line still mentioning the marker after parsing: a directive the model formatted wrongly
+ * (list bullet, bold, pretty-printed JSON, trailing prose). It is not executed, but it must not
+ * reach a human either — it may carry a gm_* silo name or the secret text it meant to store.
+ */
+const LEFTOVER_RE = /^.*@@noodlr.*$/gim;
 
 /**
  * Extract action directives from an LLM answer and return the cleaned display text alongside them.
@@ -56,7 +64,10 @@ export function parseDirectives(raw: string): ParsedOutput {
   });
 
   // Collapse the blank lines a stripped directive can leave behind.
-  const cleaned = text.replace(/\n{3,}/g, "\n\n").trim();
+  const cleaned = text
+    .replace(LEFTOVER_RE, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
   return { text: cleaned, directives };
 }
 

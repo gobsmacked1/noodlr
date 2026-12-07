@@ -39,6 +39,18 @@ export interface SendHooks {
 /** Max automatic continuation calls after a turn that contained dice rolls. */
 const MAX_CONTINUATIONS = 1;
 
+/**
+ * Thrown by `send()` when its signal aborts (Stop, Clear, panel closed). The partial reply was
+ * already streamed to the panel, but it is never finalized: no dice, no directives, no history,
+ * no mirror to the players, no speech.
+ */
+export class TurnAbortedError extends Error {
+  constructor() {
+    super("The turn was stopped.");
+    this.name = "TurnAbortedError";
+  }
+}
+
 export class Conversation {
   /** User/assistant turns only; the system prompt is assembled fresh each request. */
   readonly messages: ChatMessage[] = [];
@@ -84,9 +96,27 @@ export class Conversation {
 
     const userMsg: ChatMessage = { role: "user", content: userText };
     if (hooks.speakerName) userMsg.name = sanitizeName(hooks.speakerName);
+    // History length before the step in flight: a failed or stopped step is rolled back to it, so a
+    // dead user turn (or synthetic continuation) never stays in the context of the next request.
+    let stepStart = this.messages.length;
     this.messages.push(userMsg);
     bumpStats({ chatTurns: 1 });
+    try {
+      await this.#run(cfg, userText, hooks, () => {
+        stepStart = this.messages.length;
+      });
+    } catch (err) {
+      if (this.messages.length > stepStart) this.messages.length = stepStart;
+      throw err;
+    }
+  }
 
+  async #run(
+    cfg: FeatureProviderConfig,
+    userText: string,
+    hooks: SendHooks,
+    markStep: () => void,
+  ): Promise<void> {
     // Retrieve campaign memory once per user turn (graceful not-queried when disabled/offline).
     const rag = await retrieveContext(userText, hooks.signal);
     const ragBlock = rag.block;
@@ -141,12 +171,15 @@ export class Conversation {
         raw += delta;
         hooks.onDelta?.(delta);
       }
+      if (hooks.signal?.aborted) throw new TurnAbortedError();
 
-      const { text: withRolls, rolls } = await resolveRollMacros(raw);
-      // Strip any @@NOODLR memory directives before display/history; execute them with the "gm"
-      // audience (enforced to gm/player-writable silos + audited) when the toggle is on.
-      const { text: resolved, directives } = parseDirectives(withRolls);
+      // Strip any @@NOODLR memory directives first (so a {{roll}} inside one never rolls), then
+      // resolve dice on what remains. Directives execute with the "gm" audience (enforced to
+      // gm/player-writable silos + audited) when the toggle is on.
+      const { text: withRolls, directives } = parseDirectives(raw);
+      const { text: resolved, rolls } = await resolveRollMacros(withRolls);
       this.messages.push({ role: "assistant", content: resolved });
+      markStep();
       hooks.onAssistantDone?.(resolved, rolls);
 
       if (isChatMemoryWritesEnabled() && directives.length > 0) {
@@ -160,6 +193,7 @@ export class Conversation {
           content: `${formatRollResultsForModel(rolls)}\n\nContinue the scene from these results; do not repeat prior narration.`,
         };
         this.#synthetic.add(cont);
+        markStep();
         this.messages.push(cont);
         continue;
       }

@@ -62,7 +62,7 @@ export async function createAndPlayMusic(input: {
     input.description || "Noodlr music",
     "audio",
     {
-      gen: { fn: "music", description: input.description, seconds },
+      gen: { fn: "music", description: input.description, seconds, hidden: input.hidden },
       commit: {
         rag: {
           // Shared art is scene context the players saw -> player_locations; hidden GM prep -> gm_locations.
@@ -161,7 +161,7 @@ export async function createAndShareVideo(input: {
     input.description || "Noodlr video",
     "video",
     {
-      gen: { fn: "video", description: input.description, seconds: duration },
+      gen: { fn: "video", description: input.description, seconds: duration, hidden: input.hidden },
       commit: {
         rag: {
           silo: input.hidden ? "gm_locations" : "player_locations",

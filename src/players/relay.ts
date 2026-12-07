@@ -1,14 +1,15 @@
 // Player-bot relay (GM-relayed transport).
 //
 // A non-GM client's "Ask the Table" request is sent to the GM over the module socket; the
-// (primary) GM processes it and posts the result as a public ChatMessage, which Foundry mirrors to
-// every client automatically. This keeps provider API keys and the memory secret on the GM's
-// machine only - players never call OpenRouter or noodlr-memory directly, and privilege is enforced
-// at the access layer (not by trusting a prompt to detect the user's role).
+// (primary) GM generates the answer with the players-only bot (player-scoped RAG + LLM; see
+// answer.ts) and posts it as a public ChatMessage, which Foundry mirrors to every client. Players
+// never call the provider or noodlr-memory themselves, and privilege is enforced at the access
+// layer (not by trusting a prompt to detect the user's role). Privileged checks escalate to the
+// GM-side adjudicator (adjudication.ts).
 //
-// P2: the GM side now generates a real answer via the players-only bot (player-scoped RAG + LLM;
-// see answer.ts) and posts it as a public ChatMessage that Foundry mirrors to every client.
-// Privileged adjudication (the bot-to-bot relay) is P3.
+// Identity comes from the socket, never the payload: Foundry's server appends the authenticated
+// sender's user id to every module socket message, and that is the only `userId` / `userName` the
+// GM client acts on.
 
 import { MODULE_ID, SOCKET, debug, warn } from "../constants";
 import { getAssistantName } from "../chat/assistant";
@@ -19,6 +20,7 @@ import { applyMemoryDirectives } from "../rag/memory-writes";
 import { getTtsAutoRead } from "../media/config";
 import { speakShared } from "../media/tts";
 import { isPrimaryGM } from "../util/gm";
+import { sanitizeUserText } from "../util/sanitize";
 
 /** Socket message type for a player -> GM "Ask the Table" request. */
 export const PLAYER_ASK = "player-ask" as const;
@@ -85,10 +87,27 @@ function emitAck(requestId: string): void {
   game.socket?.emit(SOCKET, ack);
 }
 
-/** Record an ack (from any GM) and let the asking panel know its question was picked up. */
-export function handlePlayerAckSocket(data: PlayerAckPayload): void {
-  if (!data?.requestId) return;
+/** The authenticated sender of a socket message, as resolved from `game.users`. */
+export interface SocketSender {
+  id: string;
+  name?: string;
+  isGM?: boolean;
+}
+
+const REQUEST_ID = /^[\w-]{1,64}$/;
+
+/**
+ * Record an ack and let the asking panel know its question was picked up. Only a GM may ack: a
+ * player-forged ack would suppress a standby GM's takeover.
+ */
+export function handlePlayerAckSocket(
+  data: PlayerAckPayload,
+  sender: SocketSender | undefined,
+): void {
+  if (!sender?.isGM) return;
+  if (typeof data?.requestId !== "string" || !REQUEST_ID.test(data.requestId)) return;
   acked.add(data.requestId);
+  window.setTimeout(() => acked.delete(data.requestId), TAKEOVER_DELAY_MS * 4);
   debug("players/relay: ask acknowledged", { requestId: data.requestId, by: data.gmName });
   Hooks.callAll(PLAYER_ACK_HOOK, data.requestId);
 }
@@ -126,6 +145,29 @@ export function sendPlayerAsk(text: string): PlayerAskPayload {
     warn("player-bot: no socket available; question not sent");
   }
   return payload;
+}
+
+/**
+ * Rebuild a relayed question from the authenticated sender. The payload's `userId` / `userName`
+ * are client-written and ignored; a GM never relays its own question (it handles it locally), so a
+ * GM sender is refused too. Returns null for anything malformed.
+ */
+export function playerAskFromSocket(
+  data: unknown,
+  sender: SocketSender | undefined,
+): PlayerAskPayload | null {
+  if (!sender || sender.isGM) return null;
+  const d = data as Partial<PlayerAskPayload> | undefined;
+  if (typeof d?.requestId !== "string" || !REQUEST_ID.test(d.requestId)) return null;
+  const text = sanitizeUserText(d.text, { maxLength: 4000 });
+  if (!text) return null;
+  return {
+    type: PLAYER_ASK,
+    requestId: d.requestId,
+    userId: sender.id,
+    userName: sanitizeUserText(sender.name, { maxLength: 64, allowNewlines: false }) || "Player",
+    text,
+  };
 }
 
 /**
@@ -185,14 +227,18 @@ export async function handlePlayerAsk(
     const adj = firstDirective(result.directives, "ADJUDICATE");
     if (adj) {
       const d = adj.data as Record<string, unknown>;
+      // These fields were written by a model reading player text, and they reach the GM-side
+      // adjudicator's prompt next to GM secrets: cap them so a player cannot smuggle a speech in.
+      const field = (v: unknown, fallback: string): string =>
+        sanitizeUserText(typeof v === "string" ? v : fallback, { maxLength: 300 }) || fallback;
       registerPendingAdjudication({
         requestId: payload.requestId,
         userId: payload.userId,
         askUserName: payload.userName,
-        pc: String(d.pc ?? payload.userName),
-        target: String(d.target ?? ""),
-        skill: String(d.skill ?? "a check"),
-        question: String(d.question ?? text),
+        pc: field(d.pc, payload.userName),
+        target: field(d.target, ""),
+        skill: field(d.skill, "a check"),
+        question: field(d.question, text.slice(0, 300)),
       });
       if (!answer.trim()) {
         answer = game.i18n.format("NOODLR.Players.RollPrompt", { skill: String(d.skill ?? "a") });

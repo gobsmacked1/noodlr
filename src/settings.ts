@@ -71,7 +71,7 @@ export function registerSettings(): void {
   // Memory (RAG) settings + the dedicated Memory window.
   registerRagSettings();
 
-  // Prompt architecture (lorebook, author's note, post-history, chronicle).
+  // Prompt architecture (lorebook, author's note, post-history).
   registerPromptSettings();
 
   // Media features (TTS, Image, push-to-log transcription).

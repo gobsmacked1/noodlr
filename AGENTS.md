@@ -7,12 +7,14 @@ find in commit history, the changelog, or a backup of another module.
 
 ## READ FIRST — where the project stands (decided 2026-09-19, direction widened 2026-09-20)
 
-1. **Platform: Foundry v14 + dnd5e 6.0.6 (from 6.0.5 on 2026-10-13), tracking each one's latest.**
+1. **Platform: Foundry v14 (14.371) + dnd5e 6.1.2 (from 6.0.6 on 2026-12-07), tracking each one's
+   latest.**
    **Only the latest official dnd5e release is supported (decided 2026-09-26)** — a server operator
    who wants noodlr's dnd5e features runs the current dnd5e. No compatibility shims, no version
    branches, no older clones kept for reference; when dnd5e ships, diff the new tag against the
    previous one in `_research/dnd5e`, fix what moved, and move the checkout forward. `module.json`
-   compatibility is min 13 / verified 14 / max 14. We are **not** downgrading to Foundry 13 or
+   compatibility is min 14 / verified 14.371 / max 14 (min raised from 13 on 2026-12-07: nothing
+   is tested on 13 and dnd5e 6.x requires 14). We are **not** downgrading to Foundry 13 or
    dnd5e 5.3 to regain compatibility with community modules that have not caught up.
 
 2. **What noodlr is becoming: an AI game master that runs the table, not a chatbot beside it.**
@@ -113,11 +115,11 @@ find in commit history, the changelog, or a backup of another module.
       relying on it (world-setting writes are GAMEMASTER-only by default). The harness `/eval` port
       stays `127.0.0.1` diagnostics; the headless GM is a *Foundry client running noodlr*, not an
       external control API.
-   7. **Unattended combat — trigger fired 2026-10-04 (Midi QoL 14.6.0, item 7), still last in
-      sequence.** Until steps 1–6 ship and Midi 14.6.x has run at the table, the bot runs everything up to initiative (exploration,
-      social, travel, shopping, puzzles, rests) and hands combat to a human or narrates around it.
-      When the trigger fires, the NPC tactics layer returns as its own small module (item 8), and
-      the verb layer is what it will execute through.
+   7. **Unattended combat — unblocked (Midi QoL runs on dnd5e 6.x since 2026-10-04, item 7), still
+      last in sequence.** Until steps 1–6 ship and Midi has run at the table, the bot runs
+      everything up to initiative (exploration, social, travel, shopping, puzzles, rests) and hands
+      combat to a human or narrates around it. Then the NPC tactics layer returns as its own small
+      module (item 8), executing through the verb layer.
 
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
@@ -142,36 +144,28 @@ find in commit history, the changelog, or a backup of another module.
    - **A knowledge-injecting child module registered in the "Game Rules System" picker.** Same
      rejection. A child module's job is *verbs* (item 4), not prose.
 
-7. **Community stack status as of 2026-09-19**, verified from each module's own `module.json`
-   (`relationships.systems[].compatibility`). The foundryvtt.com package pages reported wrong
-   versions during this check and must not be trusted for it.
-   - DAE v14 and Automated Conditions 5e v14: declare dnd5e 6.x. Usable.
-   - Midi QoL v14.0.12: declares dnd5e **5.2.4–5.3.99 only**. Not usable on 6.x. Re-checked
-     2026-09-26 after dnd5e 6.0.5 shipped (GitLab releases API + the release's `module.json`):
-     still v14.0.12, still 5.2.4–5.3.99. Re-checked 2026-10-04 on the live world (harness
-     `probes/module-availability.js`): **v14.0.13 declares dnd5e 5.3.0–5.9.99**, still short of 6.x.
-     Foundry itself enforces this, so no amount of enabling helps: Manage Modules marks a module
-     whose system maximum is below the running system `enableable = false`, and the server's
-     `Setting` sanitiser rewrites `core.moduleConfiguration[id] = false` for every
-     system-incompatible module on each save, including the one at world launch. "Enabled it,
-     restarted, it is off again" is that, not noodlr.
-   - **The trigger fired the same day (2026-10-04): Midi QoL v14.6.0 and DAE v14.6.0** are the
-     author's official dnd5e 6 line, published as GitLab releases, both declaring dnd5e
-     6.0.0–6.999 verified 6.0.5, Foundry 14.368. Updated 2026-10-12 to **Midi 14.6.2 / DAE 14.6.1**,
-     which declare dnd5e **minimum 6.0.6** — update dnd5e to 6.0.6 first, then Midi/DAE; updating
-     Midi first gets it disabled by the same system-compatibility enforcement that kept 14.0.x off.
-     Numbering is Foundry-major.dnd5e-major: 14.0.x
-     is the dnd5e 5.x line, 14.6.x the 6.x line. The default manifests stay on 14.0.x; install
-     the 6.x line from the `dnd6` branch manifests
-     (`https://gitlab.com/tposney/{dae,midi-qol}/raw/dnd6/package/module.json`), DAE first.
-     Day-zero and with breaking changes (DAE `@` references now follow dnd5e 6's per-change
-     Replacement setting; transfer-effect durations no longer run; `ATL.*` keys rewritten to
-     `token.*` on save). This unblocks step 7 but does not reorder item 5: steps 1–6 come first,
-     and the tactics module is planned against Midi 14.6.x only after it has run at the table.
-     Chris's / Gambit's Premades not re-checked against 14.6.x.
-   - Chris's Premades and Gambit's Premades: require Midi QoL (Gambit's is Foundry-13-only).
-   - Consequence as of 2026-09-19: unattended combat (step 7) waited. Superseded by the 14.6.0
-     entry above — it is now gated by sequence, not by Midi.
+7. **Community mechanics stack — verified 2026-12-07 on the live world** (harness
+   `probes/module-inventory.js`, which prints every active module's version and declared dnd5e
+   range; trust each module's own `module.json`, never the foundryvtt.com package page).
+   - **Midi QoL 14.7.2** (dnd5e 6.1.0–**6.1.999**), **DAE 14.6.11** (6.0.6–6.999), Automated
+     Conditions 5e 14.612.2.1 (6.0.0–6.2), Gambit's Premades 3.0.8 (6.1.1+), Coven's Automation
+     Toolkit `cat` 0.1.12 (6.1.0–6.999; Chris's successor toolkit, requires Midi + DAE). All active
+     and compatible on dnd5e 6.1.2. Chris's Premades is not installed.
+   - **Midi and DAE moved from GitLab to GitHub** (`github.com/tposney/{midi-qol,dae}`). Two lines
+     ship in parallel: 14.0.x for dnd5e 5.x and a dnd5e 6 line (Midi 14.6.x → 14.7.x for 6.1).
+     GitHub's "Latest" release is the **14.0.x (dnd5e 5) line**; the dnd5e 6 line installs and
+     updates from `https://github.com/tposney/{dae,midi-qol}/releases/download/latest-dnd6/module.json`.
+     The old GitLab `dnd6` manifests stopped at 14.6.7 (2026-11-01).
+   - **Foundry enforces declared system ranges.** Manage Modules marks a module whose range
+     excludes the running dnd5e `enableable = false`, and the server's `Setting` sanitiser rewrites
+     `core.moduleConfiguration[id] = false` for it on every save, including at world launch.
+     "Enabled it, restarted, it is off again" is that, never noodlr. Consequences: update dnd5e
+     *before* modules whose new minimum requires it; and **Midi caps at 6.1.999**, so the next
+     dnd5e minor (6.2) switches Midi off until its author ships a 6.2 line — check before
+     updating the system.
+   - Midi/DAE's dnd5e 6 line changed behaviour (DAE `@` references follow dnd5e 6's per-change
+     Replacement setting; transfer-effect durations no longer run; `ATL.*` keys become `token.*`).
+     Step 7 (item 5) is no longer blocked by Midi; it is gated by sequence only.
 
 8. **`noodlr-hooks-55e` is archived read-only on GitHub (2026-09-20), not deleted.** Its
    integration inside noodlr was removed in v0.8.0 (done record below). Two salvage lists, both
@@ -211,9 +205,8 @@ find in commit history, the changelog, or a backup of another module.
   knowledge pack, or a hooks revival before its trigger. If asked, point at items 6 and 8.
 - Do not depend on any third-party module (principle 0). Detect and enhance; never require.
 - `C:\Project\_research` is the Foundry / dnd5e **source corpus for verifying API signatures**
-  (`ftypes14/` types, `fvtt13/` client source, `dnd5e/` 6.0.6). Use it to check a call before
-  coding a verb. Do not use it to learn rules into this module, and do not read its `_audit/`
-  reports for direction — they served hooks.
+  (`ftypes14/` types, `fvtt14/app/` Foundry source, `dnd5e/` 6.1.2). Use it to check a call before
+  coding a verb. Do not use it to learn rules into this module.
 - Do not re-add: Chronicle (removed 2026-07-27); RAG-backed Tipster collections (rejected
   2026-07-31); `stored || DEFAULT` prompt accessors (see invariants); a second GM election (use
   `isPrimaryGM()` / `game.users.activeGM`).
@@ -268,17 +261,26 @@ item 4).
 - `C:\Project\noodlr-memory\` — the standalone **vector/RAG memory service** (Node >= 20). Complete,
   MIT, own repo `github.com/gobsmacked1/noodlr-memory`.
 - `C:\Project\noodlr-vtt\` — **test-capture folder**, not a git repo, nothing ships from it: chat
-  exports, HARs, `prompt-backups/`, and `harness/` (the Playwright GM harness, below). Its
-  `_hooks-era/` subfolder quarantines every artifact of the retired rules module (capability caches,
-  sheet censuses, `noodlrHooks.*` probes); read its README, take no direction from its contents.
-- `C:\Project\_research\` — Foundry / dnd5e **source corpus**, read-only reference: `ftypes14/`
-  (v14 API types), `fvtt13/foundryvtt/` (v13 client source), `dnd5e/` (a git clone, detached at
-  `release-6.0.6`; `git fetch --tags` then `git diff release-A release-B` compares releases). Verify a
-  call's signature here before writing a verb against it. Its `_audit/` folder served hooks and is
-  not direction for this repo.
-- `C:\Project\noodlr-hooks-55e\` — **archived read-only** (GitHub archive, 2026-09-20). Salvage
-  lists are in READ FIRST item 8. Remove it from the workspace roots once step 1 has taken what it
-  needs; nothing here imports from it.
+  exports, HARs, `prompt-backups/`, and `harness/` (the Playwright GM harness, below).
+- `C:\Project\_research\` — Foundry / dnd5e **source corpus**, read-only reference, and nothing
+  else (cleaned 2026-12-07): `ftypes14/` (v14 API types); `fvtt14/app/` — Foundry **14.371**
+  copied from the user's server (`client/`, `common/`, server `dist/`, built
+  `public/scripts/foundry.mjs`; v13 source deleted, Foundry 13 is not supported);
+  `fvtt14/data/Data/modules/` and `.../systems/` — the **installed** module and system builds,
+  i.e. the exact versions the table runs (use these, not a fresh clone, to read what Midi / DAE /
+  AC5e actually do); `dnd5e/` (a git clone, detached at `release-6.1.2`; `git fetch --tags` then
+  `git diff release-A release-B` compares releases, and `gh release view release-X -R
+  foundryvtt/dnd5e` gives the curated notes). Verify a call's signature here before writing a
+  verb against it. **The copy deliberately excludes the server's `Config/` (license key, admin
+  key) and `worlds/` (world settings hold API keys); never copy those into this folder.** It is
+  a snapshot: re-copy `app/` and `data/Data/modules/` after a Foundry or module update.
+- `noodlr-hooks-55e` — **archived read-only** on GitHub (2026-09-20); not checked out locally
+  (`gh repo clone gobsmacked1/noodlr-hooks-55e` when step 1 needs the salvage list in READ FIRST
+  item 8). Nothing here imports from it. Every other hooks-era artifact — the local
+  `noodlr-rules-corpus` miner, capability caches, sheet censuses, `noodlrHooks.*` probes — was
+  deleted on 2026-12-07 at the user's instruction. If you find a reference to one, it is stale.
+- `C:\Project\noodlr.code-workspace` — the editor workspace; its folder paths are relative to
+  `C:\Project\` (`noodlr-main`, `noodlr-memory`, `noodlr-vtt`, `_research`).
 - Planned, not yet created: `noodlr-tools-dnd5e` — the first verb pack module (READ FIRST item 5,
   step 2). Its own repo; depends on nothing; registers verbs when both it and noodlr are active.
 
@@ -319,13 +321,14 @@ item 4).
 7. **A capability that switches itself off must say so in the interface** (a greyed control or an
    advisory), never only in a comment. Every stand-aside or degradation in this repo follows that.
 
-## What ships today (v0.8.0) — by folder
+## What ships today (v0.8.x) — by folder
 
 - `src/providers/` — per-feature `{provider, baseUrl, apiKey, model}` config; one shared
   OpenRouter key (`SETTINGS.openrouterApiKey`, world scope, write-only in the DOM); streaming SSE
-  chat client (`chat-client.ts`) with CRLF-safe frame parsing and a JSON fallback for servers that
-  ignore `stream:true`; OpenRouter model catalog filtered by output modality (`models.ts`);
-  per-model voice lists (`supported_voices`); rerank (`rerank.ts`).
+  chat client (`chat-client.ts`) with CRLF-safe frame parsing, a JSON fallback for servers that
+  ignore `stream:true`, and mid-stream `error` frames raised as errors (never finalized as a
+  reply); OpenRouter model catalog filtered by output modality (`models.ts`); per-model voice
+  lists (`supported_voices` on `/models?output_modalities=speech`); rerank (`rerank.ts`, 8 s cap).
 - `src/chat/` — the GM co-pilot conversation (`conversation.ts`): retrieval → assembler → stream →
   roll macros → one bounded auto-continuation → memory directives. Assistant name setting
   (`assistant.ts`, default "Polly Histor").
@@ -337,9 +340,12 @@ item 4).
   trimmed oldest-first), lorebook (world-setting JSON array, keyword/regex/constant activation,
   top/bottom position), author's note at depth, post-history slot with an automatic combat
   reminder when `game.combat?.started`.
-- `src/prompts/` — the verbatim DM system prompt (`dm-system-prompt.ts`, mirrored in
-  `prompts/dm-system-prompt.md`), the players' bot prompt, the GM adjudication prompt, and
-  `fields.ts` — the single registry of every editable prompt field.
+- `src/prompts/` — `index.ts` holds every default prompt text (the verbatim DM system prompt,
+  mirrored in `prompts/dm-system-prompt.md`; the players' bot and adjudication prompts; per-image-
+  generator style / negative / expansion defaults; author's note; post-history), and `fields.ts` is
+  the single registry of every editable prompt field. No field ships a placeholder any more
+  (2026-12-07); `replacePlaceholderPrompts()` swaps the retired `TBD_IGNORE_ME_FOR_NOW` for the real
+  default wherever a world still stores it, and touches nothing else.
 - `src/system/ruleset.ts` — the "which game are we playing" setting (`rulesetChoice`: curated
   list + `auto` + `custom`; default "Dungeons & Dragons Fifth Edition (2024)"); injected into every
   generation path as `buildRulesetBlock()` after the system prompt and `rulesetEcho()` in the
@@ -385,8 +391,19 @@ tested (node:test), MIT.
   a model's provider count with no key — ask it before adopting a slug.
 - **Chunker:** prose/table-aware; roll tables and stat blocks stay atomic; `kind:"event"` docs
   atomic.
-- **Retrieval:** dense + BM25 fused by RRF, re-ranked by `importance` (0–10) + `recency`;
-  multi-query fusion (Agent Mode) with entity soft-boosting. Every hit carries `collection`.
+- **Retrieval:** dense + BM25 fused by RRF, then **scaled** by `importance` (0–10), `recency` and
+  entity overlap — multipliers (+25 % / +15 % / +20 % at full weight), not addends (v1.3.5; as
+  addends one importance point outweighed the whole relevance signal). A candidate with zero BM25
+  gets no BM25 credit. Multi-query fusion (Agent Mode). Every hit carries `collection`. RAG Lite
+  ranks the same way.
+- **The server's `EMBED_API_KEY` goes only to the server's own embedding target** (v1.3.5). A
+  request naming another provider or base URL must carry its own key; otherwise any caller could
+  point the service at a host they control and collect the key.
+- **Retraction and edits** (memory browser, UPDATE directives) are `/delete` then `/ingest`, with the
+  original re-ingested if the second step fails. `/delete` invalidates the stored-hash cache, which
+  is what lets identical text land again. `/insert` is a never-skipping upsert nothing currently
+  calls; its row ids are always derived from the text. A document shorter than the chunk minimum
+  is still stored whole (short facts used to vanish).
 - **HTTP API** under `/v1`: `health`, `collections`, `ingest`, `ingest-file` (TXT/PDF; optional
   `importance`), `insert`, `query`, `list`, `delete`, `purge`, `purge-all`. Shared-secret header
   `x-noodlr-secret`. Binds 127.0.0.1:3010 by default; TCP and an optional Unix socket
@@ -508,11 +525,26 @@ ride alongside it.
    dnd5e 6.0.4 a token's sense-derived `sight` also carries the vision mode's own defaults; a
    hand-built vision source (hooks salvage, `sight.ts`) must read the token's prepared `sight`,
    never `_source.sight`.
-6. **Prompt defaults:** the `TBD_IGNORE_ME_FOR_NOW` placeholders in `src/prompts/fields.ts`
-   (image positive/negative except Map's positive, `authorNote`, `postHistory`) need real text;
-   the user is writing it. The verb manifest is a *new* prompt block, not one of these fields.
+6. ~~Prompt defaults~~ — done 2026-12-07 (v0.8.4): every field has real default text, each image
+   generator its own. The verb manifest is a *new* prompt block, not one of these fields.
 7. **Verify in-app what has never been verified:** push-to-log MediaRecorder cycling and the
    transcript relay; lorebook / author's note / post-history injection at the table.
+7a. **Known gaps from the 2026-12-07 review, not yet fixed** (each needs a live provider or a
+   design call, not a blind edit):
+   - Image size goes as explicit pixels; the default image model (`gemini-3.1-flash-lite-image`)
+     advertises only `aspect_ratio` / `resolution`, and OpenRouter rejects pixels *combined* with
+     them. Likely fix: on OpenRouter derive `aspect_ratio` from the preset from
+     `/images/models`. Test what comes back first.
+   - Video duration is clamped to 6–30 s; `veo-3.1-fast` supports only 4/6/8 s and 16:9 / 9:16.
+     Snap to `/videos/models` `supported_durations`.
+   - Music asks for `mp3` on a streamed request; OpenRouter's audio guide says streaming needs
+     `pcm16` (Lyria evidently accepts mp3 — verified 2026-07 — but `openai/gpt-audio*` would not).
+   - Creature-type voices: the table now saves, but nothing calls `speakForActor` yet.
+   - RAG Lite with two GM clients: each uploads its whole cached silo, so a stale cache can
+     overwrite the other's newer rows. Relay Lite writes to `isPrimaryGM()` when multi-GM matters.
+   - Row ids are 32-bit content hashes (both backends); collisions start to matter past ~20k chunks
+     in one silo. Fixing it changes every id — purge + re-ingest.
+   - Error objects passed as log arguments in ~15 places (invariant: interpolate `.message`).
 8. **1.0.0** at the definition above (steps 1–4 smoke-tested).
 9. **Steps 5–6 — event-driven GM, headless host process; 2.0.0.**
 10. **Step 7 — unattended combat**: Midi QoL 14.6.0 declares dnd5e 6.x (2026-10-04), so the
@@ -542,8 +574,8 @@ Parked ideas live in `IDEAS.md`. Rules-automation ideas were removed from it on 
   must return the new version with a `download` URL that returns 200. An assetless release makes
   the newest release the broken one and blocks every update.
 - **`models/` must be in the zip.** RAG Lite's embedder sets `allowRemoteModels = false`; an asset
-  without the weights 404s for manifest installs. A correct zip is ~29 MB; ~13 MB means the model
-  is missing. The build wipes `dist/` first (code-splitting chunk names are content-hashed and
+  without the weights 404s for manifest installs. A correct zip is ~27 MB (25.6 MiB, 60 entries at
+  v0.8.3); ~13 MB means the model is missing. The build wipes `dist/` first (code-splitting chunk names are content-hashed and
   stale chunks used to ship).
 - Windows host gotcha: the file-write tool occasionally emits UTF-16LE; verify new files are UTF-8.
 - Never store secrets in this file or in setting defaults.
@@ -615,7 +647,18 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
 
 ## Durable facts by area
 
-### Providers and OpenRouter (all verified live, 2026-07)
+### Providers and OpenRouter (verified live 2026-07; re-verified 2026-12-07)
+
+- **2026-12 re-check:** every route we call still exists (`/images` and its alias
+  `/images/generations`, `/audio/speech`, `/audio/transcriptions`, `/videos`, `/rerank`,
+  `/embeddings`, `/chat/completions`), and every default model slug in `providers/config.ts` is
+  still served. OpenRouter is `v1` only, changes continuously, and tags breaking changes in its
+  API changelog (`https://openrouter.ai/docs/changelog.md`; index at `/docs/llms.txt`). The one
+  breaking change touching us (2026-11-19): image responses may carry a signed `url` instead of
+  `b64_json` — `image.ts` already reads either. New and useful: public `GET /audio/speech/models`
+  (each TTS model's voices, formats, speed range), `GET /images/models` and `/videos/models`
+  (per-model `supported_parameters`: aspect ratios, resolutions, durations). The TTS `voice` field
+  rejects `""` — a blank setting now resolves to the model's first `supported_voices` entry.
 
 - `GET /api/v1/models?output_modalities=<m>` filters server-side: text=all(343), image, audio,
   embeddings, speech, transcription, rerank, video. Chat is left unfiltered on purpose (every model
@@ -665,9 +708,11 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
 
 - Images are persisted via `FilePicker.upload` and shared by **path** — Foundry strips base64
   `data:` URLs from chat HTML, which is why the first image pipeline showed nothing.
-- Four generators (`IMAGE_KINDS`): scene art 1920×1080, portrait 1000×1000 keyed, token 400×400
-  keyed, map default 4500×6000 (clamp 450–7800). `.webp` via canvas transcode; maps transcode at
-  the returned resolution (no in-browser upscale). Continuity ledger `image.ledger` (entityKey →
+- Four generators (`IMAGE_KINDS`): scene art 1536×640, portrait 896×1192 keyed, token 512×512
+  keyed, map 1024×1024 (custom sizes clamped 8–8192 per side). `.webp` via canvas transcode; maps
+  transcode at the returned resolution (no in-browser upscale). Sizes go to the provider as
+  explicit pixels, which OpenRouter calls provider-dependent; the default image model advertises
+  only `aspect_ratio` + `resolution` (see Remaining roadmap). Continuity ledger `image.ledger` (entityKey →
   seed/prompt/model/path). Chat triggers `Generate Image:` / `Generate Portrait: Name: desc`,
   gated by `image.chatTrigger` and `image.allowPlayers` (default off).
 - Broadcast speech filenames are namespaced by user id (two GMs both start at slot zero).
@@ -699,6 +744,23 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
 "did the RAG / lorebook / Tipster block reach the request"), `warn()`, `isDebugEnabled()`.
 
 ## Hard-won invariants
+
+- **Identity comes from the socket, never the payload** (fixed 2026-12-07 after a full review). Foundry's
+  server appends the authenticated sender's user id to every module socket message
+  (`emit(event, data, this.user.id)` in its `handleCustomSocket`), so `game.socket.on(SOCKET,
+  (data, senderId) => …)` gets it as the second argument. Every GM-side handler acts on that id:
+  `playerAskFromSocket` rebuilds a question from the sender, acks are accepted only from GMs,
+  transcripts are signed with the sender's name, and an artifact retire must come from the card's
+  real author. Any `userId` / `by` / `speaker` inside `data` is client-written and ignored.
+- **`flags.noodlr.*` on a chat message are written by whoever created it**, and any player may
+  create a message with arbitrary flags. They are trusted only when the message's real author
+  matches: `playerBot` answers only from a GM author; an `artifact` flag only when its `authorId`
+  is the message's author, its commit only for a GM author or a player-writable silo, its playlist
+  cleanup only for a GM author. Importance on a committed artifact is always ours.
+- **Model output that a player could have steered never gets GM rights.** The adjudicator's
+  directives run as `player` (its prompt carries fields written from player text). A destructive
+  memory directive (FORGET / UPDATE) acts only on a row sharing most of the `match`'s words
+  (`matchesWords`), never on "the top hit".
 
 - **A prompt field's stored value is the whole truth.** Every prompt setting ships pre-filled
   with its default (`src/prompts/fields.ts` is the registry) and is read verbatim. An emptied field
@@ -739,6 +801,15 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
 
 ## Open decisions / accepted risks
 
+- **RAG Lite stores every silo, `gm_*` included, as a JSON file under
+  `worlds/<id>/assets/noodlr-out/memory/` — downloadable by anyone who knows the world id, since
+  the Data tree is served unauthenticated. Accepted 2026-12-07 by the user:** this is a
+  cooperative game, the exposure is GM lore and future player trust, not a security boundary, and
+  encryption + key management would add failure points. Do not "fix" it with crypto without
+  revisiting. GMs who want secrets truly private use `noodlr-memory`.
+- **The lorebook is a world setting, so every client (players included) can read it from the
+  console. Accepted 2026-12-07 on the same reasoning.** Same class as the API keys below.
+
 - **Players do not get `FILES_UPLOAD` by default**, and every media path ends in `saveMedia` →
   `FilePicker.upload`, so a player-initiated image would generate and then fail to persist or
   share. Latent (media `allowPlayers` defaults off). The fix is the player verb subset (READ
@@ -750,10 +821,11 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   wins the `activeGM` election. Open: whether an ASSISTANT can execute every core verb (world
   settings are GAMEMASTER-only by default), and whether a headless Firefox renders the canvas
   well enough for Region containment tests — both to be measured at step 6, not assumed.
-- **The bot's verbs and the community mechanics modules will one day touch the same documents**
-  (a `move_token` during a midi workflow, a status applied while AC5e watches). No conflict exists
-  today because no mechanics module runs on 6.x. When one does, the rule is the same as
-  principle 0: detect and stand aside per operation, never require.
+- **The bot's verbs and the community mechanics modules will touch the same documents** (a
+  `move_token` during a Midi workflow, a status applied while AC5e watches). Midi, DAE and AC5e
+  all run on the target world now (READ FIRST item 7), so this is live the moment step 1 ships.
+  The rule is principle 0: detect and stand aside per operation, never require; smoke-test every
+  core verb with Midi active.
 - **Safety tooling** (lines-and-veils / X-card) is not in the DM prompt; undecided whether it
   becomes a feature.
 - **LanceDB single-writer:** noodlr-memory must be the only writer of `LANCEDB_URI`.

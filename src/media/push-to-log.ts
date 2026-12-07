@@ -1,7 +1,7 @@
 // Push-to-log voice capture. Click-to-start/click-to-stop capture for any participant:
 // MediaRecorder records ~N-second segments, each is transcribed via the Whisper-style
 // endpoint, then (GM-side) posted to chat, appended to a session journal, and buffered
-// for periodic RAG ingestion into the `chat` silo. Non-GM clients relay their transcript
+// for periodic RAG ingestion into the `player_chat` silo. Non-GM clients relay their transcript
 // text to the GM over the module socket (players transcribe locally; only text crosses
 // the wire — cheap and privacy-preserving).
 //
@@ -40,6 +40,8 @@ class PushToLogController {
   #segTimer: number | null = null;
   #ingestTimer: number | null = null;
   #buffer: string[] = [];
+  /** Journal appends are read-modify-write, so they run one at a time or a line gets lost. */
+  #journalChain: Promise<void> = Promise.resolve();
   #mime = "";
   #stopResolve: (() => void) | null = null;
 
@@ -133,8 +135,26 @@ class PushToLogController {
     if (!isPrimaryGM()) return;
     const { postChat, ingest } = getPushToLogConfig();
     if (postChat) void this.#postChat(p);
-    void this.#appendJournal(p);
+    this.#journalChain = this.#journalChain.then(() => this.#appendJournal(p));
     if (ingest) this.#buffer.push(`${p.speaker}: ${p.text}`);
+  }
+
+  /**
+   * A transcript relayed over the socket. The speaker is the authenticated sender, never the
+   * payload's own `speaker` field, and nothing is accepted while transcription is switched off.
+   */
+  handleRelayedTranscript(data: unknown, sender: { name?: string }): void {
+    if (!getTranscriptionEnabled()) return;
+    const d = data as Partial<TranscriptPayload> | undefined;
+    if (typeof d?.text !== "string") return;
+    const text = d.text.trim().slice(0, 4000);
+    if (!text) return;
+    this.handleTranscript({
+      type: "transcript",
+      speaker: String(sender.name ?? "Player").slice(0, 64),
+      text,
+      ts: Number.isFinite(d.ts) ? Number(d.ts) : Date.now(),
+    });
   }
 
   async #postChat(p: TranscriptPayload): Promise<void> {
@@ -171,8 +191,9 @@ class PushToLogController {
 
   async #flushIngest(): Promise<void> {
     if (this.#buffer.length === 0 || !isRagEnabled()) return;
-    const text = this.#buffer.join("\n");
+    const taken = this.#buffer;
     this.#buffer = [];
+    const text = taken.join("\n");
     try {
       // At-the-table voice capture includes players -> player_chat. (Per-speaker gm/player
       // routing is a later refinement; the common case is a player is present.)
@@ -191,7 +212,11 @@ class PushToLogController {
       );
       bumpStats({ ingestDocs: res.inserted ?? 0, ingestChunks: res.chunks ?? 0 });
     } catch (err) {
-      log("push-to-log ingest failed (will retry next interval):", err);
+      // Put the lines back in front of anything captured meanwhile, so the next interval retries.
+      this.#buffer = [...taken, ...this.#buffer];
+      log(
+        `push-to-log ingest failed (will retry next interval): ${(err as Error)?.message ?? err}`,
+      );
     }
   }
 

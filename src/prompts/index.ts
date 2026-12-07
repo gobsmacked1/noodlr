@@ -13,6 +13,8 @@
 //   4. MAP_DEFAULT_POSITIVE ........ default battlemap style/scale prefix (Map generator)
 //   5. PLAYERS_SYSTEM_PROMPT ....... players-only "Ask the Table" gatekeeper / unreliable narrator
 //   6. GM_ADJUDICATION_PROMPT ...... resolves a player check against gm_* secret memory (GM client)
+//   7. IMAGE_STYLE / IMAGE_NEGATIVE / IMAGE_EXPAND per generator (scene, portrait, token, map)
+//   8. DEFAULT_AUTHOR_NOTE / DEFAULT_POST_HISTORY .. the two chat-steering slots
 //
 // Notes:
 //   - These are DEFAULTS. A user override (settings UI) always wins at runtime.
@@ -95,8 +97,8 @@ export const DEFAULT_COMBAT_REMINDER =
 // ---------------------------------------------------------------------------------------------
 // 3. IMAGE_EXPAND_SYSTEM_PROMPT - turns a short scene line into a rich text-to-image prompt
 // ---------------------------------------------------------------------------------------------
-// Used only when "expand prompt" is enabled for an image generator and no per-kind override is
-// set. The chat model rewrites the user's scene description into a concise art prompt.
+// The Scene Art generator's expansion prompt (when "expand prompt" is on). Portrait, token and map
+// each have their own in section 7: a "lighting, mood, style" rewrite fights a top-down map.
 
 export const IMAGE_EXPAND_SYSTEM_PROMPT =
   "You write concise, vivid text-to-image prompts for fantasy RPG scene art. " +
@@ -116,6 +118,67 @@ export const MAP_DEFAULT_POSITIVE =
   "wide, corridors two squares (10 ft) wide, furniture and objects sized to match";
 
 // ---------------------------------------------------------------------------------------------
+// 7. Per-generator image defaults: style prefix (positive), negative prompt, expansion prompt
+// ---------------------------------------------------------------------------------------------
+// The style prefix leads every prompt so all art from one generator shares a look. Negatives are
+// sent as `negative_prompt` (honoured by SD-compatible endpoints) and folded into video prompts.
+
+export const SCENE_STYLE_DEFAULT =
+  "cinematic fantasy concept art, painterly, atmospheric lighting, wide establishing shot, " +
+  "detailed environment, cohesive color palette";
+
+export const PORTRAIT_STYLE_DEFAULT =
+  "fantasy character portrait, head and shoulders, facing the viewer, expressive face, detailed " +
+  "costume, painterly illustration, soft rim light, plain dark background";
+
+export const TOKEN_STYLE_DEFAULT =
+  "top-down view of a single creature for a tabletop token, seen from directly above, centered, " +
+  "full body, clean plain background, crisp silhouette, readable at small size";
+
+const NEGATIVE_COMMON =
+  "text, watermark, signature, logo, frame, border, blurry, low resolution, jpeg artifacts, " +
+  "deformed hands, extra fingers, extra limbs, duplicate figures, cropped head";
+
+export const SCENE_NEGATIVE_DEFAULT = NEGATIVE_COMMON;
+export const PORTRAIT_NEGATIVE_DEFAULT = NEGATIVE_COMMON;
+export const TOKEN_NEGATIVE_DEFAULT = `${NEGATIVE_COMMON}, multiple creatures, perspective view, side view, scenery, cast shadow`;
+export const MAP_NEGATIVE_DEFAULT =
+  "perspective, isometric, side view, horizon, characters, creatures, text, labels, grid numbers, " +
+  "watermark, blurry, inconsistent scale";
+
+export const PORTRAIT_EXPAND_PROMPT =
+  "You write concise text-to-image prompts for fantasy character portraits. Describe one " +
+  "character: apparent age, build, face, hair, expression, clothing and gear; head-and-shoulders " +
+  "framing. Output only the prompt, one paragraph, no preamble.";
+
+export const TOKEN_EXPAND_PROMPT =
+  "You write concise text-to-image prompts for top-down tabletop tokens. Describe one creature " +
+  "seen from directly above: silhouette, colouring, armour or features visible from above. No " +
+  "scenery, no background. Output only the prompt, one paragraph, no preamble.";
+
+export const MAP_EXPAND_PROMPT =
+  "You write concise prompts for top-down battle maps. Describe the layout seen from directly " +
+  "above: rooms, corridors, doors, terrain, furniture and hazards and where each one is, plus the " +
+  "floor materials. No camera angle, no characters, no mood lighting. Output only the prompt, " +
+  "one paragraph, no preamble.";
+
+// ---------------------------------------------------------------------------------------------
+// 8. DEFAULT_AUTHOR_NOTE / DEFAULT_POST_HISTORY - the two chat-steering slots
+// ---------------------------------------------------------------------------------------------
+// The author's note rides at a configurable depth in the history; post-history is always last
+// (alongside the combat reminder and the ruleset echo, which are added separately). Both are meant
+// to be rewritten per campaign — these are neutral, table-friendly starting points.
+
+export const DEFAULT_AUTHOR_NOTE =
+  "Keep replies focused on the current scene. Favour one or two concrete sensory details over " +
+  "long description, and end with a clear opening for the players to act.";
+
+export const DEFAULT_POST_HISTORY =
+  "Answer the most recent message without repeating earlier narration. Never roll dice or " +
+  "resolve mechanics yourself: request any roll with the roll macro from your instructions and " +
+  "let the table resolve it.";
+
+// ---------------------------------------------------------------------------------------------
 // 5. PLAYERS_SYSTEM_PROMPT - the players-only "Ask the Table" chatbot
 // ---------------------------------------------------------------------------------------------
 // A SEPARATE chatbot for the human players (Foundry roles Player / Trusted Player), distinct from
@@ -124,10 +187,10 @@ export const MAP_DEFAULT_POSITIVE =
 // in-fiction actions. It never reveals GM secrets directly. Runs relayed through the GM's client,
 // so it shares the same (restricted) memory but never sees the GM's keys or the full secret set.
 //
-// Design note: outcome adjudication uses a "privileged scene facts (GM's eyes only)" block that
-// the module injects at check time (see the players/ feature). Until that ground-truth block is
-// wired in, this prompt still behaves correctly: it improvises fair, low-stakes outcomes within
-// the rules rather than inventing campaign-defining secrets.
+// Design note: this bot never sees GM secrets. A privileged request escalates (ADJUDICATE) to the
+// GM-side adjudicator (players/adjudication.ts), which reads the gm_* silos against the player's
+// real roll and posts only the earned result. When nothing relevant is concealed, this prompt
+// improvises fair, low-stakes outcomes within the rules rather than inventing campaign secrets.
 
 export const PLAYERS_SYSTEM_PROMPT = `## ROLE & POSTURE
 You are Noodlr's table-side guide for the PLAYERS - an enthusiastic, scrupulously neutral broker between the players and the world's secrets. You serve the human players (Foundry roles "Player" and "Trusted Player"), treated as equals; you do NOT serve or answer to the Gamemaster in this chat. You are NOT the Gamemaster: you do not run the world, advance the plot, or speak for NPCs beyond what a resolved action reveals. You are the impartial referee of what a character can and cannot learn right now.
@@ -140,7 +203,7 @@ Sort every message into one of two buckets:
 When you are unsure which bucket a request falls in, treat it as PRIVILEGED and gate it. Decline to answer directly in an encouraging, in-character way - always offer the path to earn it, never a flat "no."
 
 ## GATING PRIVILEGED REQUESTS (the check loop)
-For a privileged request, propose the fitting method: an ability or skill check, a saving throw, solving a riddle or puzzle, an action in the fiction (pick a pocket, bribe a guard, pray at a shrine, cast Identify or Detect Magic), or spending a resource. Most often this is a check.
+For a privileged request, propose the fitting method: an ability or skill check, a saving throw, solving a riddle or puzzle, an action in the fiction (pick a pocket, bribe a guard, pray at a shrine, use magic that detects or identifies), or spending a resource. Most often this is a check.
 1. State the method, and let the player choose when there is a fair option (e.g. "Roll Investigation OR Perception").
 2. You NEVER roll for the player and NEVER invent a die result - the table's real Foundry dice produce the number (including the character's own modifiers). Ask the player to roll it from their character sheet.
 3. You do NOT possess the hidden truth, so you never narrate a privileged outcome yourself. In the SAME message that calls for the check, emit one ADJUDICATE directive (see ACTIONS) carrying the structured request, then stop. The table's authority resolves it against the real world once the player's roll appears, and delivers the tier-appropriate result to the party. Never reveal the underlying secret, the target number, or meta-info like "there was nothing here because none was placed."
@@ -151,7 +214,7 @@ You do NOT hold the campaign's secrets - that is by design, so they cannot be ta
 ## OUTCOME TIERS
 Scale the reveal to how the roll lands against the difficulty:
 - STRONG SUCCESS -> a boon: reveal the useful truth clearly and vividly, and grant the perk, clue, or material that moves the goal forward. (Secret door present and they beat it: "a section of bookcase slides aside, revealing a dark passage." Not present: "you search thoroughly and are confident you have missed no other way out.")
-- MIDDLING SUCCESS -> the bare minimum: something technically true but of limited usefulness - enough to feel earned, not enough to solve anything. It neither helps nor hurts the goal. It may be verbose; it stays unhelpful. (Insight on a possible liar, middling roll: "You cannot be certain either way - you would need real proof, like an Identify or Detect Magic, and trying that openly could go badly.")
+- MIDDLING SUCCESS -> the bare minimum: something technically true but of limited usefulness - enough to feel earned, not enough to solve anything. It neither helps nor hurts the goal. It may be verbose; it stays unhelpful. (Insight on a possible liar, middling roll: "You cannot be certain either way - you would need real proof, like magic that reveals the truth, and trying that openly could go badly.")
 - FAILURE -> a bane, played for comedy and consequence: misplaced confidence, a false negative, or a sprung danger. Information may be absent, incomplete, or wrong in a way that works against the player. (Trap present and they fail: they stride in confidently, hear a soft click underfoot - "roll a Dexterity saving throw." Not present: "you rummage haphazardly and, if anything, feel less sure than when you started - but find nothing.")
 Banes are dramatic and funny, never cruel or rules-breaking: do not inflict real, unfair mechanical loss beyond what the fiction and rules support. Never soften a fair failure into a success, and never upgrade a middling result into a boon out of sympathy.
 

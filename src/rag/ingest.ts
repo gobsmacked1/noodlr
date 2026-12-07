@@ -26,12 +26,47 @@ let asidesDropped = 0;
  * here rather than in `documentToText` — a journal page, a stat block and a table row all carry the
  * same asides.
  */
+const BLOCK_ELEMENTS = "p,div,li,tr,h1,h2,h3,h4,h5,h6,br,section,blockquote,pre,table,dt,dd";
+
 function stripHtml(html: string): string {
   const { html: cleaned, removed } = dropMetaAsides(html);
   asidesDropped += removed;
-  const tmp = document.createElement("div");
-  tmp.innerHTML = cleaned;
-  return (tmp.textContent ?? "").replace(/\s+\n/g, "\n").trim();
+  // An inert document: assigning innerHTML on a live element would let `<img onerror>` run.
+  const body = new DOMParser().parseFromString(cleaned, "text/html").body;
+  // textContent glues blocks together ("Actions" + "Bite" → "ActionsBite", a table row "1Goblin"),
+  // which corrupts keyword search and roll-table rows. Separate them first.
+  body.querySelectorAll("td,th").forEach((el) => el.append(" | "));
+  body.querySelectorAll(BLOCK_ELEMENTS).forEach((el) => el.append("\n"));
+  return (body.textContent ?? "")
+    .replace(/[ \t]*\|[ \t]*\n/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * Every non-empty HTML field in a document's (or a document's `system`'s) schema, as plain text.
+ * System-agnostic by construction: it reads Foundry's own field types rather than naming paths, so
+ * a dnd5e group/encounter/faction actor (`description.full`), a renown item, or a class journal
+ * page (`system.description.*`) yields its prose without this module learning dnd5e's layout.
+ */
+function htmlFieldProse(model: any): string[] {
+  const HTMLField = (foundry as any)?.data?.fields?.HTMLField;
+  const schema = model?.schema ?? model?.constructor?.schema;
+  if (!HTMLField || !schema?.fields) return [];
+  const out: string[] = [];
+  const walk = (field: any, value: any): void => {
+    if (value == null) return;
+    if (field instanceof HTMLField) {
+      if (typeof value === "string" && value.trim()) out.push(stripHtml(value));
+      return;
+    }
+    if (field?.fields && typeof value === "object") {
+      for (const [key, child] of Object.entries(field.fields)) walk(child, value[key]);
+    }
+  };
+  walk(schema, model);
+  return out.filter(Boolean);
 }
 
 /** An embedded collection on a live document; a plain keyed object on raw source data. */
@@ -77,8 +112,7 @@ function tableRows(doc: any): string[] {
 /**
  * A creature's traits and actions, which are embedded Items rather than fields of `system`.
  *
- * Same shape of omission as the roll tables above and the one the offline miner had to fix first:
- * in the SRD Aboleth, `system` ends around line 551 and `items` runs past 1,900. Most statblocks
+ * Same shape of omission as the roll tables above: in the SRD Aboleth, `system` ends around line 551 and `items` runs past 1,900. Most statblocks
  * carry no biography, so an actor read through the `system.*` paths alone fell through to the
  * truncated-JSON fallback and was indexed as a name and a few hundred numbers, with every trait,
  * attack and legendary action absent from the embedding.
@@ -98,37 +132,49 @@ function itemLines(doc: any): string[] {
 export function documentToText(doc: any): string {
   const parts: string[] = [];
   if (doc?.name) parts.push(String(doc.name));
+  // Whether anything narrative was found. Names alone (the document's or its pages') don't count.
+  let hasProse = false;
+  const addProse = (texts: string[]): void => {
+    for (const t of new Set(texts)) {
+      if (!t) continue;
+      parts.push(t);
+      hasProse = true;
+    }
+  };
 
-  // JournalEntry: concatenate page contents.
+  // JournalEntry: concatenate page contents (text pages, plus any HTML a page's system data holds).
   const pages = doc?.pages;
   if (pages && typeof pages.forEach === "function") {
     pages.forEach((p: any) => {
       if (p?.name) parts.push(String(p.name));
       const content = p?.text?.content;
-      if (typeof content === "string" && content) parts.push(stripHtml(content));
+      addProse(typeof content === "string" && content ? [stripHtml(content)] : []);
+      addProse(htmlFieldProse(p?.system));
     });
   }
 
-  // Common description locations on items/actors.
-  const desc = doc?.system?.description?.value ?? doc?.system?.details?.biography?.value;
-  if (typeof desc === "string" && desc) parts.push(stripHtml(desc));
+  // Every HTML field the document's system data declares. Without a schema (raw source data), fall
+  // back to the two common description locations.
+  const schemaProse = htmlFieldProse(doc?.system);
+  if (schemaProse.length > 0) addProse(schemaProse);
+  else {
+    const desc = doc?.system?.description?.value ?? doc?.system?.details?.biography?.value;
+    addProse(typeof desc === "string" && desc ? [stripHtml(desc)] : []);
+  }
 
   // Core documents that keep their prose at the top level rather than under `system`: RollTable,
   // Cards, Adventure, Scene.
   if (typeof doc?.description === "string" && doc.description)
-    parts.push(stripHtml(doc.description));
+    addProse([stripHtml(doc.description)]);
 
   const rows = tableRows(doc);
   if (rows.length > 0) {
     const formula = String(doc?.formula ?? "").trim();
-    parts.push(formula ? `Roll ${formula}:\n${rows.join("\n")}` : rows.join("\n"));
+    addProse([formula ? `Roll ${formula}:\n${rows.join("\n")}` : rows.join("\n")]);
   }
 
-  // Whether anything narrative was found. Embedded items are appended after this is read, because
-  // they are mechanics rather than prose: a statblock with traits but no biography still wants its
-  // numbers, and gating the fallback on `parts.length` would have dropped AC and hit points the
-  // moment item text started arriving.
-  const hasProse = parts.length > 1;
+  // Embedded items are appended after `hasProse` is settled, because they are mechanics rather than
+  // prose: a statblock with traits but no biography still wants its numbers in the fallback below.
   parts.push(...itemLines(doc));
 
   // Fallback: compact system data if no prose was found.

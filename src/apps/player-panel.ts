@@ -2,11 +2,8 @@
 // to test). Distinct from the GM co-pilot (NoodlrChatPanel): this one is an input surface that
 // relays each question to the GM's client (see players/relay.ts). The answer comes back as a public
 // ChatMessage that Foundry mirrors to everyone; every open player panel "adopts" it so the shared
-// table sees the same Q&A. Built on ApplicationV2 + Handlebars (Foundry v14).
-//
-// Phase P1: the GM side returns a placeholder answer; this panel proves the round trip (input ->
-// socket -> GM -> mirrored result -> panel). Streaming, Retry/Reject, and real generation land in
-// later phases.
+// table sees the same Q&A. Built on ApplicationV2 + Handlebars (Foundry v14). Answers are not
+// streamed: the GM client generates the whole reply, then posts it.
 
 import { MODULE_ID, warn } from "../constants";
 import { localizeWithAssistant } from "../chat/assistant";

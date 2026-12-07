@@ -30,6 +30,14 @@ export interface RerankResult {
   score: number;
 }
 
+const RERANK_TIMEOUT_MS = 8_000;
+
+/** The caller's signal, also aborting after `ms`. */
+function withTimeout(signal: AbortSignal | undefined, ms: number): AbortSignal {
+  const timeout = AbortSignal.timeout(ms);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 /**
  * Rerank documents against a query. Returns results sorted by relevance (highest first), or
  * null when rerank isn't configured / fails — callers then keep the original order. Never throws.
@@ -54,7 +62,9 @@ export async function rerankDocuments(
         documents,
         top_n: Math.min(Math.max(1, topN), documents.length),
       }),
-      signal,
+      // Rerank sits on every chat turn's retrieval path, so a hung endpoint must not hold the turn
+      // hostage: give up after a few seconds and keep the original order.
+      signal: withTimeout(signal, RERANK_TIMEOUT_MS),
     });
     if (!res.ok) {
       // Read the provider's own explanation — OpenRouter returns a useful message body (e.g. a

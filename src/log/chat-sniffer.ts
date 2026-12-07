@@ -74,7 +74,15 @@ function onChatMessage(message: ChatMessageLike): void {
   if (message?.flags && Object.prototype.hasOwnProperty.call(message.flags, MODULE_ID)) return;
 
   const whisper = Array.isArray(message?.whisper) ? message.whisper : [];
-  if (whisper.length > 0 && !cfg.includeWhispers) return;
+  if (whisper.length > 0) {
+    if (!cfg.includeWhispers) return;
+    // unfiltered_chat is a silo the players' bot reads, so a whisper no player could see (GM-only
+    // asides, rolls whispered to the GM) must stay out of it.
+    const seenByAPlayer = whisper.some((id) => !(game.users as any)?.get?.(String(id))?.isGM);
+    if (!seenByAPlayer) return;
+  }
+  // A blind roll's result is hidden even from the player who rolled it.
+  if ((message as { blind?: boolean })?.blind) return;
 
   const line = distill(message, whisper);
   if (!line) return;

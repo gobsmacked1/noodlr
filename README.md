@@ -30,9 +30,9 @@ design, with D&D 5e as the first-class test case.
 2. **Mechanics belong to mechanics modules; hands belong to Noodlr.** Noodlr narrates, decides,
    adjudicates socially, and — through its verbs — presses the buttons a GM presses. It never resolves
    a die, a hit, a save or a condition rule: "move the ogre" is a verb, "did the ogre's claw hit" is
-   not. Run whichever automation modules your game system has for that (for D&D 5e: Midi QoL, DAE and
-   their relatives, once they support your dnd5e version). Noodlr requires none of them and conflicts
-   with none of them.
+   not. Run whichever automation modules your game system has for that (for D&D 5e: Midi QoL, DAE,
+   Automated Conditions 5e and their relatives). Noodlr requires none of them and conflicts with none
+   of them.
 3. **Two provider shapes only.** OpenRouter (API key) or any hand-entered OpenAI-compatible base URL
    (+ optional key), applied uniformly to chat, embeddings, rerank, TTS, image, music, video, and
    transcription. No per-vendor client zoo, no asking you for six consumer API keys.
@@ -42,7 +42,7 @@ design, with D&D 5e as the first-class test case.
 
 ## Requirements
 
-- **Foundry VTT v13 or newer** (verified against v14).
+- **Foundry VTT v14** (verified against 14.371). For D&D 5e, the current dnd5e release.
 - **An OpenRouter API key**, or any OpenAI-compatible endpoint, for chat. Everything else — memory,
   voice, images, music, video, transcription — is optional and configured independently.
 - **No other module.** Noodlr plays the game it is told about (the **game rules system** setting) and
@@ -95,8 +95,10 @@ plays gatekeeper: it asks for a real skill check rolled from the player's own sh
 reveal. The secret text never reaches the player's machine — only the earned result does. Every
 adjudication is logged to the GM.
 
-Player requests are relayed through the GM's client, so provider keys and the memory secret never leave
-the GM's machine and privilege is enforced at the access layer rather than by asking a prompt nicely.
+Player requests are relayed through the GM's client: the GM's browser does the retrieval and the model
+call, the memory secret never leaves the GM's machine, and privilege is enforced at the access layer
+rather than by asking a prompt nicely. (Provider API keys are a different matter — see
+[A note on keys and privacy](#a-note-on-keys-and-privacy).)
 
 ### Memory
 
@@ -206,9 +208,10 @@ Every prompt box — system prompts, positive and negative image prompts, the au
 instructions — arrives pre-populated with Noodlr's default text, so you can read what the module is
 actually telling the model instead of guessing at a blank field. Edit it freely; the stored text is
 exactly what gets sent. Clearing a box means "send nothing", not "silently fall back to the default", and
-each box has its own **Reset** button to put the shipped text back. Fields whose default text is still
-being written show `TBD_IGNORE_ME_FOR_NOW`; that placeholder is stripped before any request, so it is
-safe to leave alone.
+each box has its own **Reset** button to put the shipped text back. Each image generator (scene art,
+portrait, token, map) ships its own style, negative and expansion prompts, tuned to what it makes. A
+world upgraded from an older version keeps the text it already had — press **Reset** on a field to
+pick up a newer default.
 
 ## Roadmap
 
@@ -228,8 +231,8 @@ rules each step must obey are in `AGENTS.md`, under READ FIRST):
    for places, and the scene briefing grows to what each speaker can actually see.
 5. **An event-driven GM** that wakes on Foundry events (a player joins, a door opens, a token enters
    a named region) and a **headless GM client** on the host, so a persistent world can run with a
-   human GM optional. Combat stays with a human until the community automation modules support your
-   system version; everything up to initiative does not.
+   human GM optional. Everything up to initiative first; combat follows once the earlier steps have
+   run at the table alongside your system's automation modules.
 
 Steps 1–4 are the 1.0.0 bar; step 5 is 2.0.0.
 
@@ -256,6 +259,12 @@ Provider keys are stored as world settings, which in Foundry means a determined 
 from their own client. Use a credit-capped key you're willing to rotate. The memory service secret is
 stored per-client and stays on the GM's machine.
 
+Two more things a determined player could read, by design: the **lorebook** (also a world setting),
+and, with the default in-browser memory, the **memory files themselves**, which live in your world's
+data folder like any other asset. Noodlr is built for a cooperative table, so these are matters of
+trust rather than security. If your GM secrets must stay out of reach, point Noodlr at a
+`noodlr-memory` service, whose data never touches Foundry's data folder.
+
 Audio and images generated for the table are written to your world's data folder and served like any
 other Foundry asset, so treat "shared with the table" as "reachable by anyone with the URL". Content you
 hide from players is never uploaded or broadcast — it stays in the GM's browser.
@@ -268,8 +277,13 @@ npm run build      # bundles src/ -> dist/noodlr.js
 npm run watch      # rebuild on change
 npm run check      # tsc --noEmit
 npm run lint       # eslint
+npm test           # unit tests (pure logic, bundled with esbuild, run by node --test)
 npm run format     # prettier --write
+npm run fetch-model   # once: the bundled embedding model for in-browser memory
+npm run package    # release zip (PowerShell; verifies versions, rebuilds, checks the zip contents)
 ```
+
+CI runs check, lint, format check, tests and build on every push and pull request.
 
 Copy or symlink the folder into `Data/modules/noodlr`. A distributable build needs `module.json`,
 `dist/`, `templates/`, `styles/`, `lang/`, `prompts/`, `models/`, `LICENSE`, and `changelog.md`.

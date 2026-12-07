@@ -47,9 +47,12 @@ interface VideoJob {
 
 const TERMINAL = new Set(["completed", "failed", "cancelled", "expired"]);
 
+/** Consecutive transient poll failures tolerated before giving up on a job. */
+const MAX_POLL_FAILURES = 5;
+
 /**
- * Generate a video from a text prompt. Submits, then polls (~4s cadence, 5-min cap) until the
- * clip is ready. Returns its URL. Throws VideoError on failure/timeout.
+ * Generate a video from a text prompt. Submits, then polls (6 s cadence, 20-minute cap) until the
+ * clip is ready, then downloads it. Returns the clip's bytes. Throws VideoError on failure/timeout.
  */
 export async function generateVideo(
   prompt: string,
@@ -89,12 +92,33 @@ export async function generateVideo(
   // minutes rather than giving up at 5 while OpenRouter is still rendering.
   const deadline = Date.now() + 20 * 60 * 1000;
 
+  // The poll carries our key, so it only goes to the API host (the spec says `polling_url` is
+  // OpenRouter's own regional host; anything else is not ours to send a bearer token to).
+  if (!isApiHost(pollUrl, base)) {
+    throw new VideoError(`Refusing to poll a video job on an unexpected host: ${pollUrl}`);
+  }
+  let pollFailures = 0;
   while (job?.status && !TERMINAL.has(job.status)) {
     if (Date.now() > deadline) throw new VideoError("Video generation timed out after 20 minutes.");
     opts.onStatus?.(job.status);
     await sleep(6000);
-    const pr = await fetch(pollUrl, { headers, signal: opts.signal });
-    if (!pr.ok) throw new VideoError(`Video poll error (${pr.status})`);
+    // A paid job keeps rendering whatever happens to one poll: a 429/5xx or a dropped connection
+    // is retried (up to a few in a row); only an answer that says the job is not ours stops it.
+    let pr: Response;
+    try {
+      pr = await fetch(pollUrl, { headers, signal: opts.signal });
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError" || ++pollFailures > MAX_POLL_FAILURES) throw err;
+      continue;
+    }
+    if (!pr.ok) {
+      const transient = pr.status === 429 || pr.status >= 500;
+      if (!transient || ++pollFailures > MAX_POLL_FAILURES) {
+        throw new VideoError(`Video poll error (${pr.status}): ${await safeText(pr)}`);
+      }
+      continue;
+    }
+    pollFailures = 0;
     job = await pr.json();
   }
 

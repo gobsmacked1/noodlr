@@ -11,7 +11,7 @@ import {
   fetchCustomModels,
   fetchOpenRouterVoices,
 } from "../providers/models";
-import { fetchVoiceList, FALLBACK_VOICES } from "../media/tts";
+import { fetchVoiceList } from "../media/tts";
 
 /**
  * Map each feature's `data-feature` to the OpenRouter output modality + sort that surfaces its
@@ -221,9 +221,10 @@ async function onFetchVoices(
   if (provider === "custom") {
     voices = await fetchVoiceList(baseUrl, apiKey);
   } else {
+    // The model's own list only: OpenAI's names are invalid for most OpenRouter speech models, and
+    // an empty list means the model takes no voice (leave the field blank).
     const model = modelInput?.value?.trim() ?? "";
-    const found = model ? await fetchOpenRouterVoices(model) : [];
-    voices = found.length > 0 ? found : FALLBACK_VOICES;
+    voices = model ? await fetchOpenRouterVoices(model) : [];
   }
   fillDatalist(dl, voices);
   input.setAttribute("list", dl.id);

@@ -70,14 +70,15 @@ export async function generatePlayerAnswer(
   if (rag.block) messages.push({ role: "system", content: rag.block });
 
   // Tipster: live scene briefing from the ASKING player's perspective, not the GM's — even though
-  // this runs on the GM's client. T1 injects only non-secret ambience (scene, time, light, sounds);
-  // per-token perception filtering and the hidden-token split arrive in T3/T4.
+  // this runs on the GM's client: the scene they are viewing, no hidden or secret tokens, no HP, and
+  // only names their nameplates show. Per-token perception filtering arrives in T3.
   if (isTipsterEnabled("players")) {
     const askUser = askUserId ? (game as any).users?.get(askUserId) : undefined;
     const block = buildTipsterBlock({
       caller: "player",
       userName: askUserName,
       token: askUser ? resolvePerspectiveToken(askUser) : undefined,
+      askUser,
     });
     if (block) messages.push({ role: "system", content: block });
     else debug("players-bot: Tipster produced no block (no active scene?)");

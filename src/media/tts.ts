@@ -1,6 +1,6 @@
 // Text-to-speech via OpenAI-compatible /audio/speech (OpenRouter or custom, incl. local
-// presets like openedai-speech). Dynamic voice listing tries the common /audio/voices
-// endpoint and falls back to the standard OpenAI voice names.
+// presets like openedai-speech). Voices: an OpenRouter model's own list from the public catalog
+// (`supported_voices`); a custom endpoint's /audio/voices, falling back to the OpenAI names.
 
 import { getFeatureConfig } from "../providers/config";
 import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../providers/types";
@@ -57,6 +57,29 @@ function authHeaders(cfg: FeatureProviderConfig): Record<string, string> {
 
 export class TtsError extends Error {}
 
+/**
+ * The voice to send. An empty string is not a voice (the API rejects `voice: ""`), so a blank
+ * setting falls back to the model's own first voice on OpenRouter — and to no voice at all for an
+ * OpenRouter model that lists none (some providers take none) — or to "alloy" on a custom endpoint.
+ */
+async function resolveVoice(cfg: FeatureProviderConfig, requested?: string): Promise<string> {
+  const chosen = (requested || getTtsVoice() || "").trim();
+  if (chosen) return chosen;
+  if (cfg.provider === "openrouter") return (await fetchOpenRouterVoices(cfg.model))[0] ?? "";
+  return "alloy";
+}
+
+const reportedSpeechFailures = new Set<string>();
+
+/** Surface a failed read-aloud once per distinct error, instead of an unhandled rejection. */
+export function warnSpeechFailed(err: unknown): void {
+  const msg = err instanceof Error ? err.message : String(err);
+  warn(`tts: speaking failed: ${msg}`);
+  if (reportedSpeechFailures.has(msg)) return;
+  reportedSpeechFailures.add(msg);
+  ui.notifications?.warn(game.i18n.format("NOODLR.Media.TtsFailed", { error: msg.slice(0, 200) }));
+}
+
 /** Synthesize speech to an audio Blob. */
 export async function synthesizeSpeech(
   text: string,
@@ -68,9 +91,10 @@ export async function synthesizeSpeech(
   const body: Record<string, unknown> = {
     model: cfg.model,
     input: text,
-    voice: opts.voice ?? getTtsVoice() ?? "alloy",
     response_format: opts.format ?? "mp3",
   };
+  const voice = await resolveVoice(cfg, opts.voice);
+  if (voice) body.voice = voice;
   // Pitch is non-standard for OpenAI /audio/speech; only send it when the user has confirmed
   // their endpoint accepts it, so strict servers don't reject the request.
   if (typeof opts.pitch === "number" && opts.pitch !== 0 && getTtsPitchSupported()) {
@@ -87,6 +111,8 @@ export async function synthesizeSpeech(
 }
 
 let currentAudio: HTMLAudioElement | null = null;
+/** Settles the playback promise of `currentAudio`; `pause()` fires neither `ended` nor `error`. */
+let currentFinish: (() => void) | null = null;
 
 /**
  * Speech is queued rather than fired immediately: two replies finishing close together used to talk
@@ -116,11 +142,6 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => window.setTimeou
 const SPEECH_GAP_MS = 250;
 
 /**
- * Playable length of an audio Blob in seconds, or 0 if the browser cannot tell us. Needed because a
- * broadcast plays on other machines: we cannot await their playback, so the queue paces itself by
- * the clip's own duration.
- */
-/**
  * Rough spoken length of a piece of text, in seconds.
  *
  * The fallback when the browser will not report a clip's duration — which returns 0, and a 0-second
@@ -136,6 +157,11 @@ function estimateSpokenSeconds(text: string): number {
   return Math.min(30, Math.max(2, words / 2.5));
 }
 
+/**
+ * Playable length of an audio Blob in seconds, or 0 if the browser cannot tell us. Needed because a
+ * broadcast plays on other machines: we cannot await their playback, so the queue paces itself by
+ * the clip's own duration.
+ */
 function blobDuration(blob: Blob): Promise<number> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(blob);
@@ -176,10 +202,15 @@ async function playLocal(blob: Blob): Promise<void> {
   const audio = new Audio(objectUrl);
   currentAudio = audio;
   await new Promise<void>((resolve) => {
+    let settled = false;
     const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      if (currentFinish === finish) currentFinish = null;
       URL.revokeObjectURL(objectUrl);
       resolve();
     };
+    currentFinish = finish;
     audio.addEventListener("ended", finish, { once: true });
     audio.addEventListener("error", finish, { once: true });
     audio.play().catch(finish);
@@ -305,6 +336,10 @@ function stopCurrentAudio(): void {
     currentAudio.pause();
     currentAudio = null;
   }
+  // Release whatever was waiting on that clip, or the speech queue stays wedged until a reload.
+  const finish = currentFinish;
+  currentFinish = null;
+  finish?.();
 }
 
 /** Silence current speech AND abandon anything still queued behind it. */
@@ -315,18 +350,14 @@ export function stopSpeaking(): void {
 
 /**
  * Retrieve available voices for the configured TTS model.
- *  - OpenRouter: read the model's `supported_voices` metadata (per-model, correct names).
+ *  - OpenRouter: the model's own `supported_voices` (per-model, exact names). An empty list means
+ *    the model takes no voice; the OpenAI names would be rejected by most OpenRouter models.
  *  - Custom: try the endpoint's /audio/voices, else the standard OpenAI names.
- * Returns [] for an OpenRouter model with no listed voices (rather than the misleading OpenAI
- * six) — except for models that genuinely use the OpenAI names (kept as a last resort).
  */
 export async function listVoices(): Promise<string[]> {
   const cfg = getFeatureConfig("tts");
   if (!isConfigured(cfg)) return FALLBACK_VOICES;
-  if (cfg.provider === "openrouter") {
-    const voices = await fetchOpenRouterVoices(cfg.model);
-    return voices.length > 0 ? voices : FALLBACK_VOICES;
-  }
+  if (cfg.provider === "openrouter") return fetchOpenRouterVoices(cfg.model);
   try {
     const res = await fetch(`${resolveBaseUrl(cfg)}/audio/voices`, {
       headers: authHeaders(cfg),

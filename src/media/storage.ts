@@ -1,6 +1,7 @@
-// Persistent media storage for generated images. Foundry modules can write to the server's
-// "data" filesystem via FilePicker. We never persist audio (too large; transcription captures the
-// meaning instead); images earn persistence because portrait/location continuity is worth the disk.
+// Persistent media storage for generated media (images, broadcast speech, music, video). Foundry
+// modules can write to the server's "data" filesystem via FilePicker; everything shared with the
+// table is stored and referenced by path, because Foundry strips `data:` URLs from chat HTML.
+// Push-to-log recordings are never stored — only their transcript text.
 //
 // WORLD-SCOPED SINCE v0.7.5, and the reason is not tidiness. `assets/` is a sibling of `worlds/`,
 // so the old default put every world on a host in ONE output folder — and RAG Lite keeps its silos

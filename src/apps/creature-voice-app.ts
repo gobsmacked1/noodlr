@@ -74,7 +74,8 @@ export class NoodlrCreatureVoiceApp extends HandlebarsApplicationMixin(Applicati
     formData: any,
   ): Promise<void> {
     const o = foundry.utils.expandObject(formData.object ?? {});
-    const rows = Array.isArray(o.creature) ? o.creature : [];
+    // `creature.0.type` expands to an object keyed "0", "1", … — never an array.
+    const rows: any[] = Object.values(o.creature ?? {});
     const table: Record<string, CreatureVoice> = {};
     for (const row of rows) {
       const type = String(row?.type ?? "").trim();

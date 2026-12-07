@@ -2,6 +2,54 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.8.4
+
+A review-and-repair release: a full code review of Noodlr and noodlr-memory, checked against
+**Foundry 14.371** and **D&D 5e 6.1.2**. Noodlr now requires Foundry 14.
+
+**Players can no longer act as someone else.** Messages players' browsers send to the GM are now
+identified by Foundry's own record of who sent them, not by what the message claims. A player can
+no longer post an "Ask the Table" question as another player, delete other people's chat messages
+through a media card's Reject button, plant fake answers in other players' panels, or slip text into
+the GM's memory through a crafted chat card. The players' adjudicator can no longer write to GM-only
+memory, and only a real d20 roll answers a pending check.
+
+**Fixed:**
+- Speech works out of the box: with no voice set, Noodlr uses the model's own first voice instead of
+  sending an empty one (which the provider rejected). The voice list no longer offers OpenAI's voice
+  names for models that don't accept them, a failed read-aloud says so, and Stop no longer jams the
+  speech queue.
+- Pressing Stop (or Clear, or closing the panel) mid-reply no longer treats the partial reply as
+  finished: it isn't mirrored to players, read aloud, rolled, or remembered. A provider error in the
+  middle of a reply now shows as an error instead of a silently cut-off answer.
+- Retry on a hidden (GM-only) image, track or video keeps it hidden.
+- Creature Voices saves your assignments (it was saving an empty table).
+- Editing a memory record keeps its metadata (including a retraction); a failed edit or retraction
+  restores the original instead of losing it. Bot FORGET/UPDATE only touch a record that actually
+  matches, never "whatever ranked first".
+- Compendium ingest now reads the description of group, encounter and faction actors, renown items,
+  and class journal pages, and keeps words and table cells apart ("Actions Bite", not
+  "ActionsBite"). **To benefit, purge the silo and re-ingest** — the cleaned text is new text.
+- The players' scene briefing describes the scene the asking player is viewing (not the one the GM
+  is prepping), and never names a creature whose nameplate is hidden from players.
+- The GM's combat block uses effective max HP (temporary max included), lists each condition once,
+  and marks hidden combatants so they are not named in narration.
+- Whisper capture into memory skips whispers only GMs could see, and blind rolls.
+- Video generation survives a brief network or rate-limit hiccup while the clip renders.
+
+**New default prompts.** Every prompt field now ships with real text: each image generator has its
+own style, negative and expansion prompt, and the author's note and post-history slots have neutral
+starting points. Fields still holding the old `TBD_IGNORE_ME_FOR_NOW` placeholder are filled in
+automatically; anything you wrote is left alone. To pick up the new portrait, token and map
+expansion prompts in an existing world, press **Reset** on those fields.
+
+**Removed:** the developer-only compendium export (and its "Developer tools" setting); it fed an
+offline tool that no longer exists.
+
+**If you run noodlr-memory, update it to 1.3.5** — it stops sending its own embedding key to a
+request-supplied address, ranks relevance above recency/importance, keeps short memories it used to
+drop, and can no longer be hung by bad chunking options.
+
 ## 0.8.3
 
 **Checked against D&D 5e 6.0.6.** Nothing Noodlr reads changed between dnd5e 6.0.5 and 6.0.6, so no

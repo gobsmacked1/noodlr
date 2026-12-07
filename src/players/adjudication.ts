@@ -11,12 +11,11 @@ import { getFeatureConfig } from "../providers/config";
 import { chatCompletion } from "../providers/chat-client";
 import { isConfigured, type ChatMessage } from "../providers/types";
 import { retrieveContext } from "../rag/retrieval";
-import { GM_SECRET_SILOS, isSiloId, type MemoryAudience } from "../rag/silos";
+import { GM_SECRET_SILOS } from "../rag/silos";
 import { getAdjudicationPrompt } from "./prompts";
 import { parseDirectives } from "./directives";
 import { applyMemoryDirective } from "../rag/memory-writes";
 import { postPlayerResult } from "./relay";
-import { isPrimaryGM } from "../util/gm";
 import { auditToGM } from "../util/audit";
 import { buildRulesetBlock } from "../system/ruleset";
 
@@ -60,12 +59,14 @@ export function initAdjudicationCapture(): void {
 interface ChatMessageLike {
   author?: { id?: string } | null;
   user?: { id?: string } | null;
-  rolls?: Array<{ total?: number | null }>;
+  rolls?: Array<{ total?: number | null; dice?: Array<{ faces?: number }> }>;
   flags?: Record<string, unknown>;
 }
 
 async function onChatMessage(message: ChatMessageLike): Promise<void> {
-  if (!isPrimaryGM()) return;
+  // Not gated on isPrimaryGM(): `pending` only ever holds checks THIS client registered, and a
+  // standby GM that took a question over is the one holding its check.
+  if (pending.size === 0) return;
   if (message?.flags && Object.prototype.hasOwnProperty.call(message.flags, MODULE_ID)) return;
   const rolls = Array.isArray(message?.rolls) ? message.rolls : [];
   if (rolls.length === 0) return;
@@ -74,13 +75,17 @@ async function onChatMessage(message: ChatMessageLike): Promise<void> {
   if (!userId) return;
   const p = pending.get(userId);
   if (!p) return;
+  if (Date.now() > p.expiresAt) {
+    pending.delete(userId); // the moment passed; silently drop
+    return;
+  }
 
-  // Consume the pending entry regardless of outcome (this roll is the player's answer to it).
-  pending.delete(userId);
-  if (Date.now() > p.expiresAt) return; // the moment passed; silently drop
-
-  const total = Number(rolls[0]?.total);
+  // Only a d20 test answers a check; a damage roll (or `/r 1d1+40`) leaves it pending.
+  const first = rolls[0];
+  if (!first?.dice?.some((d) => d?.faces === 20)) return;
+  const total = Number(first.total);
   if (!Number.isFinite(total)) return;
+  pending.delete(userId);
 
   await adjudicateAndPost(p, total);
 }
@@ -139,14 +144,13 @@ async function adjudicateAndPost(p: PendingAdjudication, playerTotal: number): P
 
   const { text, directives } = parseDirectives(raw);
 
-  // Execute any memory writes the adjudicator emitted, each under the audience its silo belongs to
-  // (player_* as the players-bot's right; gm_* as the GM bot's right). Enforcement lives in
-  // applyMemoryDirective, so an out-of-scope silo is denied + audited.
+  // Execute any memory writes the adjudicator emitted, always with the PLAYERS' rights. Its prompt
+  // carries fields a model wrote from player text, so letting it pick GM rights by naming a gm_*
+  // silo would make player text a source of instruction for a GM-level write (AGENTS.md, READ
+  // FIRST item 3). Enforcement lives in applyMemoryDirective: a gm_* silo is denied + audited.
   for (const d of directives) {
     if (d.verb === "ADJUDICATE") continue;
-    const silo = String((d.data as any)?.silo ?? "");
-    const audience: MemoryAudience = isSiloId(silo) && silo.startsWith("gm_") ? "gm" : "player";
-    await applyMemoryDirective(audience, d);
+    await applyMemoryDirective("player", d);
   }
 
   const answer = text.trim() || game.i18n.localize("NOODLR.Players.GenFailed");
