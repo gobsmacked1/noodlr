@@ -1,6 +1,6 @@
 {
   "name": "noodlr",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "private": true,
   "type": "module",
   "description": "Noodlr — an AI Gamemaster module for Foundry VTT (game-system-agnostic; D&D 5e as first-class test case).",
@@ -29,7 +29,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@huggingface/transformers": "^4.2.0",
+    "@huggingface/transformers": "^4.3.2",
     "yaml": "^2.9.0"
   }
 }

@@ -20,11 +20,12 @@ type FeatureExtractor = (
 let extractorPromise: Promise<FeatureExtractor> | null = null;
 
 /**
- * Resolve a module-relative path to an ABSOLUTE URL. Two reasons this must be absolute:
+ * Resolve a module-relative path to an ABSOLUTE URL, for ORT's `wasmPaths`. Two reasons:
  *  1) ORT loads its WASM glue via dynamic import(); a bare specifier like "modules/noodlr/…"
  *     is rejected by the browser ("must start with ./ ../ or /"). An absolute URL is valid.
  *  2) Foundry can run under a route prefix — getRoute() accounts for it; new URL() with the
  *     page origin then yields a fully-qualified href that works for both fetch and import().
+ * The model path must NOT use this — see modulePath().
  */
 function moduleUrl(path: string): string {
   const getRoute = (foundry as any).utils?.getRoute;
@@ -38,6 +39,20 @@ function moduleUrl(path: string): string {
   return href;
 }
 
+/**
+ * The same module path as a ROOT-RELATIVE route ("/modules/noodlr/models/", route prefix included).
+ *
+ * `localModelPath` must NOT be an absolute URL: transformers.js 4 only checks a local model's files
+ * (`get_file_metadata`) when the path is not an http(s) URL, and with remote models disabled it then
+ * reports every file missing. The pipeline concludes the model has no tokenizer, builds itself
+ * without one, and the first embed throws "this.tokenizer is not a function". A browser fetches a
+ * root-relative path exactly like the absolute one, so this costs nothing.
+ */
+function modulePath(path: string): string {
+  const url = new URL(moduleUrl(path));
+  return url.pathname;
+}
+
 /** Configure transformers.js for fully-offline, module-local, single-threaded operation. */
 async function loadTransformers(): Promise<typeof import("@huggingface/transformers")> {
   const tf = await import("@huggingface/transformers");
@@ -45,7 +60,7 @@ async function loadTransformers(): Promise<typeof import("@huggingface/transform
   // Only ever use the weights we ship; never phone home to the HF Hub.
   env.allowRemoteModels = false;
   env.allowLocalModels = true;
-  env.localModelPath = moduleUrl(`modules/${MODULE_ID}/models/`);
+  env.localModelPath = modulePath(`modules/${MODULE_ID}/models/`);
   const wasm = env.backends?.onnx?.wasm;
   if (wasm) {
     // ORT fetches its .wasm and dynamic-imports its .mjs from here at runtime (copied by esbuild).

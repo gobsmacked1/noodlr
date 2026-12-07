@@ -549,6 +549,8 @@ ride alongside it.
    - Row ids are 32-bit content hashes (both backends); collisions start to matter past ~20k chunks
      in one silo. Fixing it changes every id — purge + re-ingest.
    - Error objects passed as log arguments in ~15 places (invariant: interpolate `.message`).
+   - `npm audit` (0.8.5): one moderate finding left, esbuild's development server — we never run
+     `esbuild --serve`, and the fix is a major esbuild upgrade (0.24 → 0.28). Take it deliberately.
 8. **1.0.0** at the definition above (steps 1–4 smoke-tested).
 9. **Steps 5–6 — event-driven GM, headless host process; 2.0.0.**
 10. **Step 7 — unattended combat**: Midi QoL 14.6.0 declares dnd5e 6.x (2026-10-04), so the
@@ -577,6 +579,14 @@ Parked ideas live in `IDEAS.md`. Rules-automation ideas were removed from it on 
   list both files, and `https://github.com/gobsmacked1/noodlr/releases/latest/download/module.json`
   must return the new version with a `download` URL that returns 200. An assetless release makes
   the newest release the broken one and blocks every update.
+- **RAG Lite's model path is root-relative, its ORT path absolute — never swap them.**
+  transformers.js 4 checks a local model's files only when `localModelPath` is NOT an http(s) URL;
+  given an absolute URL (as it was from 2026-07-25 to 0.8.5) it reports the tokenizer missing and
+  every embed throws `this.tokenizer is not a function` in any browser without a warm cache.
+  `wasmPaths` stays absolute (ORT dynamic-imports its glue). **After any transformers.js or
+  onnxruntime-web change, run `node lite-embed-check/run.mjs` in the harness folder** (after `npm
+  run build`): it bundles `src/rag/local/embedder.ts` unchanged, serves the repo under
+  `/modules/noodlr/`, and embeds in headless Firefox. Nothing else exercises the in-browser embedder.
 - **`models/` must be in the zip.** RAG Lite's embedder sets `allowRemoteModels = false`; an asset
   without the weights 404s for manifest installs. A correct zip is ~27 MB (25.6 MiB, 60 entries at
   v0.8.3); ~13 MB means the model is missing. The build wipes `dist/` first (code-splitting chunk names are content-hashed and

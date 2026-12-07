@@ -2,6 +2,18 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.8.5
+
+**In-browser memory works again in a fresh browser.** The default memory backend (the one that runs
+in your browser with no server) could fail with "this.tokenizer is not a function" in any browser
+that had never loaded the memory model before — a new machine, a new profile, or a cleared cache.
+Browsers that had loaded it once kept working from their cache, which is why it could go unnoticed.
+Fixed, and verified in a clean browser.
+
+**Dependencies refreshed.** The embedding library that powers in-browser memory is updated, and the
+known vulnerabilities in Noodlr's dependencies go from 15 to 1 (that one is in a development tool
+that never runs in Foundry). Memory stored before this update is unaffected.
+
 ## 0.8.4
 
 A review-and-repair release: a full code review of Noodlr and noodlr-memory, checked against
