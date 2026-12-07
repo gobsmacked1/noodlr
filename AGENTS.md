@@ -258,7 +258,7 @@ item 4).
 ## Workspace layout
 
 - `C:\Project\noodlr-main\` — **this project.** Git repo `github.com/gobsmacked1/noodlr`.
-- `C:\Project\noodlr-memory\` — the standalone **vector/RAG memory service** (Node >= 20). Complete,
+- `C:\Project\noodlr-memory\` — the standalone **vector/RAG memory service** (Node >= 22). Complete,
   MIT, own repo `github.com/gobsmacked1/noodlr-memory`.
 - `C:\Project\noodlr-vtt\` — **test-capture folder**, not a git repo, nothing ships from it: chat
   exports, HARs, `prompt-backups/`, and `harness/` (the Playwright GM harness, below).
@@ -371,7 +371,11 @@ item 4).
 
 ## noodlr-memory — contract and operating facts
 
-Standalone Node >= 20 HTTP service; the module talks to it over HTTP only. Status: complete,
+Standalone Node >= 22 HTTP service (LanceDB SDK requirement since 1.3.6); the module talks to it
+over HTTP only. Deploys are `git pull` then `npm ci` (never `npm update` on the host — the
+lockfile is what CI tested). Dependencies are refreshed in the repo, audited (`npm audit`), and
+released; LanceDB upgrades are checked with `scripts/lance-compat-probe.mjs` (write a fixture with
+the old version, read it with the new). Status: complete,
 tested (node:test), MIT.
 
 - **Collections (silos), 35, independently resettable:** `system_rules`, `docs`, `unfiltered_chat`,
