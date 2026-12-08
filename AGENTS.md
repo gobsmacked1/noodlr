@@ -507,8 +507,9 @@ ride alongside it.
 3. **Step 2 — `noodlr-tools-dnd5e` verb pack** (new repo). `dnd5e.applications.Award.awardXP` /
    `.awardCurrency` are statics `(amount, destinations, {each, origin})`; `actor.initiateRest({type,
    dialog:false, chat})`; `actor.applyDamage(damages, options)`. All verified in the 6.0.3 corpus
-   and unchanged in 6.0.6. The pack's `relationships.systems` minimum is **the latest dnd5e release
-   at the time the pack ships** (6.0.6 today), raised with every dnd5e release it is verified
+   and unchanged through 6.1.2 (6.1 added an "ALL" option to applyDamage's ignore/downgrade
+   handling, same signature). The pack's `relationships.systems` minimum is **the latest dnd5e release
+   at the time the pack ships** (6.1.2 today), raised with every dnd5e release it is verified
    against. One concrete reason not to go lower: before 6.0.4 a short or long rest expired effects
    that had no expiry event (fixed in `Actor5e#_rest`, dnd5e #7492), so a `rest` verb on 6.0.3
    would delete effects nobody asked it to. Exhaustion level is
