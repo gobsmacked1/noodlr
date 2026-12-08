@@ -9,6 +9,8 @@ import { chatCompletion } from "../providers/chat-client";
 import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../providers/types";
 import { getImageParams, type ImageKind } from "./config";
 import { getLedgerEntry } from "./storage";
+import { openRouterImageSize } from "./dimensions";
+import { fetchOpenRouterMediaModel } from "../providers/models";
 
 export class ImageError extends Error {}
 
@@ -113,10 +115,19 @@ export async function generateSceneImage(
     sampler_name: params.sampler,
     negative_prompt: params.negative,
   };
-  // Concrete "WxH" size sent verbatim; when "" (native) omit it so slugs that don't accept a
-  // size just return their own default resolution.
+  // "" (native) sends nothing, so the model returns its own default. On OpenRouter a "WxH" preset
+  // becomes the model's nearest aspect ratio (+ resolution tier): almost no OpenRouter image model
+  // takes pixels, and those that do reject pixels combined with a ratio. A custom endpoint gets the
+  // pixels verbatim, as SD-style servers expect.
   const size = params.size.trim();
-  if (size) body.size = size;
+  if (size && cfg.provider === "openrouter") {
+    Object.assign(
+      body,
+      openRouterImageSize(size, await fetchOpenRouterMediaModel("images", cfg.model)),
+    );
+  } else if (size) {
+    body.size = size;
+  }
   if (seed >= 0) body.seed = seed;
 
   const res = await fetch(`${resolveBaseUrl(cfg)}/images/generations`, {

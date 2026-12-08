@@ -2,7 +2,7 @@
   "id": "noodlr",
   "title": "Noodlr",
   "description": "An AI Gamemaster for Foundry VTT: reliable RAG memory, Foundry-authoritative game state, and deliberate restraint. Game-system-agnostic by design.",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14.371",
@@ -26,7 +26,7 @@
   "url": "https://github.com/gobsmacked1/noodlr",
   "bugs": "https://github.com/gobsmacked1/noodlr/issues",
   "manifest": "https://github.com/gobsmacked1/noodlr/releases/latest/download/module.json",
-  "download": "https://github.com/gobsmacked1/noodlr/releases/download/v0.9.0/module.zip",
+  "download": "https://github.com/gobsmacked1/noodlr/releases/download/v0.9.1/module.zip",
   "readme": "https://github.com/gobsmacked1/noodlr#readme",
   "license": "MIT",
   "flags": {}

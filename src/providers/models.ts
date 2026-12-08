@@ -118,6 +118,42 @@ export async function fetchOpenRouterVoices(modelId: string): Promise<string[]> 
   }
 }
 
+const mediaCatalogs = new Map<string, Promise<Map<string, any>>>();
+
+/**
+ * One model's entry from OpenRouter's public `GET /images/models` or `/videos/models` catalog
+ * (supported aspect ratios, resolutions, durations…), or null when the model or the catalog is
+ * unavailable. Fetched once per session per catalog. Never throws.
+ */
+export async function fetchOpenRouterMediaModel(
+  catalog: "images" | "videos",
+  modelId: string,
+): Promise<any | null> {
+  const id = modelId.trim();
+  if (!id) return null;
+  let pending = mediaCatalogs.get(catalog);
+  if (!pending) {
+    pending = (async () => {
+      const map = new Map<string, any>();
+      try {
+        const res = await fetch(`${OPENROUTER_BASE}/${catalog}/models`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        const json = await res.json();
+        for (const m of Array.isArray(json?.data) ? json.data : []) {
+          if (typeof m?.id === "string") map.set(m.id, m);
+        }
+      } catch {
+        mediaCatalogs.delete(catalog);
+      }
+      return map;
+    })();
+    mediaCatalogs.set(catalog, pending);
+  }
+  return (await pending).get(id) ?? null;
+}
+
 let speechParamsCache: Map<string, Set<string>> | null = null;
 
 /**

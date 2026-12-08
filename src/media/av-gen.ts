@@ -12,6 +12,9 @@ import { expandPrompt } from "./image";
 import { saveMedia } from "./storage";
 import { shareMediaPopout, postMediaCard } from "./scene-art";
 import { bumpStats } from "../util/stats";
+import { getFeatureConfig } from "../providers/config";
+import { fetchOpenRouterMediaModel } from "../providers/models";
+import { fitVideoRequest } from "./dimensions";
 
 function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
@@ -123,7 +126,28 @@ export async function createAndShareVideo(input: {
   hidden?: boolean;
 }): Promise<void> {
   const cfg = getVideoConfig();
-  const duration = clamp(input.seconds ?? cfg.duration, 6, 30);
+  // OpenRouter video models each list exact durations, ratios and resolutions (Veo 3.1 Fast: 4/6/8 s,
+  // 16:9 or 9:16); anything else is refused, so snap to the nearest listed value and say so.
+  const provider = getFeatureConfig("video");
+  const wanted = {
+    duration: clamp(Math.round(input.seconds ?? cfg.duration), 1, 60),
+    aspect: cfg.aspect,
+    resolution: cfg.resolution,
+  };
+  const model =
+    provider.provider === "openrouter"
+      ? await fetchOpenRouterMediaModel("videos", provider.model)
+      : null;
+  const fit = fitVideoRequest(wanted, model);
+  const duration = fit.duration;
+  if (fit.adjusted.length) {
+    ui.notifications?.info(
+      game.i18n.format("NOODLR.Media.Video.Adjusted", {
+        model: provider.model,
+        changes: fit.adjusted.join(", "),
+      }),
+    );
+  }
   ui.notifications?.info(game.i18n.localize("NOODLR.Media.Video.Generating"));
 
   // Video's own style / negative / optional expansion. The video API has no native negative_prompt
@@ -145,8 +169,8 @@ export async function createAndShareVideo(input: {
   try {
     result = await generateVideo(prompt, {
       duration,
-      resolution: cfg.resolution,
-      aspect: cfg.aspect,
+      resolution: fit.resolution,
+      aspect: fit.aspect,
       onStatus: (s) => log(`video job: ${s}`),
     });
   } catch (err) {

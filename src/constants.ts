@@ -214,9 +214,28 @@ export const KEYBINDINGS = {
   toggleChatPanel: "toggleChatPanel",
 } as const;
 
+/**
+ * An error as text: its message plus the top of its stack. A console (and the harness log, which
+ * records what the console prints) renders a raw Error argument as just its class name, which
+ * answers nothing.
+ */
+export function errorText(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const head = err.name && err.name !== "Error" ? `${err.name}: ${err.message}` : err.message;
+  const frames = (err.stack ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.includes(err.message))
+    .slice(0, 4);
+  return frames.length ? `${head}\n    ${frames.join("\n    ")}` : head;
+}
+
+const printable = (args: unknown[]): unknown[] =>
+  args.map((a) => (a instanceof Error ? errorText(a) : a));
+
 /** Small helper for consistent, greppable console output. */
 export function log(...args: unknown[]): void {
-  console.log(`${MODULE_TITLE} |`, ...args);
+  console.log(`${MODULE_TITLE} |`, ...printable(args));
 }
 
 /**
@@ -224,7 +243,7 @@ export function log(...args: unknown[]): void {
  * logging off (a swallowed request failure, an unconfigured provider, a dropped relay).
  */
 export function warn(...args: unknown[]): void {
-  console.warn(`${MODULE_TITLE} |`, ...args);
+  console.warn(`${MODULE_TITLE} |`, ...printable(args));
 }
 
 /**
@@ -239,7 +258,7 @@ export function debug(label: string, ...args: unknown[]): void {
   } catch {
     return;
   }
-  console.debug(`${MODULE_TITLE} debug | ${label}`, ...args);
+  console.debug(`${MODULE_TITLE} debug | ${label}`, ...printable(args));
 }
 
 /** True when verbose diagnostics are on. Guard expensive log-only work with this. */

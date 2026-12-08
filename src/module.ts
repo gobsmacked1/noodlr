@@ -42,6 +42,8 @@ import { surveyPlayed } from "./util/played-survey";
 import { announceVerbRegistry, registerCoreVerbs, verbApi, type VerbApi } from "./verbs";
 import { PLAYER_KNOWLEDGE, answerCharacterKnowledge } from "./players/knowledge";
 import { initAmbientDirector } from "./media/ambient";
+import { LITE_SILO_CHANGED, invalidateSilo } from "./rag/local/store";
+import { isSiloId } from "./rag/silos";
 import { NoodlrLedgerApp } from "./apps/ledger-app";
 import {
   PLAYER_ASK,
@@ -173,6 +175,12 @@ Hooks.once("ready", () => {
         return;
       }
       debug("socket received", { type: data?.type, from: sender.name });
+      if (data?.type === LITE_SILO_CHANGED) {
+        // Another GM rewrote a RAG Lite silo file; drop our cached copy so we never write it back.
+        const silo = String(data.silo ?? "");
+        if (sender.isGM && isSiloId(silo)) invalidateSilo(silo);
+        return;
+      }
       if (data?.type === PLAYER_KNOWLEDGE) {
         // Once for the table: every GM receives it, the primary answers.
         if (isPrimaryGM() && !sender.isGM) void answerCharacterKnowledge(sender);

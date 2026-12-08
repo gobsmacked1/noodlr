@@ -105,11 +105,16 @@ function describeLights(scene: any): string {
   return `${lit.length} light source${lit.length === 1 ? "" : "s"} placed`;
 }
 
-/** Named regions are the closest thing core Foundry has to labeled terrain. */
-function describeRegions(scene: any): string {
+/**
+ * Named regions are the closest thing core Foundry has to labeled terrain. A player briefing names
+ * only regions set to be visible to everyone; a GM-only region's name ("Hidden Vault") is a secret.
+ */
+function describeRegions(scene: any, forGm: boolean): string {
   const regions = scene?.regions;
   if (!regions || typeof regions.forEach !== "function") return "";
+  const ALWAYS = (globalThis as any).CONST?.REGION_VISIBILITY?.ALWAYS;
   const names = [...regions]
+    .filter((r: any) => forGm || (ALWAYS !== undefined && r?.visibility === ALWAYS))
     .map((r: any) => String(r?.name ?? "").trim())
     .filter((n) => n.length > 0);
   if (names.length === 0) return "";
@@ -257,13 +262,16 @@ function nameShownToPlayers(token: any): boolean {
   return mode === Number(modes.HOVER ?? 30) || mode === Number(modes.ALWAYS ?? 50);
 }
 
-/** Currently playing track — a strong, cheap mood signal the GM already curated. */
-function describeAudio(scene: any): string {
+/**
+ * Currently playing track — a strong, cheap mood signal the GM already curated. Track and playlist
+ * names are GM-facing ("Ambush Theme"), so a player briefing gets only the ambient-sound count.
+ */
+function describeAudio(scene: any, forGm: boolean): string {
   const parts: string[] = [];
   const sound = scene?.playlistSound;
   const list = scene?.playlist;
-  if (sound?.name) parts.push(`"${sound.name}"`);
-  else if (list?.name) parts.push(`playlist "${list.name}"`);
+  if (forGm && sound?.name) parts.push(`"${sound.name}"`);
+  else if (forGm && list?.name) parts.push(`playlist "${list.name}"`);
   const ambient = scene?.sounds;
   if (ambient && typeof ambient.filter === "function") {
     const active = [...ambient].filter((s: any) => !s?.hidden);
@@ -302,6 +310,18 @@ function describeSpeaker(input: TipsterInput): string {
 }
 
 /**
+ * The scene's name as this audience may know it. Players see a scene's navigation name, or its own
+ * name only when the scene is shown in the navigation bar; a GM's working title ("Ambush — DO NOT
+ * SHOW") is otherwise never theirs.
+ */
+export function sceneTitle(scene: any, forGm: boolean): string {
+  const nav = String(scene?.navName ?? "").trim();
+  const own = String(scene?.name ?? "").trim();
+  if (forGm) return nav || own;
+  return nav || (scene?.navigation ? own : "");
+}
+
+/**
  * Build the live scene briefing, or null when there is nothing useful to say (no active scene, or
  * every field unreadable). The returned string is meant to be injected once and discarded.
  *
@@ -320,8 +340,9 @@ export function buildTipsterBlock(input: TipsterInput): string | null {
     if (!scene) return null;
 
     const lines: string[] = [`Token/Object Speaking: ${describeSpeaker(input)}`];
+    const forGm = input.caller !== "player";
 
-    const name = String(scene.navName || scene.name || "").trim();
+    const name = sceneTitle(scene, forGm);
     const dims = describeDimensions(scene);
     if (name || dims) lines.push(`Scene: ${name || "(unnamed)"}${dims ? ` (${dims})` : ""}`);
 
@@ -332,14 +353,14 @@ export function buildTipsterBlock(input: TipsterInput): string | null {
     const lights = describeLights(scene);
     if (light || lights) lines.push(`Light: ${[light, lights].filter(Boolean).join("; ")}`);
 
-    const audio = describeAudio(scene);
+    const audio = describeAudio(scene, forGm);
     if (audio) lines.push(`Ambience: ${audio}`);
 
-    const regions = describeRegions(scene);
+    const regions = describeRegions(scene, forGm);
     if (regions) lines.push(`Regions: ${regions}`);
 
     // Who is present. The GM sees hidden/secret tokens and HP; a player sees neither.
-    const roster = describeTokens(scene, input.caller !== "player");
+    const roster = describeTokens(scene, forGm);
     if (roster.length > 0) lines.push("Present in scene:", ...roster.map((l) => `  ${l}`));
 
     // Only the header line means we learned nothing about the scene; not worth the tokens.

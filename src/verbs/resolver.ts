@@ -74,10 +74,21 @@ export interface TokenFilter {
   ownedBy?: any;
 }
 
+/**
+ * Whether a player knows this token by name: they own it, or its nameplate shows to everyone
+ * (TOKEN_DISPLAY_MODES HOVER / ALWAYS). A hidden nameplate ("Doppelganger") is not theirs to use.
+ */
+export function tokenNameKnownTo(t: any, user: any): boolean {
+  if (t.actor?.testUserPermission?.(user, "OWNER")) return true;
+  const modes = (globalThis as any).CONST?.TOKEN_DISPLAY_MODES ?? {};
+  const mode = Number(t.displayName ?? 0);
+  return mode === Number(modes.HOVER ?? 30) || mode === Number(modes.ALWAYS ?? 50);
+}
+
 function tokenCandidates(scene: any, f: TokenFilter = {}): Candidate<any>[] {
   const out: Candidate<any>[] = [];
   for (const t of scene?.tokens ?? []) {
-    if (f.visibleTo && t.hidden) continue;
+    if (f.visibleTo && (t.hidden || !tokenNameKnownTo(t, f.visibleTo))) continue;
     if (f.ownedBy && !t.actor?.testUserPermission?.(f.ownedBy, "OWNER")) continue;
     out.push({
       value: t,
@@ -289,6 +300,18 @@ function regionPoint(region: any): { x: number; y: number } | null {
   return best;
 }
 
+/**
+ * Core's rule for whether a player can see a map Note (14.371 `Note#isVisible`): Limited on its page,
+ * else on its journal entry; a Note with neither is visible only if a non-GM placed it. Fog is not
+ * checked here — the GM's client cannot see the player's explored area.
+ */
+function noteVisibleTo(note: any, entry: any, user: any): boolean {
+  const access = note.page ?? entry;
+  if (access) return Boolean(access.testUserPermission?.(user, "LIMITED"));
+  const author = note.author;
+  return note._source?.author === null || !(author?.isGM ?? true);
+}
+
 function placeCandidates(scene: any, user?: any): Candidate<Place>[] {
   const out: Candidate<Place>[] = [];
   const ALWAYS = (globalThis as any).CONST?.REGION_VISIBILITY?.ALWAYS;
@@ -300,7 +323,7 @@ function placeCandidates(scene: any, user?: any): Candidate<Place>[] {
   }
   for (const n of scene?.notes ?? []) {
     const entry = n.entry ?? game.journal?.get?.(n.entryId);
-    if (user && entry && !entry.testUserPermission?.(user, "LIMITED")) continue;
+    if (user && !noteVisibleTo(n, entry, user)) continue;
     const names = [n.text, n.page?.name, entry?.name].filter(Boolean) as string[];
     if (names.length) {
       out.push({ value: { x: n.x, y: n.y, label: names[0] }, names, label: `note ${names[0]}` });
@@ -313,7 +336,7 @@ function placeCandidates(scene: any, user?: any): Candidate<Place>[] {
     out.push({ value: { x, y, label: d.text }, names: [d.text], label: `drawing ${d.text}` });
   }
   for (const t of scene?.tokens ?? []) {
-    if (user && t.hidden) continue;
+    if (user && (t.hidden || !tokenNameKnownTo(t, user))) continue;
     const c = t.getCenterPoint?.() ?? { x: t.x, y: t.y };
     out.push({
       value: { x: c.x, y: c.y, label: t.name, token: t },
@@ -328,7 +351,7 @@ function placeCandidates(scene: any, user?: any): Candidate<Place>[] {
 export function resolvePlace(ref: string, scene: any, user?: any): Place {
   const s = requireScene(scene, Boolean(user));
   const token = s.tokens?.get?.(ref);
-  if (token && (!user || !token.hidden)) {
+  if (token && (!user || (!token.hidden && tokenNameKnownTo(token, user)))) {
     const c = token.getCenterPoint();
     return { x: c.x, y: c.y, label: token.name, token };
   }

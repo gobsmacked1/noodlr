@@ -39,11 +39,49 @@ function mimeFor(format: string): string {
       return "audio/ogg";
     case "flac":
       return "audio/flac";
-    case "pcm16":
-      return "audio/wav";
     default:
       return "audio/mpeg";
   }
+}
+
+/**
+ * Streamed audio output: OpenRouter's audio guide uses `pcm16` for streamed chat audio, and OpenAI's
+ * audio models accept nothing else there; Lyria returns MP3 (verified 2026-07). PCM16 here is
+ * OpenAI's layout — 24 kHz, mono, 16-bit little-endian — and has no header of its own.
+ */
+const PCM16_RATE = 24_000;
+
+function initialFormat(model: string): string {
+  return /^openai\//i.test(model.trim()) ? "pcm16" : "mp3";
+}
+
+/** A provider refusing the requested audio format, as opposed to any other failure. */
+function isFormatRefusal(status: number, body: string): boolean {
+  return (status === 400 || status === 422) && /format|pcm16|mp3|stream/i.test(body);
+}
+
+/** Raw PCM16 mono -> a playable WAV file (44-byte RIFF header). */
+export function pcm16ToWav(pcm: Uint8Array, sampleRate = PCM16_RATE): Uint8Array {
+  const out = new Uint8Array(44 + pcm.length);
+  const v = new DataView(out.buffer);
+  const ascii = (at: number, s: string) => {
+    for (let i = 0; i < s.length; i++) out[at + i] = s.charCodeAt(i);
+  };
+  ascii(0, "RIFF");
+  v.setUint32(4, 36 + pcm.length, true);
+  ascii(8, "WAVE");
+  ascii(12, "fmt ");
+  v.setUint32(16, 16, true); // fmt chunk size
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true); // byte rate
+  v.setUint16(32, 2, true); // block align
+  v.setUint16(34, 16, true); // bits per sample
+  ascii(36, "data");
+  v.setUint32(40, pcm.length, true);
+  out.set(pcm, 44);
+  return out;
 }
 
 /** Generate music from a text prompt. Returns an audio Blob. Throws MusicError on failure. */
@@ -53,23 +91,34 @@ export async function generateMusic(
 ): Promise<GeneratedMusic> {
   const cfg = getFeatureConfig("music");
   if (!isConfigured(cfg)) throw new MusicError("Music provider is not configured.");
-  const format = opts.format ?? "mp3";
+  let format = opts.format ?? initialFormat(cfg.model);
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (cfg.apiKey.trim()) headers["Authorization"] = `Bearer ${cfg.apiKey.trim()}`;
 
-  const res = await fetch(`${resolveBaseUrl(cfg)}/chat/completions`, {
-    method: "POST",
-    headers,
-    signal: opts.signal,
-    body: JSON.stringify({
-      model: cfg.model,
-      messages: [{ role: "user", content: prompt }],
-      modalities: ["text", "audio"],
-      audio: { format },
-      stream: true,
-    }),
-  });
+  const request = (fmt: string) =>
+    fetch(`${resolveBaseUrl(cfg)}/chat/completions`, {
+      method: "POST",
+      headers,
+      signal: opts.signal,
+      body: JSON.stringify({
+        model: cfg.model,
+        messages: [{ role: "user", content: prompt }],
+        modalities: ["text", "audio"],
+        audio: { format: fmt },
+        stream: true,
+      }),
+    });
+
+  let res = await request(format);
+  if (!res.ok && format !== "pcm16") {
+    const body = await safeText(res);
+    if (!isFormatRefusal(res.status, body)) {
+      throw new MusicError(`Music error (${res.status}): ${body}`);
+    }
+    format = "pcm16";
+    res = await request(format);
+  }
   if (!res.ok || !res.body) {
     throw new MusicError(`Music error (${res.status}): ${await safeText(res)}`);
   }
@@ -107,6 +156,14 @@ export async function generateMusic(
 
   if (b64parts.length === 0) throw new MusicError("Music response contained no audio data.");
   const bytes = base64ToBytes(b64parts.join(""));
+  if (format === "pcm16") {
+    const wav = pcm16ToWav(bytes);
+    return {
+      blob: new Blob([wav.buffer as ArrayBuffer], { type: "audio/wav" }),
+      format: "wav",
+      transcript: transcript || undefined,
+    };
+  }
   return {
     blob: new Blob([bytes.buffer as ArrayBuffer], { type: mimeFor(format) }),
     format,

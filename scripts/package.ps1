@@ -33,6 +33,10 @@ npm run check
 if ($LASTEXITCODE) { Fail "tsc reported errors" }
 npm run lint
 if ($LASTEXITCODE) { Fail "eslint reported errors" }
+npm run format:check
+if ($LASTEXITCODE) { Fail "prettier found unformatted files (npm run format)" }
+npm test
+if ($LASTEXITCODE) { Fail "tests failed" }
 npm run build
 if ($LASTEXITCODE) { Fail "build failed" }
 

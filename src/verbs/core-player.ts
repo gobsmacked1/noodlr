@@ -17,6 +17,7 @@ import {
   resolveJournal,
   resolvePlace,
   resolveToken,
+  tokenNameKnownTo,
 } from "./resolver";
 import { VerbError, type UndoOp, type VerbContext, type VerbDefinition } from "./types";
 
@@ -192,7 +193,7 @@ const PLAYER_VERBS: VerbDefinition[] = [
       const containers = [...(scene.tokens ?? [])].filter((t: any) => {
         if (t.id === tok.id || t.hidden || !t.actor) return false;
         if (otherPlayers.some((u: any) => t.actor.testUserPermission?.(u, "OWNER"))) return false;
-        if (from && !normName(t.name).includes(from) && !normName(t.actor.name).includes(from))
+        if (from && (!tokenNameKnownTo(t, ctx.user) || !normName(t.name).includes(from)))
           return false;
         const c = t.getCenterPoint();
         return Math.hypot(c.x - mine.x, c.y - mine.y) <= reachPx(tok, scene) + radiusPx(t, scene);
@@ -209,9 +210,12 @@ const PLAYER_VERBS: VerbDefinition[] = [
       if (!hits.length) throw new VerbError(`No reachable "${args.item}" for ${tok.name}.`, miss);
       if (hits.length > 1) {
         const names = hits.map((h) => h.container.name).join(", ");
+        const known = hits
+          .map((h) => (tokenNameKnownTo(h.container, ctx.user) ? h.container.name : "someone"))
+          .join(", ");
         throw new VerbError(
           `"${args.item}" is in several places (${names}).`,
-          `There's one in more than one place (${names}) — say which.`,
+          `There's one in more than one place (${known}) — say which.`,
         );
       }
       const { container, item } = hits[0];

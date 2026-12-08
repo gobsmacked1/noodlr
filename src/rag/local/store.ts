@@ -4,6 +4,7 @@
 // and parsing fast. An in-memory index (Map<silo, records[]>) is loaded lazily on the GM's
 // client; retrieval is GM-gated, so only the GM ever holds it.
 
+import { SOCKET } from "../../constants";
 import { getMediaFolder, ensureMediaFolder } from "../../media/storage";
 import type { SiloId } from "../silos";
 
@@ -55,11 +56,35 @@ export function decodeVec(s: string): Float32Array {
   return new Float32Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 4));
 }
 
-/** djb2 string hash (as hex) — fast, good enough for chunk dedupe. */
-export function hashText(text: string): string {
+/**
+ * The pre-0.9.1 32-bit hash (djb2, hex, unpadded). Still computed so text stored under it is
+ * recognised as already stored and never duplicated; nothing new is written with it.
+ */
+export function legacyHashText(text: string): string {
   let h = 5381;
   for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
   return (h >>> 0).toString(16);
+}
+
+/**
+ * 64-bit content hash for chunk dedupe: FNV-1a and djb2, each 32-bit, as 16 hex digits. A 32-bit
+ * hash starts colliding in earnest past ~20k chunks in one silo, and a collision here silently drops
+ * a new chunk as "already stored". Always 16 characters, so it never equals a legacy hash.
+ */
+export function hashText(text: string): string {
+  let f = 0x811c9dc5;
+  let d = 5381;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    f = Math.imul(f ^ c, 0x01000193);
+    d = ((d << 5) + d + c) | 0;
+  }
+  return (f >>> 0).toString(16).padStart(8, "0") + (d >>> 0).toString(16).padStart(8, "0");
+}
+
+/** Whether `text` is already in a set of stored hashes, under either hash generation. */
+export function isStored(stored: Set<string>, text: string, hash = hashText(text)): boolean {
+  return stored.has(hash) || stored.has(legacyHashText(text));
 }
 
 // ---- In-memory index + persistence ---------------------------------------------------------
@@ -100,13 +125,53 @@ async function loadSilo(silo: SiloId): Promise<LocalRecord[]> {
   return cache.get(silo) ?? [];
 }
 
-async function saveSilo(silo: SiloId): Promise<void> {
+async function saveSilo(silo: SiloId, records: LocalRecord[]): Promise<void> {
   const fp = filePicker();
   if (!fp?.upload) throw new Error("FilePicker.upload unavailable (need GM upload permission).");
   await ensureMediaFolder(memoryFolder());
-  const body = JSON.stringify({ version: 1, silo, records: cache.get(silo) ?? [] });
+  const body = JSON.stringify({ version: 1, silo, records });
   const file = new File([body], `${silo}.json`, { type: "application/json" });
   await fp.upload("data", memoryFolder(), file, {}, { notify: false });
+}
+
+/** Socket message telling other GMs a silo file changed, so their cached copy is dropped. */
+export const LITE_SILO_CHANGED = "lite-silo-changed" as const;
+
+/** Drop this client's cached copy; the next read loads the file again. */
+export function invalidateSilo(silo: SiloId): void {
+  cache.delete(silo);
+  loaded.delete(silo);
+}
+
+const writeChains = new Map<SiloId, Promise<unknown>>();
+
+/**
+ * Change a silo against the file as it is on disk now, not this client's cached copy. With two GMs
+ * on RAG Lite, each used to upload its whole cache, so a GM whose cache was stale overwrote the
+ * other's newer rows. Writes here re-read the file first (serialized per silo on this client), then
+ * tell the other GMs to drop their cache. Two GMs writing the same silo within the same instant can
+ * still race; the remedy for real multi-GM use is the noodlr-memory service.
+ */
+function mutate<T>(
+  silo: SiloId,
+  change: (records: LocalRecord[]) => { records: LocalRecord[] | null; result: T },
+): Promise<T> {
+  const run = (writeChains.get(silo) ?? Promise.resolve()).then(async () => {
+    const fresh = await readSilo(siloPath(silo));
+    const { records, result } = change(fresh);
+    if (records) {
+      await saveSilo(silo, records);
+      (game as any).socket?.emit(SOCKET, { type: LITE_SILO_CHANGED, silo });
+    }
+    cache.set(silo, records ?? fresh);
+    loaded.add(silo);
+    return result;
+  });
+  writeChains.set(
+    silo,
+    run.catch(() => undefined),
+  );
+  return run;
 }
 
 export async function getRecords(silo: SiloId): Promise<LocalRecord[]> {
@@ -114,43 +179,38 @@ export async function getRecords(silo: SiloId): Promise<LocalRecord[]> {
 }
 
 /** Add records (deduped by hash) to a silo and persist. Returns how many were newly added. */
-export async function addRecords(silo: SiloId, incoming: LocalRecord[]): Promise<number> {
-  const records = await loadSilo(silo);
-  const seen = new Set(records.map((r) => r.hash));
-  let added = 0;
-  for (const rec of incoming) {
-    if (seen.has(rec.hash)) continue;
-    seen.add(rec.hash);
-    records.push(rec);
-    added++;
-  }
-  if (added > 0) await saveSilo(silo);
-  return added;
+export function addRecords(silo: SiloId, incoming: LocalRecord[]): Promise<number> {
+  return mutate(silo, (records) => {
+    const seen = new Set(records.map((r) => String(r.hash)));
+    const next = [...records];
+    let added = 0;
+    for (const rec of incoming) {
+      if (isStored(seen, rec.text, rec.hash)) continue;
+      seen.add(rec.hash);
+      next.push(rec);
+      added++;
+    }
+    return { records: added > 0 ? next : null, result: added };
+  });
 }
 
 /** Remove records by id and/or content hash; persists. Returns how many were removed. */
-export async function removeRecords(
+export function removeRecords(
   silo: SiloId,
   sel: { ids?: string[]; hashes?: Array<string | number> },
 ): Promise<number> {
-  const records = await loadSilo(silo);
   const idSet = new Set((sel.ids ?? []).map(String));
   const hashSet = new Set((sel.hashes ?? []).map(String));
-  if (idSet.size === 0 && hashSet.size === 0) return 0;
-  const kept = records.filter((r) => !idSet.has(r.id) && !hashSet.has(String(r.hash)));
-  const removed = records.length - kept.length;
-  if (removed > 0) {
-    cache.set(silo, kept);
-    loaded.add(silo);
-    await saveSilo(silo);
-  }
-  return removed;
+  if (idSet.size === 0 && hashSet.size === 0) return Promise.resolve(0);
+  return mutate(silo, (records) => {
+    const kept = records.filter((r) => !idSet.has(r.id) && !hashSet.has(String(r.hash)));
+    const removed = records.length - kept.length;
+    return { records: removed > 0 ? kept : null, result: removed };
+  });
 }
 
-export async function clearSilo(silo: SiloId): Promise<void> {
-  cache.set(silo, []);
-  loaded.add(silo);
-  await saveSilo(silo);
+export function clearSilo(silo: SiloId): Promise<void> {
+  return mutate(silo, () => ({ records: [], result: undefined }));
 }
 
 export async function countSilo(silo: SiloId): Promise<number> {

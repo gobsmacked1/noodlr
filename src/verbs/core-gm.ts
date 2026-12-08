@@ -396,7 +396,7 @@ const GM_VERBS: VerbDefinition[] = [
       { name: "to", type: "string", description: "player or character names; default everyone" },
     ],
     async execute(args, ctx) {
-      let src: string | null = null;
+      let src: string | null;
       let title = str(args.title);
       if (args.src) {
         src = safeImageSrc(str(args.src));

@@ -2,7 +2,13 @@
 
 import { MODULE_ID, MODULE_TITLE, MEDIA_SETTINGS } from "../constants";
 import { promptFieldView } from "../prompts/fields";
-import { getProviderView, saveProviderFromForm, type ProviderFormData } from "../providers/config";
+import {
+  getFeatureConfig,
+  getProviderView,
+  saveProviderFromForm,
+  type ProviderFormData,
+} from "../providers/config";
+import { fetchOpenRouterMediaModel } from "../providers/models";
 import {
   getImageParams,
   getImageChatTrigger,
@@ -93,6 +99,20 @@ export class NoodlrImageGenApp extends NoodlrConfigApp {
 
     const video = getVideoConfig();
     const p = "NOODLR.Feature.Video";
+    const videoProvider = getFeatureConfig("video");
+    const videoModel =
+      videoProvider.provider === "openrouter"
+        ? await fetchOpenRouterMediaModel("videos", videoProvider.model)
+        : null;
+    const list = (xs: unknown) => (Array.isArray(xs) && xs.length ? xs.join(", ") : "?");
+    const videoSupported = videoModel
+      ? game.i18n.format("NOODLR.Media.VideoSupported", {
+          model: videoProvider.model,
+          durations: list(videoModel.supported_durations),
+          aspects: list(videoModel.supported_aspect_ratios),
+          resolutions: list(videoModel.supported_resolutions),
+        })
+      : "";
     return {
       moduleTitle: MODULE_TITLE,
       version: game.modules.get(MODULE_ID)?.version ?? "",
@@ -111,6 +131,7 @@ export class NoodlrImageGenApp extends NoodlrConfigApp {
       videoDuration: video.duration,
       videoResolution: video.resolution,
       videoAspect: video.aspect,
+      videoSupported,
       videoExpand: video.expand,
       videoPositive: promptFieldView(MEDIA_SETTINGS.videoPositive),
       videoNegative: promptFieldView(MEDIA_SETTINGS.videoNegative),

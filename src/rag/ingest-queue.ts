@@ -246,7 +246,7 @@ function schedulePersist(): void {
 export function restoreIngestQueue(
   rebuild: (spec: IngestSpec, stored: StoredResume) => IngestTask | null,
 ): number {
-  let raw = "";
+  let raw: string;
   try {
     raw = (game.settings.get(MODULE_ID, RAG_SETTINGS.ingestQueue) as string) ?? "";
   } catch {

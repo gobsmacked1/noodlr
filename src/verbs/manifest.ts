@@ -3,6 +3,7 @@
 // left out — and rebuilt per request, so it never describes a scene that has since changed.
 
 import { defangDirectives } from "../players/directives";
+import { sceneTitle } from "../tipster/scene";
 import { listVerbs } from "./registry";
 import { sceneNames } from "./resolver";
 import type { VerbContext, VerbDefinition } from "./types";
@@ -23,7 +24,7 @@ function namesBlock(ctx: VerbContext): string {
     n.drawings.length ? `Labels: ${n.drawings.join(", ")}` : "",
     n.tokens.length ? `Tokens: ${n.tokens.join(", ")}` : "",
   ].filter(Boolean);
-  const title = ctx.scene.navName || ctx.scene.name;
+  const title = sceneTitle(ctx.scene, ctx.audience === "gm") || "this scene";
   return defangDirectives(
     parts.length
       ? `\nNames on the scene "${title}" (use these exactly):\n${parts.join("\n")}`

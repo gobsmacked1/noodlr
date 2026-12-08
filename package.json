@@ -1,6 +1,6 @@
 {
   "name": "noodlr",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "type": "module",
   "description": "Noodlr — an AI Gamemaster module for Foundry VTT (game-system-agnostic; D&D 5e as first-class test case).",
@@ -9,7 +9,7 @@
     "watch": "node esbuild.config.mjs --watch",
     "fetch-model": "node scripts/fetch-model.mjs",
     "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1",
-    "check": "tsc --noEmit",
+    "check": "node node_modules/typescript7/bin/tsc --noEmit",
     "test": "node test/run.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -19,13 +19,14 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "@eslint/js": "^9.17.0",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.10.0",
-    "esbuild": "^0.24.0",
-    "eslint": "^9.17.0",
-    "prettier": "^3.4.2",
-    "typescript": "^5.7.2",
-    "typescript-eslint": "^8.18.0"
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "typescript7": "npm:typescript@^7.0.2"
   },
   "license": "MIT",
   "dependencies": {

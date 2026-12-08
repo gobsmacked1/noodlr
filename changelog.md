@@ -2,6 +2,32 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.1
+
+**Images come out the shape you picked.** Almost no image model on OpenRouter accepts a size in
+pixels, and the ones that take shapes could reject pixels outright. Noodlr now sends the model's
+nearest shape (aspect ratio) and resolution instead, so a wide scene stays wide and a portrait stays
+tall. Custom image servers still get exact pixels.
+
+**Video length and shape fit the model.** Each video model accepts only certain lengths and shapes
+(the default, Veo 3.1 Fast, does 4, 6 or 8 seconds in 16:9 or 9:16). Noodlr now uses the nearest
+one the model offers and tells you when it had to; the Image Generation window shows what your
+video model accepts.
+
+**Music works with more models.** Models that only stream raw audio (OpenAI's audio models) are now
+asked for the right format and their output is saved as a playable WAV file.
+
+**Players' bot leaks closed.** The players' scene briefing no longer names GM-only regions, the
+scene's GM-facing title, or the music playing; player actions and their manifest no longer know
+GM-placed map notes or creatures whose nameplate is hidden from players.
+
+**Two GMs on in-browser memory no longer overwrite each other**, and in-browser memory and the
+noodlr-memory service (1.3.7) both use wider content fingerprints, so very large memory collections
+no longer risk silently dropping a passage. Existing memory keeps working; nothing to re-ingest.
+
+**Under the hood:** clearer error lines in the console log, updated build tools, and releases now
+refuse to package unless every test passes.
+
 ## 0.9.0
 
 **Noodlr has hands.** Tell the co-pilot to make something happen and it happens: move or teleport a

@@ -21,7 +21,7 @@ import { speak, speakShared, warnSpeechFailed } from "../media/tts";
 import { getRagClient, isRagEnabled, getEmbedOverride } from "../rag/config";
 import { IMPORTANCE, withImportance } from "../rag/importance";
 import { bumpStats } from "../util/stats";
-import { log } from "../constants";
+import { log, warn } from "../constants";
 import { undoLedgerEntry, type ActResult } from "../verbs";
 import { NoodlrLedgerApp } from "./ledger-app";
 
@@ -606,7 +606,7 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       );
       bumpStats({ ingestDocs: res?.inserted ?? 1, ingestChunks: res?.chunks ?? 0 });
     } catch (err) {
-      console.warn(`${MODULE_ID} | chat turn RAG commit failed:`, err);
+      warn("chat turn RAG commit failed:", err);
     }
   }
 

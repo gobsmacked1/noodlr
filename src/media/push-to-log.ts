@@ -103,7 +103,7 @@ class PushToLogController {
   }
 
   async #handleSegment(blob: Blob): Promise<void> {
-    let text = "";
+    let text: string;
     try {
       const ext = this.#mime.includes("ogg") ? "ogg" : this.#mime.includes("mp4") ? "mp4" : "webm";
       text = await transcribeAudio(blob, `segment.${ext}`);

@@ -1,4 +1,6 @@
-// Flat ESLint config (ESLint 9 / typescript-eslint 8).
+// Flat ESLint config (ESLint 10 / typescript-eslint 8). typescript-eslint parses with the
+// `typescript` 6.0 package; the type check itself runs on TypeScript 7 (`typescript7`, see
+// package.json "check") until typescript-eslint supports 7.
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 

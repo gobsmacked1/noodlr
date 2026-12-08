@@ -25,6 +25,7 @@ import {
   encodeVec,
   getRecords,
   hashText,
+  isStored,
   removeRecords,
   type LocalRecord,
 } from "./store";
@@ -91,7 +92,7 @@ export class LocalMemory implements MemoryBackend {
     let skipped = 0;
     for (let i = 0; i < texts.length; i++) {
       const hash = hashText(texts[i]);
-      if (stored.has(hash)) {
+      if (isStored(stored, texts[i], hash)) {
         skipped++;
         continue;
       }

@@ -41,7 +41,7 @@
     <div class="noodlr-grid">
       <div class="noodlr-field">
         <label>{{localize "NOODLR.Media.VideoDuration.Name"}}</label>
-        <input type="number" name="video.duration" value="{{videoDuration}}" min="6" max="30" step="1" />
+        <input type="number" name="video.duration" value="{{videoDuration}}" min="1" max="60" step="1" />
       </div>
       <div class="noodlr-field">
         <label>{{localize "NOODLR.Media.VideoResolution.Name"}}</label>
@@ -53,6 +53,7 @@
       </div>
     </div>
     <p class="notes">{{localize "NOODLR.Media.VideoDurationNote"}}</p>
+    {{#if videoSupported}}<p class="notes"><strong>{{videoSupported}}</strong></p>{{/if}}
 
     <label class="noodlr-inline">
       <input type="checkbox" name="video.chatTrigger" {{#if videoChatTrigger}}checked{{/if}} />

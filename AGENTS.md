@@ -584,25 +584,43 @@ ride alongside it.
    generator its own. The verb manifest is a *new* prompt block, not one of these fields.
 7. **Verify in-app what has never been verified:** push-to-log MediaRecorder cycling and the
    transcript relay; lorebook / author's note / post-history injection at the table.
-7a. **Known gaps from the 2026-12-07 review, not yet fixed** (each needs a live provider or a
-   design call, not a blind edit):
-   - Image size goes as explicit pixels; the default image model (`gemini-3.1-flash-lite-image`)
-     advertises only `aspect_ratio` / `resolution`, and OpenRouter rejects pixels *combined* with
-     them. Likely fix: on OpenRouter derive `aspect_ratio` from the preset from
-     `/images/models`. Test what comes back first.
-   - Video duration is clamped to 6–30 s; `veo-3.1-fast` supports only 4/6/8 s and 16:9 / 9:16.
-     Snap to `/videos/models` `supported_durations`.
-   - Music asks for `mp3` on a streamed request; OpenRouter's audio guide says streaming needs
-     `pcm16` (Lyria evidently accepts mp3 — verified 2026-07 — but `openai/gpt-audio*` would not).
+7a. ~~Known gaps from the 2026-12-07 review~~ — **all fixed in 0.9.1 / noodlr-memory 1.3.7
+   (2026-12-08)**; the facts each fix rests on, so nobody re-derives them:
+   - **Image size** (`media/dimensions.ts`): on OpenRouter a "WxH" preset becomes the model's
+     nearest `aspect_ratio` (log distance) plus the nearest `resolution` tier it lists; pixels go
+     only to a model whose `/images/models` entry has `size` and no `aspect_ratio`. Census
+     2026-12-08: 66 of 67 image models list `aspect_ratio`, 31 `resolution`, 4 `size`; the
+     default `gemini-3.1-flash-lite-image` takes 14 ratios and only `1K`. Fields are top-level
+     snake_case. Custom endpoints still get pixels.
+   - **Video** snaps duration / ratio / resolution to the model's `/videos/models`
+     `supported_durations` / `_aspect_ratios` / `_resolutions` and notifies what changed; the Image
+     Generation window shows what the selected model accepts. Veo 3.1 Fast: 4/6/8 s, 16:9 or 9:16,
+     720p/1080p/4K.
+   - **Music**: `mp3` first (Lyria), `pcm16` for `openai/*` and as the one retry when a provider
+     refuses the format; PCM16 (24 kHz mono LE, OpenAI's layout — OpenRouter's guide does not
+     state it) is wrapped in a WAV header. Before this a `pcm16` reply was labelled `audio/wav`
+     with no header and played nowhere.
    - ~~Creature-type voices: nothing calls `speakForActor`~~ — the `say` verb does (0.9.0),
      broadcast when TTS is on. Narration itself stays in the default voice.
-   - RAG Lite with two GM clients: each uploads its whole cached silo, so a stale cache can
-     overwrite the other's newer rows. Relay Lite writes to `isPrimaryGM()` when multi-GM matters.
-   - Row ids are 32-bit content hashes (both backends); collisions start to matter past ~20k chunks
-     in one silo. Fixing it changes every id — purge + re-ingest.
-   - Error objects passed as log arguments in ~15 places (invariant: interpolate `.message`).
-   - `npm audit` (0.8.5): one moderate finding left, esbuild's development server — we never run
-     `esbuild --serve`, and the fix is a major esbuild upgrade (0.24 → 0.28). Take it deliberately.
+   - **RAG Lite, two GMs** (`rag/local/store.ts` `mutate`): every write re-reads the silo file,
+     applies its change, uploads, and emits `lite-silo-changed` so other GMs drop their cache.
+     Writes are serialized per silo per client; two GMs writing the same silo in the same instant
+     can still race — real multi-GM tables belong on noodlr-memory.
+   - **Content hashes**: noodlr-memory `contentHash` is 53-bit — bit 52 set, 20 bits of djb2,
+     the old FNV-1a/32 as the low 32 bits — so it never equals a pre-1.3.7 hash and
+     `legacyHash()` recognises rows stored before (`freshItems` checks both); no purge. LanceDB
+     stores `hash` as Float64 (probe: `scripts/hash-width-probe.mjs`), exact to 2^53; Qdrant ids
+     are u64. RAG Lite's hash is 16 hex digits (FNV-1a + djb2), old 8-digit djb2 still recognised
+     (`isStored`). Lite row *ids* were always random.
+   - **Error objects in log lines**: `log` / `warn` / `debug` now print any Error argument as
+     `errorText(err)` (message + top 4 stack frames), so the 32 call sites and future ones are right.
+   - **Tooling**: esbuild 0.28.2 (clears the last `npm audit` finding), ESLint 10 +
+     typescript-eslint 8.75, Prettier 3.10. **TypeScript 7.0.2 is the type checker**
+     (`typescript7` alias, `npm run check`); the plain `typescript` package stays on **6.0.x**
+     only because typescript-eslint parses with it and supports `<6.1` (plus 7.1 *dev* builds via
+     `@typescript/native`). Drop the 6.0 pin when typescript-eslint supports 7.0 stable. npm 12
+     blocks install scripts by default; esbuild works without its postinstall (it only verifies
+     the platform binary).
 8. **1.0.0** at the definition above (steps 1–4 smoke-tested).
 9. **Steps 5–6 — event-driven GM, headless host process; 2.0.0.**
 10. **Step 7 — unattended combat**: Midi QoL 14.6.0 declares dnd5e 6.x (2026-10-04), so the
@@ -617,12 +635,13 @@ Parked ideas live in `IDEAS.md`. Rules-automation ideas were removed from it on 
   traces from play are the primary diagnostic channel). `module.json` id **`noodlr`**,
   `"socket": true`. Self-authored ambient Foundry types in `src/types/foundry.d.ts` (no community
   types package). Only ApplicationV2 (`HandlebarsApplicationMixin`).
-- `npm run check` (tsc) + `npm run lint` + `npm run build` before commit; prettier printWidth 100,
+- `npm run check` (TypeScript 7) + `npm run lint` + `npm test` + `npm run build` before commit; prettier printWidth 100,
   LF via `.gitattributes`. Small commits at working checkpoints.
 - **Release:** every shipped change is a normal incremented release (no `-rc`; GitHub excludes
   prereleases from `releases/latest`). Bump `version` in `package.json` + `module.json`, point
   `module.json.download` at the new tag, run **`npm run package`** (`scripts/package.ps1` asserts
-  versions agree, runs check/lint/clean-build, checks for dangling chunk references, zips, and
+  versions agree, runs check/lint/format:check/tests/clean-build (since 0.9.1 — CI's gates, so
+  a release cannot be cut with failing tests), checks for dangling chunk references, zips, and
   re-opens the zip to confirm `module.json`, `dist/noodlr.js`, the ORT asyncify wasm, `lang`,
   `styles`, `templates/partials/` and the ONNX weights are inside). Commit, tag,
   `gh release create <tag> module.zip module.json` (notes via `--notes-file`). Add the entry to
@@ -694,8 +713,9 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   `playwright install` or the browser lands in a sandbox cache. Target is `/vtt/join`, not `/vtt/`.
   Downloads are saved to `C:\Install` (or `harness/downloads`).
 - **The harness browser is Playwright's pinned, Juggler-patched Firefox Nightly, never stock
-  Firefox** — the version is Playwright's choice per release (playwright 1.62.1 → build 1538 →
-  Firefox 153.0), and it always trails current Nightly. Nothing we configured pins it.
+  Firefox** — the version is Playwright's choice per release (2026-12-08: playwright 1.65.2 →
+  build `firefox-1572` → Firefox 159.0, while stock Firefox is 161.0.1), and it always trails
+  current release by a version or two. Nothing we configured pins it.
   `navigator.userAgent` over `/eval` reports the running one. Upgrade by bumping the `playwright`
   dep and re-running `npm run setup` (then confirm the persistent profile still logs in). Exact
   parity with the table's own browser is not obtainable from Playwright; if a rendering or codec
@@ -860,8 +880,10 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   a collapsed line that answers nothing.
 - **A progress indicator that only updates on completion is not one**; a wait has to be visible
   or it reads as a hang.
-- **Interpolate an error's `.message` into a log line; never pass the Error object as an
-  argument** (a console renders it as its class name).
+- **An Error must reach a log line as text** (a console, and the harness log, render a raw Error
+  argument as its class name). Since 0.9.1 `log` / `warn` / `debug` convert Error arguments with
+  `errorText()` themselves; anything that bypasses them (`console.*`, a notification) interpolates
+  `.message` or `errorText(err)`.
 - **A retry policy written as a whitelist of transient statuses fails closed on every status it
   has not met.** Classify by reading the body, and default unknown to transient.
 
