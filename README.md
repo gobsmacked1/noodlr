@@ -12,10 +12,10 @@ design, with D&D 5e as the first-class test case.
 - a deliberate refusal to AI-ify mechanics — those belong to the game system and to the community
   automation modules, not to this module; and
 - a fixed, reviewed set of **verbs** the model may select to act on the world — move a token, open a
-  door, hand over an item, show a journal page, award XP — every one of them executed by Foundry's own
-  API, written to a ledger, and reversible in one click. *(Arriving in 0.9; see Roadmap below.)*
+  door, hand over an item, show a journal page — every one of them executed by Foundry's own API,
+  written to a ledger, and reversible in one click. *(New in 0.9; see [Hands](#hands-verbs).)*
 
-> **Status: v0.8.x, pre-1.0.** Running and actively tested in a live Foundry world, but not yet at the
+> **Status: v0.9.x, pre-1.0.** Running and actively tested in a live Foundry world, but not yet at the
 > parity bar we've set for 1.0.0. Expect rough edges, and expect settings to move.
 >
 > **0.8.0 removed the last of the rules-module integration.** Noodlr no longer looks for, listens to,
@@ -99,6 +99,30 @@ Player requests are relayed through the GM's client: the GM's browser does the r
 call, the memory secret never leaves the GM's machine, and privilege is enforced at the access layer
 rather than by asking a prompt nicely. (Provider API keys are a different matter — see
 [A note on keys and privacy](#a-note-on-keys-and-privacy).)
+
+### Hands (verbs)
+
+Tell Polly Histor to make something happen and it happens: "move the ogre to the gatehouse", "open
+the cellar door", "give Mira the iron key", "show them the letter", "have the innkeeper say we're
+closed". She answers as usual and carries out the action through Foundry's own API. Each action is
+listed under her reply with an **Undo** button, and recorded in the GM-only **Noodlr Ledger** journal;
+the **Action ledger** window (chat panel header) lists everything with Undo. Retrying or rejecting a
+turn undoes what that turn did.
+
+GM actions: move or teleport a token, place a token from an actor, remove a token, open / close / lock
+a door, switch a light, give or take an item, apply or clear a status, show a journal or a picture,
+pull players to a scene, whisper, **say** a line as a character (spoken in its creature voice), and
+**create a handout** — a journal entry with optional generated art, shown to the players.
+
+Players get a small, code-checked set through Ask the Table: walk their own character to a named
+place, open or close an unlocked door within reach, pick up an item within reach (not from another
+player), and open a journal they may read. Noodlr checks ownership, reach and locks before anything
+happens, and players never reach a GM action, whatever they type.
+
+Name your world and the bots can use it: **Regions, Map Notes and Drawings with text** on the scene
+are the places both bots know by name. An ambiguous name ("which guard?") makes the bot ask. Actions
+never roll dice or decide outcomes — that stays with you and your system's automation modules. Both
+sets switch off in **Text Generation**.
 
 ### Memory
 
@@ -215,18 +239,16 @@ pick up a newer default.
 
 ## Roadmap
 
-Today both bots talk. The next releases give them hands, in this order (the full reasoning and the
-rules each step must obey are in `AGENTS.md`, under READ FIRST):
+0.9 gave both bots hands (the full reasoning and the rules each step must obey are in `AGENTS.md`,
+under READ FIRST):
 
-1. **Verb kernel + core GM verbs + ledger/undo** — a dozen system-agnostic verbs (move / teleport /
-   place / remove a token, toggle a door or light, give or take an item, apply or remove a status,
-   show a journal or image, pull players to a scene, whisper), each ledgered with its prior state and
-   reversible from a GM window. Whisper Polly "move the ogre to chamber J" and the ogre moves.
+1. ~~**Verb kernel + core GM verbs + ledger/undo**~~ — shipped in 0.9.0; being smoke-tested at the
+   table.
 2. **`noodlr-tools-dnd5e`**, the first *verb pack*: a separate, optional module that adds system
    verbs — award XP and currency, rest, apply damage or healing on your explicit order. Noodlr itself
-   stays system-agnostic; other systems get their own pack.
-3. **Player verbs** — a small, code-checked subset for Ask the Table (open an unlocked door within
-   reach, pick up a reachable item, move your own token), executed on the GM's client.
+   stays system-agnostic; other systems get their own pack, registered through
+   `api.verbs.register(...)` or the `noodlr.registerVerbs` hook.
+3. ~~**Player verbs**~~ — shipped in 0.9.0. Still to come: player-requested media through the GM.
 4. **Naming the world** — Regions, Notes and Drawings you name become the vocabulary both bots use
    for places, and the scene briefing grows to what each speaker can actually see.
 5. **An event-driven GM** that wakes on Foundry events (a player joins, a door opens, a token enters
@@ -251,6 +273,9 @@ await noodlr.generateSceneImage("a rain-lashed harbor at dusk");
 await noodlr.generateMusic("a slow dirge for a funeral procession");
 noodlr.togglePushToLog();
 noodlr.surveyPlayed();        // which character each connected user is actually playing
+noodlr.openLedger();          // every action the bots took, with Undo
+noodlr.verbs.list();          // registered verbs (core + any verb pack)
+// A verb pack registers its own: noodlr.verbs.register({name, audience, summary, params, execute})
 ```
 
 ## A note on keys and privacy

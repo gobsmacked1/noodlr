@@ -22,6 +22,8 @@ import { getRagClient, isRagEnabled, getEmbedOverride } from "../rag/config";
 import { IMPORTANCE, withImportance } from "../rag/importance";
 import { bumpStats } from "../util/stats";
 import { log } from "../constants";
+import { undoLedgerEntry, type ActResult } from "../verbs";
+import { NoodlrLedgerApp } from "./ledger-app";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -60,6 +62,8 @@ interface ActiveTurn {
   mirrorChain: Promise<void>;
   /** Set when the turn is retried/rejected so an in-flight mirror create self-deletes. */
   retired: boolean;
+  /** Actions this turn carried out; Retry and Reject undo the reversible ones first. */
+  acts: ActResult[];
 }
 
 export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -77,11 +81,17 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
           label: "NOODLR.ChatPanel.Clear",
           action: "clearConversation",
         },
+        {
+          icon: "fa-solid fa-clock-rotate-left",
+          label: "NOODLR.Ledger.Open",
+          action: "openLedger",
+        },
       ],
     },
     position: { width: 480, height: 640 },
     actions: {
       clearConversation: NoodlrChatPanel.#onClearConversation,
+      openLedger: () => NoodlrLedgerApp.open(),
     },
   };
 
@@ -236,6 +246,7 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       mirrorText: "",
       mirrorChain: Promise.resolve(),
       retired: false,
+      acts: [],
     };
     this.#turn = turn;
 
@@ -292,6 +303,10 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
           this.#attachTurnControls(turn);
           // Mirror the narration to the players' shared chat log (unless the GM hid this turn).
           if (game.user?.isGM && !turn.hidden) this.#mirrorNarration(turn, finalText);
+        },
+        onActions: (results: ActResult[]) => {
+          turn.acts.push(...results);
+          if (turn.assistantMsgEl) this.#renderActions(turn.assistantMsgEl, results);
         },
       });
     } catch (err) {
@@ -350,6 +365,64 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     log?.append(msg);
     this.#scrollToBottom();
     return { msgEl: msg, bodyEl: body };
+  }
+
+  // ---- Actions (verbs) ------------------------------------------------------------------------
+
+  /** One line per action under the reply that caused it, with Undo where the ledger can reverse it. */
+  #renderActions(msgEl: HTMLElement, results: ActResult[]): void {
+    const box = document.createElement("div");
+    box.className = "noodlr-chat__acts";
+    for (const r of results) {
+      const row = document.createElement("div");
+      row.className = `noodlr-chat__act${r.ok ? "" : " noodlr-chat__act--failed"}`;
+      const icon = document.createElement("i");
+      icon.className = `fa-solid ${r.ok ? "fa-circle-check" : "fa-circle-xmark"}`;
+      const text = document.createElement("span");
+      text.textContent = r.summary;
+      row.append(icon, text);
+      if (r.ok && r.reversible && r.ledgerUuid) {
+        const uuid = r.ledgerUuid;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "noodlr-chat__act-undo";
+        btn.innerHTML = `<i class="fa-solid fa-rotate-left"></i> ${game.i18n.localize("NOODLR.Ledger.Undo")}`;
+        btn.addEventListener("click", () => {
+          btn.disabled = true;
+          undoLedgerEntry(uuid)
+            .then(() => {
+              r.reversible = false;
+              btn.remove();
+              row.classList.add("noodlr-chat__act--undone");
+            })
+            .catch((err: unknown) => {
+              btn.disabled = false;
+              const error = err instanceof Error ? err.message : String(err);
+              ui.notifications?.error(game.i18n.format("NOODLR.Ledger.UndoFailed", { error }));
+            });
+        });
+        row.append(btn);
+      }
+      box.append(row);
+    }
+    msgEl.append(box);
+    this.#scrollToBottom();
+  }
+
+  /** Retry and Reject take the turn back, so its reversible actions go with it (newest first). */
+  async #undoTurnActions(turn: ActiveTurn): Promise<void> {
+    const undoable = turn.acts.filter((r) => r.ok && r.reversible && r.ledgerUuid).reverse();
+    turn.acts = [];
+    for (const r of undoable) {
+      try {
+        await undoLedgerEntry(r.ledgerUuid as string);
+      } catch (err) {
+        const error = err instanceof Error ? err.message : String(err);
+        if (error !== "Already undone.") {
+          ui.notifications?.warn(game.i18n.format("NOODLR.Ledger.UndoFailed", { error }));
+        }
+      }
+    }
   }
 
   // ---- Retry / Reject controls --------------------------------------------------------------
@@ -450,6 +523,7 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#removeTurnDom(turn);
     void this.#deleteMirror(turn);
     this.#turn = null;
+    await this.#undoTurnActions(turn);
     const text = NoodlrChatPanel.#conversation.popLastUserTurn() ?? turn.promptText;
     // Inherit the original turn's secrecy: a retried GM-only turn must not become public.
     await this.#runSend(text, turn.hidden);
@@ -463,6 +537,7 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     void this.#deleteMirror(turn);
     NoodlrChatPanel.#conversation.popLastUserTurn();
     this.#turn = null;
+    await this.#undoTurnActions(turn);
   }
 
   // ---- Mirroring the narration to players ---------------------------------------------------

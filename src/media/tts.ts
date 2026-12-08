@@ -4,8 +4,8 @@
 
 import { getFeatureConfig } from "../providers/config";
 import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../providers/types";
-import { getTtsVoice, getTtsPitchSupported, getTtsBroadcast } from "./config";
-import { fetchOpenRouterVoices } from "../providers/models";
+import { getTtsVoice, getTtsPitchSupported, getTtsBroadcast, getTtsInstructions } from "./config";
+import { fetchOpenRouterSpeechParams, fetchOpenRouterVoices } from "../providers/models";
 import { saveMedia } from "./storage";
 import { log, debug, warn } from "../constants";
 
@@ -95,6 +95,16 @@ export async function synthesizeSpeech(
   };
   const voice = await resolveVoice(cfg, opts.voice);
   if (voice) body.voice = voice;
+  // Narration style. Only some speech models accept `instructions` (Gemini TTS, Fish Audio, Qwen
+  // TTS…); sending it to one that doesn't risks a rejected request, so on OpenRouter it goes only
+  // where the model's catalog entry lists it. A custom endpoint gets it whenever it is filled in.
+  const instructions = getTtsInstructions().trim();
+  if (instructions) {
+    const accepts =
+      cfg.provider !== "openrouter" ||
+      (await fetchOpenRouterSpeechParams(cfg.model)).has("instructions");
+    if (accepts) body.instructions = instructions;
+  }
   // Pitch is non-standard for OpenAI /audio/speech; only send it when the user has confirmed
   // their endpoint accepts it, so strict servers don't reject the request.
   if (typeof opts.pitch === "number" && opts.pitch !== 0 && getTtsPitchSupported()) {

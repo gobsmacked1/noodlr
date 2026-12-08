@@ -109,6 +109,89 @@
   opacity: 1;
 }
 
+/* Actions (verbs) a reply carried out, under the bubble, each with Undo when reversible. */
+.noodlr-chat__acts {
+  margin-top: 0.35rem;
+  padding-top: 0.3rem;
+  border-top: 1px dashed rgba(127, 127, 127, 0.4);
+  font-size: 0.85em;
+}
+.noodlr-chat__act {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 1px 0;
+}
+.noodlr-chat__act > span {
+  flex: 1 1 auto;
+}
+.noodlr-chat__act > i {
+  color: #3a8f4a;
+}
+.noodlr-chat__act--failed > i {
+  color: #b5442f;
+}
+.noodlr-chat__act--undone > span {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.noodlr-chat__act-undo {
+  flex: 0 0 auto;
+  width: auto;
+  line-height: 1.2;
+  padding: 1px 6px;
+  font-size: 0.9em;
+}
+
+.noodlr-player__knowledge {
+  display: block;
+  width: auto;
+  margin-top: 0.35rem;
+  font-size: 0.9em;
+}
+.noodlr-map-scene {
+  width: auto;
+  margin-top: 0.35rem;
+}
+
+/* Action ledger window. */
+.noodlr-ledger .window-content {
+  padding: 0.5rem 0.75rem;
+}
+.noodlr-ledger__list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.noodlr-ledger__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.25);
+}
+.noodlr-ledger__text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+.noodlr-ledger__meta {
+  font-size: 0.8em;
+  opacity: 0.7;
+}
+.noodlr-ledger__row--undone .noodlr-ledger__summary {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.noodlr-ledger__undo {
+  flex: 0 0 auto;
+  width: auto;
+}
+.noodlr-ledger__empty {
+  opacity: 0.7;
+  font-style: italic;
+}
+
 .noodlr-chat__body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

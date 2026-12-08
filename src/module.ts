@@ -39,6 +39,10 @@ import { registerArtifactHooks, handleArtifactSocket } from "./output/artifacts"
 import { initChatSniffer } from "./log/chat-sniffer";
 import { initAdjudicationCapture } from "./players/adjudication";
 import { surveyPlayed } from "./util/played-survey";
+import { announceVerbRegistry, registerCoreVerbs, verbApi, type VerbApi } from "./verbs";
+import { PLAYER_KNOWLEDGE, answerCharacterKnowledge } from "./players/knowledge";
+import { initAmbientDirector } from "./media/ambient";
+import { NoodlrLedgerApp } from "./apps/ledger-app";
 import {
   PLAYER_ASK,
   PLAYER_ACK,
@@ -71,6 +75,10 @@ export interface NoodlrApi {
   generateVideo(description: string): Promise<void>;
   togglePushToLog(): void;
   surveyPlayed(): Record<string, unknown>;
+  /** Register verbs from a verb pack; list what is registered. */
+  verbs: VerbApi;
+  /** The action ledger with Undo buttons (GM). */
+  openLedger(): void;
 }
 
 const api: NoodlrApi = {
@@ -117,6 +125,8 @@ const api: NoodlrApi = {
   togglePushToLog: () => pushToLog.toggle(),
   /** Which character each connected user is actually playing, versus the one Foundry falls back to. */
   surveyPlayed: () => surveyPlayed(),
+  verbs: verbApi,
+  openLedger: () => NoodlrLedgerApp.open(),
 };
 
 Hooks.once("init", () => {
@@ -132,10 +142,14 @@ Hooks.once("init", () => {
   // game.modules.get("noodlr").api during development.
   const mod = game.modules.get(MODULE_ID);
   if (mod) mod.api = api;
+
+  registerCoreVerbs();
 });
 
 Hooks.once("ready", () => {
   log("ready");
+  // Verb packs register now; their verbs are offered from the next request on.
+  announceVerbRegistry();
 
   // GM receives relayed messages from player clients: push-to-log transcripts, requests to retire
   // (delete + clean up) an AI-output artifact card, and players-only "Ask the Table" requests.
@@ -159,6 +173,11 @@ Hooks.once("ready", () => {
         return;
       }
       debug("socket received", { type: data?.type, from: sender.name });
+      if (data?.type === PLAYER_KNOWLEDGE) {
+        // Once for the table: every GM receives it, the primary answers.
+        if (isPrimaryGM() && !sender.isGM) void answerCharacterKnowledge(sender);
+        return;
+      }
       if (data?.type === "transcript") pushToLog.handleRelayedTranscript(data, sender);
       else if (data?.type === "artifact-retire") handleArtifactSocket(data, sender.id);
       else if (data?.type === PLAYER_ASK) {
@@ -211,6 +230,8 @@ Hooks.once("ready", () => {
     initChatSniffer();
     // Players-bot adjudication: capture player rolls from chat to resolve pending checks.
     initAdjudicationCapture();
+    // Music for a newly activated scene (self-gates on its toggle and the primary GM).
+    initAmbientDirector();
     // Pick up an ingest queue that a reload interrupted. Primary GM only, and only when memory is
     // still switched on: the expected behaviour is a GM queueing a shelf of compendia and going off
     // to play, so a refresh hours later must not quietly abandon a half-ingested world. Silent

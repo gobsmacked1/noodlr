@@ -1,0 +1,27 @@
+{{! The action ledger: what either bot did, newest first, with Undo. }}
+<section class="noodlr-ledger__body">
+  <p class="notes">{{localize "NOODLR.Ledger.Intro"}}</p>
+  {{#if entries.length}}
+    <ol class="noodlr-ledger__list">
+      {{#each entries}}
+        <li class="noodlr-ledger__row {{#if undone}}noodlr-ledger__row--undone{{/if}}">
+          <div class="noodlr-ledger__text">
+            <span class="noodlr-ledger__summary">{{summary}}</span>
+            <span class="noodlr-ledger__meta">
+              {{verb}} · {{by}}{{#if player}} ({{localize "NOODLR.Ledger.Player"}}){{/if}} · {{when}}
+              {{#if undone}} · {{localize "NOODLR.Ledger.UndoneBy"}} {{undone}}{{/if}}
+              {{#unless reversible}} · {{localize "NOODLR.Ledger.NotReversible"}}{{/unless}}
+            </span>
+          </div>
+          {{#if ../isGM}}{{#if canUndo}}
+            <button type="button" class="noodlr-ledger__undo" data-action="undo" data-uuid="{{uuid}}">
+              <i class="fa-solid fa-rotate-left"></i> {{localize "NOODLR.Ledger.Undo"}}
+            </button>
+          {{/if}}{{/if}}
+        </li>
+      {{/each}}
+    </ol>
+  {{else}}
+    <p class="noodlr-ledger__empty">{{localize "NOODLR.Ledger.Empty"}}</p>
+  {{/if}}
+</section>

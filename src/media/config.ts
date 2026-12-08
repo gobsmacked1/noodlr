@@ -155,6 +155,10 @@ export function registerMediaSettings(): void {
   game.settings.register(MODULE_ID, M.ttsBroadcast, { ...worldBool, default: true });
   game.settings.register(MODULE_ID, M.ttsPitchSupported, { ...worldBool, default: false });
   game.settings.register(MODULE_ID, M.ttsCreatureVoices, { ...worldStr, default: "{}" });
+  game.settings.register(MODULE_ID, M.ttsInstructions, {
+    ...worldStr,
+    default: promptDefault(M.ttsInstructions),
+  });
 
   // --- Image generators (scene / portrait / token / map) ---
   // Each kind carries a full, independent set of image params + its own provider + ledger.
@@ -208,6 +212,11 @@ export function registerMediaSettings(): void {
   game.settings.register(MODULE_ID, M.musicMinSec, { ...worldNum, default: 15 });
   game.settings.register(MODULE_ID, M.musicMaxSec, { ...worldNum, default: 300 });
   game.settings.register(MODULE_ID, M.musicPlaylist, { ...worldStr, default: "Noodlr Music" });
+  game.settings.register(MODULE_ID, M.musicStyle, {
+    ...worldStr,
+    default: promptDefault(M.musicStyle),
+  });
+  game.settings.register(MODULE_ID, M.ambientDirector, { ...worldBool, default: false });
 
   // --- Video (text-to-video, experimental) ---
   game.settings.register(MODULE_ID, M.videoEnabled, { ...worldBool, default: false });
@@ -216,7 +225,17 @@ export function registerMediaSettings(): void {
   game.settings.register(MODULE_ID, M.videoDuration, { ...worldNum, default: 8 });
   game.settings.register(MODULE_ID, M.videoResolution, { ...worldStr, default: "720p" });
   game.settings.register(MODULE_ID, M.videoAspect, { ...worldStr, default: "16:9" });
+  for (const key of [M.videoPositive, M.videoNegative, M.videoSystemPrompt]) {
+    game.settings.register(MODULE_ID, key, { ...worldStr, default: promptDefault(key) });
+  }
+  game.settings.register(MODULE_ID, M.videoExpandPrompt, { ...worldBool, default: true });
 }
+
+export const getAmbientDirector = () =>
+  Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ambientDirector));
+
+export const getTtsInstructions = () =>
+  promptValue(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsInstructions));
 
 export const getTtsEnabled = () => Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsEnabled));
 export const getTranscriptionEnabled = () =>
@@ -273,6 +292,7 @@ export function getMusicConfig(): {
   minSec: number;
   maxSec: number;
   playlist: string;
+  style: string;
 } {
   const g = (k: string) => game.settings.get(MODULE_ID, k);
   return {
@@ -282,6 +302,7 @@ export function getMusicConfig(): {
     minSec: Number(g(MEDIA_SETTINGS.musicMinSec)) || 15,
     maxSec: Number(g(MEDIA_SETTINGS.musicMaxSec)) || 300,
     playlist: (g(MEDIA_SETTINGS.musicPlaylist) as string) || "Noodlr Music",
+    style: promptValue(g(MEDIA_SETTINGS.musicStyle)),
   };
 }
 
@@ -292,6 +313,10 @@ export function getVideoConfig(): {
   duration: number;
   resolution: string;
   aspect: string;
+  positive: string;
+  negative: string;
+  systemPrompt: string;
+  expand: boolean;
 } {
   const g = (k: string) => game.settings.get(MODULE_ID, k);
   return {
@@ -301,6 +326,10 @@ export function getVideoConfig(): {
     duration: Number(g(MEDIA_SETTINGS.videoDuration)) || 8,
     resolution: (g(MEDIA_SETTINGS.videoResolution) as string) || "720p",
     aspect: (g(MEDIA_SETTINGS.videoAspect) as string) || "16:9",
+    positive: promptValue(g(MEDIA_SETTINGS.videoPositive)),
+    negative: promptValue(g(MEDIA_SETTINGS.videoNegative)),
+    systemPrompt: promptValue(g(MEDIA_SETTINGS.videoSystemPrompt)),
+    expand: Boolean(g(MEDIA_SETTINGS.videoExpandPrompt)),
   };
 }
 

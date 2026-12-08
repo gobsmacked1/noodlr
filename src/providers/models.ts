@@ -118,6 +118,39 @@ export async function fetchOpenRouterVoices(modelId: string): Promise<string[]> 
   }
 }
 
+let speechParamsCache: Map<string, Set<string>> | null = null;
+
+/**
+ * The request parameters an OpenRouter speech model accepts (`voice`, `speed`, `instructions`, …),
+ * from the public `GET /audio/speech/models` catalog. Empty set when the model is unknown or the
+ * catalog can't be read — callers treat that as "send only the basics". Never throws.
+ */
+export async function fetchOpenRouterSpeechParams(modelId: string): Promise<Set<string>> {
+  const id = modelId.trim();
+  if (!id) return new Set();
+  try {
+    if (!speechParamsCache) {
+      const res = await fetch(`${OPENROUTER_BASE}/audio/speech/models`, {
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) return new Set();
+      const json = await res.json();
+      const map = new Map<string, Set<string>>();
+      for (const m of Array.isArray(json?.data) ? json.data : []) {
+        const params = new Set<string>();
+        for (const om of Array.isArray(m?.output_modalities) ? m.output_modalities : []) {
+          for (const name of Object.keys(om?.supported_parameters ?? {})) params.add(name);
+        }
+        if (typeof m?.id === "string") map.set(m.id, params);
+      }
+      speechParamsCache = map;
+    }
+    return speechParamsCache.get(id) ?? new Set();
+  } catch {
+    return new Set();
+  }
+}
+
 /**
  * Best-effort model list from a custom OpenAI-compatible endpoint (`GET {base}/models`).
  * Uses the supplied key if provided. Returns [] on any failure — never throws.

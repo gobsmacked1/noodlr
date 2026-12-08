@@ -58,6 +58,10 @@ export const SETTINGS = {
   tipsterGm: "tipster.gm",
   /** Inject the live scene briefing into the players-only chatbot's prompts. */
   tipsterPlayers: "tipster.players",
+  /** Let the GM co-pilot act on the world through verbs (@@NOODLR ACT), ledgered and undoable. */
+  verbsGm: "verbs.gm",
+  /** Let the players' bot carry out the player verb subset for the asking player's character. */
+  verbsPlayers: "verbs.players",
 } as const;
 
 /**
@@ -143,6 +147,10 @@ export const MEDIA_SETTINGS = {
   musicMinSec: "music.minSec",
   musicMaxSec: "music.maxSec",
   musicPlaylist: "music.playlist",
+  // Style prefix leading every music prompt (a prompt field).
+  musicStyle: "music.style",
+  // Ambient director: when a scene is activated, pick a fitting track (else generate one).
+  ambientDirector: "music.ambientDirector",
   // Video (text-to-video) generation
   videoEnabled: "video.enabled",
   videoChatTrigger: "video.chatTrigger",
@@ -150,6 +158,13 @@ export const MEDIA_SETTINGS = {
   videoDuration: "video.duration",
   videoResolution: "video.resolution",
   videoAspect: "video.aspect",
+  // Video's own prompt fields (it used to borrow Scene Art's) and optional expansion.
+  videoPositive: "video.positive",
+  videoNegative: "video.negative",
+  videoSystemPrompt: "video.systemPrompt",
+  videoExpandPrompt: "video.expandPrompt",
+  // Narration-style instruction for speech models that accept `instructions` (a prompt field).
+  ttsInstructions: "tts.instructions",
 } as const;
 
 /** RAG (noodlr-memory) settings keys. */

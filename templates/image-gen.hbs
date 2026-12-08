@@ -27,6 +27,17 @@
 
     {{> noodlrProviderBlock video}}
 
+    {{> noodlrPromptField videoPositive}}
+    {{> noodlrPromptField videoNegative}}
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="video.expand" {{#if videoExpand}}checked{{/if}} />
+      {{localize "NOODLR.Media.VideoExpand.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Media.VideoExpand.Hint"}}</p>
+
+    {{> noodlrPromptField videoExpandPrompt}}
+
     <div class="noodlr-grid">
       <div class="noodlr-field">
         <label>{{localize "NOODLR.Media.VideoDuration.Name"}}</label>

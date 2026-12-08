@@ -64,6 +64,14 @@ export function registerPromptSettings(): void {
     type: Boolean,
     default: true,
   });
+  for (const key of [SETTINGS.verbsGm, SETTINGS.verbsPlayers]) {
+    game.settings.register(MODULE_ID, key, {
+      scope: "world",
+      config: false,
+      type: Boolean,
+      default: true,
+    });
+  }
 
   // JSON stores (config:false).
   game.settings.register(MODULE_ID, SETTINGS.lorebook, {
@@ -95,6 +103,10 @@ export function isChatMemoryWritesEnabled(): boolean {
 }
 export function isTipsterEnabled(which: "gm" | "players"): boolean {
   const key = which === "gm" ? SETTINGS.tipsterGm : SETTINGS.tipsterPlayers;
+  return (game.settings.get(MODULE_ID, key) as boolean) ?? true;
+}
+export function areVerbsEnabled(which: "gm" | "players"): boolean {
+  const key = which === "gm" ? SETTINGS.verbsGm : SETTINGS.verbsPlayers;
   return (game.settings.get(MODULE_ID, key) as boolean) ?? true;
 }
 

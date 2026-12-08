@@ -29,6 +29,8 @@
       <input type="text" name="tts.voice" value="{{ttsVoice}}" autocomplete="off" />
     </div>
 
+    {{> noodlrPromptField ttsInstructions}}
+
     <label class="noodlr-inline">
       <input type="checkbox" name="tts.autoRead" {{#if ttsAutoRead}}checked{{/if}} />
       {{localize "NOODLR.Media.TtsAutoRead.Name"}}
@@ -91,6 +93,14 @@
       <p class="notes">{{localize "NOODLR.Media.MusicPlaylist.Hint"}}</p>
       <input type="text" name="music.playlist" value="{{musicPlaylist}}" autocomplete="off" />
     </div>
+
+    {{> noodlrPromptField musicStyle}}
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="music.ambientDirector" {{#if musicAmbientDirector}}checked{{/if}} />
+      {{localize "NOODLR.Media.AmbientDirector.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Media.AmbientDirector.Hint"}}</p>
 
     <div class="noodlr-grid">
       <div class="noodlr-field">

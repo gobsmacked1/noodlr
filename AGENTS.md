@@ -51,52 +51,79 @@ find in commit history, the changelog, or a backup of another module.
      with the first verb.
 
 4. **The verb layer — shape, home, rules.**
-   - **Vehicle:** the existing provider-agnostic `@@NOODLR VERB {json}` directive line
-     (`src/players/directives.ts` parses; `Conversation.send()` executes post-stream). Native tool
-     calling stays out — it is unreliable on custom endpoints, which is why directives exist.
-   - **Home: `src/verbs/` (new).** A registry (`name`, params schema, `audience: gm | player`,
-     `precondition`, `execute → LedgerEntry`), a **resolver** (a name or description → a document:
-     token, actor, item, region, note, drawing, journal page, scene, user, playlist), an
-     **executor** (runs on the primary GM client only — `isPrimaryGM()`, existing helper), a
-     **ledger** with undo, and a **manifest builder** that renders the verbs the model may use
-     into the prompt. Manifest is **tiered**: a core set always; domain packs only when their
-     state is live (combat verbs when `game.combat`, scene-placement verbs when the canvas is
-     ready, playlist verbs when playlists exist). Target: 1–2k tokens for the manifest even at
-     50 verbs.
+   - **Vehicle (built 0.9.0):** one directive, `@@NOODLR ACT {"verb":"move_token",…}` — the
+     parser's `[A-Z]+` verb slot stays as it was; the verb name rides in the JSON
+     (`src/players/directives.ts` parses; `Conversation.#run()` and the player relay execute
+     post-stream). Native tool calling stays out — it is unreliable on custom endpoints, which is
+     why directives exist.
+   - **Home: `src/verbs/` (built 0.9.0).** `registry.ts` (`name`, params schema, `audience: gm |
+     player`, optional `precondition`, `execute → {summary, playerSummary?, undo: UndoOp[]}`;
+     unknown keys dropped, strings capped), `resolver.ts` (token, actor, item source, embedded
+     item, journal/page, scene, user, place = Region/Note/Drawing/token, door, light, status),
+     `executor.ts`, `ledger.ts`, `manifest.ts`, `movement.ts`, `core-gm.ts`, `core-player.ts`.
+     **The executor runs on the GM client that owns the request** — the GM who typed the order in
+     their own chat panel, or the primary GM answering a relayed player question (the relay's
+     existing primary-GM routing). One execution either way; `executeActs` returns nothing on a
+     non-GM client. Max 8 actions per reply. The manifest is **tiered** (`available(ctx)`; map
+     verbs only with a viewed scene) and lists the scene's names; measured live 2026-12-07 at
+     ~940 tokens for 16 GM verbs.
    - **noodlr stays system-agnostic.** Core verbs use core Foundry API only (`TokenDocument#move`,
      `createEmbeddedDocuments`, `toggleStatusEffect` with names read from `CONFIG.statusEffects`,
      `JournalEntry#show`, `ImagePopout.shareImage`, pull-to-scene, `game.togglePause(false)`,
      `game.time.advance`, `Scene#activate`, wall `ds`/`door` writes, light/region toggles).
      **System verbs live in a child "verb pack" module** — first one `noodlr-tools-dnd5e` (new
-     repo, not this one) — which registers through a public hook/API (`noodlr.registerVerbs`,
-     to be defined in step 1). Detect and enhance; never require (principle 0). With no pack
-     installed the core set works alone.
+     repo, not this one) — which registers through `game.modules.get("noodlr").api.verbs.register(def)`
+     or by listening for the `noodlr.registerVerbs` hook (fired once at noodlr's `ready` with the
+     same `{register, list}` object). A name already taken is refused, so a pack cannot replace a
+     core verb. Detect and enhance; never require (principle 0). With no pack installed the core
+     set works alone.
    - **Resolution fails closed.** An exact id / uuid always wins. An ambiguous name (two "Guard"
      tokens, no region called "chamber J") makes the bot **ask**, never guess. The spatial
      vocabulary is **named Regions, Notes and Drawings** — GM prep becomes naming the world, and
      the manifest tells the model which names exist on the current scene.
-   - **Ledger store: a GM-only `JournalEntry`** (`ownership.default: NONE`, primary GM writes).
-     Not a world setting (Foundry ships every world setting to every client, and the ledger holds
-     prior HP, positions and hidden-token facts). Not a file under `Data/` (the Data tree is served
-     unauthenticated — see Deployment facts). Restores use `keepId: true` on `Document.create` so
-     a deleted document comes back under its own id and every link to it survives. Host-level
+   - **Ledger store: a GM-only `JournalEntry`** "Noodlr Ledger" (`ownership.default: NONE`,
+     found by `flags.noodlr.ledger`). **One page per action** (created, never updated in place,
+     so two GMs cannot race; pruned to 250), the record in `flags.noodlr.ledger` with the undo
+     steps as a JSON *string* (`undoJson`) so Foundry's flag handling cannot reshape stored
+     document data. Undo steps are data — `update` / `delete` / `create` (with `keepId`) /
+     `status` — replayed newest-first. Not a world setting (Foundry ships every world setting to
+     every client, and the ledger holds prior HP, positions and hidden-token facts). Not a file
+     under `Data/` (the Data tree is served unauthenticated — see Deployment facts). Host-level
      world-directory snapshots are the last resort and are ops (systemd timer + rsync), not module
      code.
+   - **Confirmation list, interpreted (0.9.0):** "deleting an Actor, Scene, JournalEntry, Item or
+     Playlist asks first" means *world-directory* documents. No 0.9.0 verb deletes one; embedded
+     deletes (`take_item`, `remove_token`) are ledgered with the full document and restored with
+     `keepId`. Undo of a created handout deletes it — the Undo click is the GM's explicit act.
+   - **Retry and Reject on a chat turn undo that turn's reversible actions first** (newest
+     first), or a retried "give Mira the key" hands over two keys.
+   - **Player-reachable text is defanged before either bot reads it** (`defangDirectives`: memory
+     hits, the Tipster/combat block, manifest names), so a player who names a token or writes a
+     chat line containing a literal `@@NOODLR ACT …` cannot get the model to echo it as an action.
+     The audience gate is still the boundary; this only removes the cheapest injection.
 
 5. **Implementation sequence — approved 2026-09-20. Work it in order; each step ships alone.**
    1. **Verb kernel + core GM verbs + ledger/undo**, co-pilot only (a human GM is at the table).
-      Roughly a dozen verbs: `move_token`, `teleport_token`, `place_token` (from an Actor),
-      `remove_token`, `toggle_door`, `toggle_light`, `give_item`, `take_item`, `apply_status`,
-      `remove_status`, `show_journal`, `show_image`, `pull_to_scene`, `whisper`. Undo window on the
-      GM chat panel. Smoke-test at the table before step 2.
+      **Built in 0.9.0 (2026-12-07), not yet smoke-tested at the table.** `move_token`,
+      `teleport_token`, `place_token` (from an Actor), `remove_token`, `toggle_door`,
+      `toggle_light`, `give_item`, `take_item`, `apply_status`, `remove_status`, `show_journal`,
+      `show_image`, `pull_to_scene`, `whisper`, plus `say` (posts as the actor, spoken in its
+      creature voice) and `create_handout` (journal entry, optional generated image, shown).
+      Undo: inline under the reply, and the Action ledger window (chat panel header). Toggle
+      `verbs.gm`. Smoke-test at the table before step 2.
    2. **dnd5e verb pack (`noodlr-tools-dnd5e`)**: `award_xp`, `award_currency` (both
       `dnd5e.applications.Award` statics, verified in 6.0.3 and unchanged in 6.0.6), `rest` (`initiateRest` with
       `dialog:false`), `apply_damage` / `heal` on an explicit order, `advance_time`. Proves the
       registration API from outside the repo.
    3. **Player verb subset** through the existing socket relay (`PlayerAskPayload` shape): open an
       unlocked door within reach, pick up a reachable item, move own token, read a shown journal.
-      Preconditions in code, executed on the primary GM, ledgered like everything else. This also
-      closes the parked "player-initiated media through the GM relay" item — media becomes a verb.
+      Preconditions in code, executed on the primary GM, ledgered like everything else. **Built
+      in 0.9.0 ahead of step 2 at the user's request (2026-12-07), not yet smoke-tested:**
+      `move_my_token`, `open_door`, `close_door`, `pick_up_item`, `read_journal`. The acting user
+      is the socket sender; the players' bot gets its own manifest; the outcome is appended under
+      its answer in player-safe words (`VerbError.playerMessage` — a secret door is "no door within
+      reach"). Moving and picking up are refused during combat. Toggle `verbs.players`. Still
+      open: player-initiated *media* as a verb.
    4. **Naming the world + perception**: resolver over Regions / Notes / Drawings; Tipster T2–T5
       (speaker, party, perceived others with the trust boundary, GM omniscient view). The bot's
       eyes; step 6 depends on it.
@@ -321,7 +348,11 @@ item 4).
 7. **A capability that switches itself off must say so in the interface** (a greyed control or an
    advisory), never only in a comment. Every stand-aside or degradation in this repo follows that.
 
-## What ships today (v0.8.x) — by folder
+## What ships today (v0.9.x) — by folder
+
+- `src/verbs/` (0.9.0) — the hands: registry, fail-closed resolver, executor, ledger + undo,
+  tiered manifest, 16 core GM verbs and 5 player verbs (READ FIRST items 4–5). `apps/ledger-app.ts`
+  is the undo window.
 
 - `src/providers/` — per-feature `{provider, baseUrl, apiKey, model}` config; one shared
   OpenRouter key (`SETTINGS.openrouterApiKey`, world scope, write-only in the DOM); streaming SSE
@@ -358,6 +389,9 @@ item 4).
   cleaning (`prose.ts`). Memory-write directives with a rights matrix.
 - `src/players/` — the players-only bot: socket relay to the primary GM, player-scoped retrieval,
   `@@NOODLR VERB {json}` directives, bot-to-bot adjudication with a real captured Foundry roll.
+  `knowledge.ts` (0.9.0): "What does my character know?" — panel button → socket
+  (`player-knowledge`) → primary GM summarises player_* memory only → whispered to the asker and
+  the GMs; one per player per minute.
 - `src/combat/tracker.ts` — the ⚔️ ground-truth state block rebuilt from `game.combat` each turn
   (PC exact HP, enemy HP tiers, conditions, defeated). Prompt material, not rules.
 - `src/tipster/scene.ts` — live scene briefing (T1: ambience, time, light, regions; header
@@ -365,6 +399,15 @@ item 4).
 - `src/media/` — TTS (`/audio/speech`, shared broadcast + local), image (four generators with
   continuity ledger), music (`/chat/completions` with audio modality), video (async
   `/videos` + poll), transcription, push-to-log, persistent media storage, creature-type voices.
+  0.9.0: video has its own style / negative / expansion fields (it borrowed Scene Art's before);
+  music has a style prefix; TTS has a narration instruction sent only to models whose
+  `/audio/speech/models` entry lists `instructions` (14 of 46 on 2026-12-07; the default
+  `microsoft/mai-voice-2` does not) or to a custom endpoint when filled. `ambient.ts`: on scene
+  activation (primary GM, toggle `music.ambientDirector`, default off) the chat model picks a
+  track from the GM's playlists, else generates a looping one; stands aside for a scene with its
+  own playlist; ledgered. `map-scene.ts`: GM-only "Create scene" on Map cards — asks squares
+  across (default 20), 100 px per square, system grid distance/units, background via core's
+  `Scene#_preCreate` default-level path.
 - `src/log/chat-sniffer.ts` — native chat log → `unfiltered_chat` silo, primary GM only.
 - `src/dice/roll-macros.ts`, `src/util/` (`gm.ts` `isPrimaryGM`, `speaker.ts`, `audit.ts`,
   `stats.ts`, `markdown.ts`, `tokens.ts`).
@@ -497,13 +540,20 @@ The ordered sequence is READ FIRST item 5; this list is the same work with the s
 ride alongside it.
 
 1. ~~v0.8.0 — remove the rules-module integration~~ — done 2026-09-19 (READ FIRST done record).
-2. **Step 1 — verb kernel, core GM verbs, ledger + undo** (`src/verbs/`). First release with hands.
-   Facts already verified for it, so nobody re-derives them: `TokenDocument#move` returns
+2. **Step 1 — verb kernel, core GM verbs, ledger + undo** (`src/verbs/`). **Built in 0.9.0;
+   remaining: the table smoke test** (every GM verb once with Midi/DAE/AC5e active, each undone;
+   one Retry over a turn that acted; two GMs online). Read-only live check 2026-12-07
+   (`harness/verb-check/run.mjs` bundles `src/verbs` into the GM session): every core API present,
+   resolver and manifests correct on Staging Area. Facts verified for it, so nobody re-derives
+   them: `TokenDocument#move` returns
    `Promise<boolean>` and resolves `false` silently on four paths (verify `_source.x/y` after);
    `action: "displace"` is core's teleport and ignores walls and cost by construction; `Document.create`
    / `createEmbeddedDocuments` accept `keepId: true` for restores; status names come from
    `CONFIG.statusEffects` at runtime, never a list; `game.togglePause(paused, push)`;
-   `JournalEntry#show()`, `ImagePopout.shareImage`, the pull-to-scene socket event.
+   `foundry.documents.collections.Journal.show(doc, {force, users})` and `.showImage(src, {users,
+   title})` (both take a user-id list; `[]` = everyone), `Scene#pullUsers(ids)`; a move's undo is
+   `update({x, y, elevation, action: "displace"}, {animate: false})`, the same shape core's own
+   `revertRecordedMovement` uses; a new token's `level` defaults to `scene.initialLevel`.
 3. **Step 2 — `noodlr-tools-dnd5e` verb pack** (new repo). `dnd5e.applications.Award.awardXP` /
    `.awardCurrency` are statics `(amount, destinations, {each, origin})`; `actor.initiateRest({type,
    dialog:false, chat})`; `actor.applyDamage(damages, options)`. All verified in the 6.0.3 corpus
@@ -520,9 +570,9 @@ ride alongside it.
    an unclean `_id` — another reason to apply damage/healing through the system's own
    `applyDamage` rather than hand-built updates. 6.0.6 also back-fills the exhaustion effect's
    `system.level` from the legacy `flags.dnd5e.exhaustionLevel` flag.
-4. **Step 3 — player verb subset** over the socket relay (`PlayerAskPayload` shape). Absorbs the
-   old "player-initiated media through the GM relay" item: media requests become verbs whose
-   `execute` runs on the GM client, which has `FILES_UPLOAD`.
+4. **Step 3 — player verb subset** — built in 0.9.0 (READ FIRST item 5); table smoke test
+   pending. Still to do from it: the old "player-initiated media through the GM relay" item —
+   media requests become verbs whose `execute` runs on the GM client, which has `FILES_UPLOAD`.
 5. **Step 4 — naming the world + Tipster T2–T5** (speaker/party incl. `user.targets`, perceived
    others with the trust boundary and name/HP leak guards, GM omniscient view, terrain escape
    hatch). Perception is computed on the asking player's client (`token.isVisible` is authoritative
@@ -544,7 +594,8 @@ ride alongside it.
      Snap to `/videos/models` `supported_durations`.
    - Music asks for `mp3` on a streamed request; OpenRouter's audio guide says streaming needs
      `pcm16` (Lyria evidently accepts mp3 — verified 2026-07 — but `openai/gpt-audio*` would not).
-   - Creature-type voices: the table now saves, but nothing calls `speakForActor` yet.
+   - ~~Creature-type voices: nothing calls `speakForActor`~~ — the `say` verb does (0.9.0),
+     broadcast when TTS is on. Narration itself stays in the default voice.
    - RAG Lite with two GM clients: each uploads its whole cached silo, so a stale cache can
      overwrite the other's newer rows. Relay Lite writes to `isPrimaryGM()` when multi-GM matters.
    - Row ids are 32-bit content hashes (both backends); collisions start to matter past ~20k chunks
@@ -830,10 +881,13 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   share. Latent (media `allowPlayers` defaults off). The fix is the player verb subset (READ
   FIRST item 5, step 3): the request relays, the GM client executes.
 - **Multi-GM permissions** for silo resets and memory review are unmodelled beyond `isPrimaryGM`.
-- **Verb layer, decided but unbuilt (2026-09-20):** the ledger is a GM-only `JournalEntry`; the
+- **Verb layer, built in 0.9.0 (decided 2026-09-20):** the ledger is a GM-only `JournalEntry`; the
   player subset's preconditions are code, not prompt; deletes of Actor / Scene / JournalEntry /
   Item / Playlist are the only confirmation gates; the bot User is ASSISTANT role so the human GM
-  wins the `activeGM` election. Open: whether an ASSISTANT can execute every core verb (world
+  wins the `activeGM` election. Known limit: the co-pilot's judgement of *when* to act is the
+  model's — a player line quoted into the GM bot's context is defanged and labelled fiction in
+  the manifest, but a model that chooses to act on it anyway is caught only by the GM's ledger and
+  Undo; that is the co-pilot contract until step 5. Open: whether an ASSISTANT can execute every core verb (world
   settings are GAMEMASTER-only by default), and whether a headless Firefox renders the canvas
   well enough for Region containment tests — both to be measured at step 6, not assumed.
 - **The bot's verbs and the community mechanics modules will touch the same documents** (a

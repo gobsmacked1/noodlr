@@ -26,6 +26,7 @@ import { setLedgerEntry, type LedgerEntry } from "../media/storage";
 import type { ImageKind } from "../media/config";
 import { bumpStats } from "../util/stats";
 import { isPrimaryGM } from "../util/gm";
+import { attachMapSceneButton } from "../media/map-scene";
 
 /** Everything needed to reproduce an output when the user hits Retry. */
 export interface RegenSpec {
@@ -349,6 +350,7 @@ function onRenderChatMessage(message: any, html: unknown): void {
   if (!root) return;
   const container = (root.querySelector(".message-content") as HTMLElement | null) ?? root;
   attachArtifactControls(container, message);
+  attachMapSceneButton(container, message);
 }
 
 /** Register all artifact hooks. Call once on ready. */

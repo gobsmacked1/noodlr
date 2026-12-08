@@ -17,16 +17,32 @@ import { retrieveContext } from "../rag/retrieval";
 import { PLAYER_QUERY_SILOS } from "../rag/silos";
 import { getPlayersSystemPrompt } from "./prompts";
 import { debug, debugPayload, warn } from "../constants";
-import { isTipsterEnabled } from "../prompt/settings";
+import { areVerbsEnabled, isTipsterEnabled } from "../prompt/settings";
+import { buildVerbManifest, type VerbContext } from "../verbs";
 import { buildTipsterBlock, resolvePerspectiveToken } from "../tipster/scene";
 import { buildRulesetBlock } from "../system/ruleset";
 import { sanitizeUserText } from "../util/sanitize";
 import { bumpStats } from "../util/stats";
-import { parseDirectives, type Directive } from "./directives";
+import { defangDirectives, parseDirectives, type Directive } from "./directives";
 
 /** OpenAI message `name` fields disallow spaces/most punctuation; normalize. */
 function sanitizeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) || "player";
+}
+
+/**
+ * The verb context for a relayed question: the asking user (resolved from the socket sender by the
+ * relay) acting on the scene they are viewing. Null when player actions are switched off.
+ */
+export function playerVerbContext(askUser: any): VerbContext | null {
+  if (!askUser || !areVerbsEnabled("players")) return null;
+  const scenes = (game as any).scenes;
+  return {
+    audience: "player",
+    user: askUser,
+    scene: scenes?.get?.(askUser.viewedScene) ?? scenes?.active ?? null,
+    source: "ask-the-table",
+  };
 }
 
 export interface PlayerAnswer {
@@ -67,7 +83,7 @@ export async function generatePlayerAnswer(
   // Same authoritative system statement the GM bot gets: this bot talks about checks and DCs, so
   // guessing the system from an adventure's name misleads players directly.
   messages.push({ role: "system", content: buildRulesetBlock() });
-  if (rag.block) messages.push({ role: "system", content: rag.block });
+  if (rag.block) messages.push({ role: "system", content: defangDirectives(rag.block) });
 
   // Tipster: live scene briefing from the ASKING player's perspective, not the GM's — even though
   // this runs on the GM's client: the scene they are viewing, no hidden or secret tokens, no HP, and
@@ -80,11 +96,14 @@ export async function generatePlayerAnswer(
       token: askUser ? resolvePerspectiveToken(askUser) : undefined,
       askUser,
     });
-    if (block) messages.push({ role: "system", content: block });
+    if (block) messages.push({ role: "system", content: defangDirectives(block) });
     else debug("players-bot: Tipster produced no block (no active scene?)");
   } else {
     debug("players-bot: Tipster disabled for the players' chat");
   }
+  const verbs = playerVerbContext(askUserId ? (game as any).users?.get(askUserId) : undefined);
+  const manifest = verbs ? buildVerbManifest(verbs) : null;
+  if (manifest) messages.push({ role: "system", content: manifest });
   messages.push({ role: "user", content: clean, name: sanitizeName(askUserName) });
 
   debugPayload("players-bot prompt", messages);

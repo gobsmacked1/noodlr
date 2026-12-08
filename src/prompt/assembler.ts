@@ -35,6 +35,8 @@ export interface AssembleInput {
   foundryState?: string | null;
   /** Override combat detection; defaults to Foundry's active combat. */
   combatActive?: boolean;
+  /** The verbs this bot may use right now (src/verbs/manifest.ts); null when it may not act. */
+  verbManifest?: string | null;
 }
 
 function sys(content: string): ChatMessage {
@@ -101,6 +103,7 @@ export function assemblePrompt(input: AssembleInput): ChatMessage[] {
   if (isRagEnabled() && isChatMemoryWritesEnabled()) {
     leading.push(sys(buildMemoryToolsPrompt("gm")));
   }
+  if (input.verbManifest) leading.push(sys(input.verbManifest));
 
   const active = activateEntries(loadLorebook(), buildScanText(input));
   const topEntries = active.filter((e) => e.position === "top");

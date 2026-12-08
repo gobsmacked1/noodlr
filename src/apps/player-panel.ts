@@ -10,6 +10,7 @@ import { localizeWithAssistant } from "../chat/assistant";
 import { sanitizeUserText } from "../util/sanitize";
 import { renderMarkdown } from "../util/markdown";
 import { sendPlayerAsk, type PlayerBotFlag } from "../players/relay";
+import { requestCharacterKnowledge } from "../players/knowledge";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -37,6 +38,9 @@ export class NoodlrPlayerPanel extends HandlebarsApplicationMixin(ApplicationV2)
       resizable: true,
     },
     position: { width: 460, height: 600 },
+    actions: {
+      askKnowledge: () => requestCharacterKnowledge(),
+    },
   };
 
   static PARTS = {

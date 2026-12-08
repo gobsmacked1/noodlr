@@ -18,6 +18,7 @@ import {
   getContextBudget,
   isChatMemoryWritesEnabled,
   isTipsterEnabled,
+  areVerbsEnabled,
 } from "../prompt/settings";
 import { CONFIG_WINDOW_DEFAULTS, NoodlrConfigApp } from "./config-base";
 import {
@@ -112,6 +113,8 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
       memoryWrites: isChatMemoryWritesEnabled(),
       tipsterGm: isTipsterEnabled("gm"),
       tipsterPlayers: isTipsterEnabled("players"),
+      verbsGm: areVerbsEnabled("gm"),
+      verbsPlayers: areVerbsEnabled("players"),
     };
   }
 
@@ -157,6 +160,8 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
     await set(SETTINGS.chatMemoryWrites, Boolean(o.memoryWrites));
     await set(SETTINGS.tipsterGm, Boolean(o.tipsterGm));
     await set(SETTINGS.tipsterPlayers, Boolean(o.tipsterPlayers));
+    await set(SETTINGS.verbsGm, Boolean(o.verbsGm));
+    await set(SETTINGS.verbsPlayers, Boolean(o.verbsPlayers));
 
     ui.notifications?.info(game.i18n.localize("NOODLR.Settings.Saved"));
     this.render();

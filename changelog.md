@@ -2,6 +2,48 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.0
+
+**Noodlr has hands.** Tell the co-pilot to make something happen and it happens: move or teleport a
+token, place one from an actor or remove it, open / close / lock a door, switch a light, give or take
+an item, apply or clear a status, show a journal or a picture, pull players to a scene, whisper a
+player. Every action appears under the reply with an **Undo** button and is recorded in a GM-only
+**Noodlr Ledger** journal; the new **Action ledger** window (chat panel header) lists them all.
+Retry or Reject on a turn undoes what that turn did. Actions never roll dice or decide outcomes. If a
+name is ambiguous ("which guard?"), the co-pilot asks. Switch it off in Text Generation.
+
+**Name your world.** Regions, Map Notes and Drawings with text on the scene are the places both bots
+know by name — "move the ogre to the Gatehouse" works when a region or note is called Gatehouse.
+
+**Players can act through Ask the Table.** "I open the door", "I walk to the well", "I take the key
+from the chest", "I read the letter": their own character, an unlocked door within reach, an item
+within reach (never from another player), a journal they may read. Noodlr checks all of it before
+anything happens and adds the outcome under the answer. Moving and picking things up wait until
+combat is over. Players can never reach a GM action. Switch it off in Text Generation.
+
+**NPCs speak in their own voices.** The co-pilot can have a character *say* a line: it is posted in
+chat as that character and, with speech on, read aloud in the voice you assigned its creature type.
+
+**Handouts.** The co-pilot can write a letter, notice or wanted poster as a journal entry — with a
+generated picture if you like — and show it to everyone or to particular players.
+
+**What does my character know?** A new button on the players' panel whispers the player a summary of
+everything the campaign memory holds about their character — quests, people, places, lore. It reads
+only what players are allowed to see.
+
+**Generated maps become scenes.** Map cards now carry a **Create scene** button (GM): say how many
+squares wide the map is and Noodlr makes a gridded scene from it.
+
+**Ambient director (off by default).** When you activate a scene, Noodlr can pick the best-fitting
+track from your own playlists — or, if nothing fits and music generation is on, generate a looping
+one. Scenes with their own playlist are left alone. Turn it on in Audio Generation; Undo is in the
+Action ledger.
+
+**New prompt fields.** Video now has its own style, negative and prompt-expansion fields instead of
+borrowing Scene Art's. Music has a style prefix. Speech has a narration-style instruction, sent only
+to voice models that accept one (Gemini, Fish Audio and Qwen TTS among them; not the default
+MAI-Voice-2).
+
 ## 0.8.5
 
 **In-browser memory works again in a fresh browser.** The default memory backend (the one that runs

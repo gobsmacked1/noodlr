@@ -7,7 +7,19 @@ import { getFeatureConfig } from "../providers/config";
 import { ChatClientError, streamChatCompletion } from "../providers/chat-client";
 import { type ChatMessage, type FeatureProviderConfig, isConfigured } from "../providers/types";
 import { fetchOpenRouterContextLength } from "../providers/models";
-import { getContextBudget, isChatMemoryWritesEnabled, isTipsterEnabled } from "../prompt/settings";
+import {
+  areVerbsEnabled,
+  getContextBudget,
+  isChatMemoryWritesEnabled,
+  isTipsterEnabled,
+} from "../prompt/settings";
+import {
+  buildVerbManifest,
+  executeActs,
+  formatActResults,
+  type ActResult,
+  type VerbContext,
+} from "../verbs";
 import {
   type ResolvedRoll,
   formatRollResultsForModel,
@@ -16,7 +28,7 @@ import {
 import { retrieveContext } from "../rag/retrieval";
 import { buildWebFallbackPlugins } from "../rag/web-fallback";
 import { assemblePrompt } from "../prompt/assembler";
-import { parseDirectives } from "../players/directives";
+import { defangDirectives, parseDirectives } from "../players/directives";
 import { applyMemoryDirectives } from "../rag/memory-writes";
 import { buildCombatStateBlock } from "../combat/tracker";
 import { buildTipsterBlock, resolvePerspectiveToken } from "../tipster/scene";
@@ -34,6 +46,8 @@ export interface SendHooks {
   onDelta?(delta: string): void;
   /** Fired when an assistant message finishes (after roll resolution). */
   onAssistantDone?(text: string, rolls: ResolvedRoll[]): void;
+  /** Fired after the reply's actions ran (only when it contained any). */
+  onActions?(results: ActResult[]): void;
 }
 
 /** Max automatic continuation calls after a turn that contained dice rolls. */
@@ -119,7 +133,7 @@ export class Conversation {
   ): Promise<void> {
     // Retrieve campaign memory once per user turn (graceful not-queried when disabled/offline).
     const rag = await retrieveContext(userText, hooks.signal);
-    const ragBlock = rag.block;
+    const ragBlock = rag.block ? defangDirectives(rag.block) : rag.block;
     // When memory came back empty/weak and the GM opted in, fold a one-shot web search into the
     // initial request only (OpenRouter chat provider; undefined otherwise). See rag/web-fallback.
     const webPlugins = buildWebFallbackPlugins(cfg, rag);
@@ -135,7 +149,8 @@ export class Conversation {
           token: resolvePerspectiveToken(game.user),
         })
       : null;
-    const foundryState = [combatState, tipster].filter(Boolean).join("\n\n") || null;
+    const foundryState =
+      defangDirectives([combatState, tipster].filter(Boolean).join("\n\n")) || null;
     debug("gm-bot state blocks", {
       combat: Boolean(combatState),
       tipster: Boolean(tipster),
@@ -149,11 +164,14 @@ export class Conversation {
     let continuations = 0;
 
     for (;;) {
+      // Rebuilt per request: a continuation after a move must see the scene as it is now.
+      const verbs = verbContext();
       const payload = assemblePrompt({
         history: this.messages,
         scanText: userText,
         ragBlock,
         foundryState,
+        verbManifest: verbs ? buildVerbManifest(verbs) : null,
       });
       // Record how big the prompt we're about to send is (estimator tokens), so Diagnostics can
       // show avg/peak against the context budget and the DM knows whether to raise the ceiling.
@@ -178,7 +196,8 @@ export class Conversation {
       // gm/player-writable silos + audited) when the toggle is on.
       const { text: withRolls, directives } = parseDirectives(raw);
       const { text: resolved, rolls } = await resolveRollMacros(withRolls);
-      this.messages.push({ role: "assistant", content: resolved });
+      const assistantMsg: ChatMessage = { role: "assistant", content: resolved };
+      this.messages.push(assistantMsg);
       markStep();
       hooks.onAssistantDone?.(resolved, rolls);
 
@@ -186,11 +205,31 @@ export class Conversation {
         await applyMemoryDirectives("gm", directives);
       }
 
-      if (rolls.length > 0 && allowContinuation && continuations < MAX_CONTINUATIONS) {
+      // Actions run after the text is on screen. What happened is appended to the model's copy of
+      // the reply (not the GM's), so later turns know the ogre already moved.
+      let failed: ActResult[] = [];
+      if (verbs && directives.some((d) => d.verb === "ACT")) {
+        const results = await executeActs(directives, verbs);
+        if (results.length) {
+          assistantMsg.content = `${resolved}\n\n[Actions]\n${formatActResults(results)}`;
+          hooks.onActions?.(results);
+          failed = results.filter((r) => !r.ok);
+        }
+      }
+
+      const rollCont = rolls.length > 0 && allowContinuation;
+      if ((rollCont || failed.length > 0) && continuations < MAX_CONTINUATIONS) {
         continuations++;
+        const parts: string[] = [];
+        if (rollCont) parts.push(formatRollResultsForModel(rolls));
+        if (failed.length) {
+          parts.push(
+            `[Action results]\n${formatActResults(failed)}\nTell the GM in a sentence which action did not happen and why; if a name was ambiguous, ask which one they meant.`,
+          );
+        }
         const cont: ChatMessage = {
           role: "user",
-          content: `${formatRollResultsForModel(rolls)}\n\nContinue the scene from these results; do not repeat prior narration.`,
+          content: `${parts.join("\n\n")}\n\nContinue from these results; do not repeat prior narration.`,
         };
         this.#synthetic.add(cont);
         markStep();
@@ -200,6 +239,20 @@ export class Conversation {
       break;
     }
   }
+}
+
+/**
+ * The GM co-pilot's verb context, or null when it may not act: the toggle is off or this client
+ * is not a GM. The scene is the one this GM is looking at.
+ */
+function verbContext(): VerbContext | null {
+  if (!game.user?.isGM || !areVerbsEnabled("gm")) return null;
+  return {
+    audience: "gm",
+    user: game.user,
+    scene: (globalThis as any).canvas?.scene ?? null,
+    source: "gm-chat",
+  };
 }
 
 /** OpenAI message `name` fields disallow spaces/most punctuation; normalize. */

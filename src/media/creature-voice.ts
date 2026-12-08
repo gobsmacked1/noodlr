@@ -3,7 +3,7 @@
 // Noodlr speaks for an actor, we look up its type and use that voice. Pitch is a hint sent to the
 // provider — there is no client-side pitch shifting (which would also change speed).
 
-import { MODULE_ID, MEDIA_SETTINGS, log } from "../constants";
+import { MODULE_ID, MEDIA_SETTINGS } from "../constants";
 
 /** Canonical creature types/subtypes the GM can assign voices to (user-provided list). */
 export const CREATURE_TYPES: readonly string[] = [
@@ -100,13 +100,21 @@ export function resolveVoiceForActor(actor: unknown): CreatureVoice | null {
   return byBase ? byBase[1] : null;
 }
 
-/** Speak text using the actor's assigned creature voice/pitch, if any. */
-export async function speakForActor(text: string, actor: unknown): Promise<void> {
-  const { speak } = await import("./tts");
+/**
+ * Speak text in the actor's assigned creature voice/pitch, if any (else the default voice).
+ * `shared` plays it on every client (honouring the broadcast toggle); otherwise only here.
+ */
+export async function speakForActor(
+  text: string,
+  actor: unknown,
+  opts: { shared?: boolean } = {},
+): Promise<void> {
+  const { speak, speakShared, warnSpeechFailed } = await import("./tts");
   const cv = resolveVoiceForActor(actor);
+  const voice = cv ? { voice: cv.voice || undefined, pitch: cv.pitch } : undefined;
   try {
-    await speak(text, cv ? { voice: cv.voice, pitch: cv.pitch } : undefined);
+    await (opts.shared ? speakShared : speak)(text, voice);
   } catch (err) {
-    log("speakForActor failed:", err);
+    warnSpeechFailed(err);
   }
 }

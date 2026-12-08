@@ -3,6 +3,7 @@
 
 import { MODULE_ID, MODULE_TITLE, MEDIA_SETTINGS } from "../constants";
 import { sanitizeUserText } from "../util/sanitize";
+import { promptFieldView } from "../prompts/fields";
 import { getProviderView, saveProviderFromForm, type ProviderFormData } from "../providers/config";
 import { getFeatureConfig } from "../providers/config";
 import { isConfigured, resolveBaseUrl } from "../providers/types";
@@ -16,6 +17,7 @@ import {
   getTranscriptionEnabled,
   getPushToLogConfig,
   getMusicConfig,
+  getAmbientDirector,
 } from "../media/config";
 import { refreshPushToLogButton } from "../media/push-to-log";
 import { NoodlrCreatureVoiceApp } from "./creature-voice-app";
@@ -47,6 +49,7 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
     actions: {
       testTts: NoodlrAudioGenApp.#onTestTts,
       openCreatureVoices: NoodlrAudioGenApp.#onOpenCreatureVoices,
+      resetPromptField: NoodlrConfigApp.onResetPromptField,
     },
   };
 
@@ -82,6 +85,8 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
       ttsAutoRead: getTtsAutoRead(),
       ttsBroadcast: getTtsBroadcast(),
       ttsPitchSupported: getTtsPitchSupported(),
+      ttsInstructions: promptFieldView(MEDIA_SETTINGS.ttsInstructions),
+      musicStyle: promptFieldView(MEDIA_SETTINGS.musicStyle),
 
       musicEnabled: music.enabled,
       musicChatTrigger: music.chatTrigger,
@@ -89,6 +94,7 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
       musicMinSec: music.minSec,
       musicMaxSec: music.maxSec,
       musicPlaylist: music.playlist,
+      musicAmbientDirector: getAmbientDirector(),
 
       transcriptEnabled: getTranscriptionEnabled(),
       transcriptPostChat: push.postChat,
@@ -99,7 +105,7 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
   static async #onSubmit(
     this: NoodlrAudioGenApp,
     _event: SubmitEvent,
-    _form: HTMLFormElement,
+    form: HTMLFormElement,
     formData: any,
   ): Promise<void> {
     const o = foundry.utils.expandObject(formData.object ?? {});
@@ -108,6 +114,8 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
     for (const id of FEATURES) {
       await saveProviderFromForm(id, o[id] as ProviderFormData | undefined);
     }
+    // Narration instruction + music style are prompt fields, collected from the DOM.
+    await this.savePromptFields(form);
 
     await set(MEDIA_SETTINGS.ttsEnabled, Boolean(o.tts?.enabled));
     await set(MEDIA_SETTINGS.ttsVoice, String(o.tts?.voice ?? "").trim());
@@ -118,6 +126,7 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
     await set(MEDIA_SETTINGS.musicEnabled, Boolean(o.music?.enabled));
     await set(MEDIA_SETTINGS.musicChatTrigger, Boolean(o.music?.chatTrigger));
     await set(MEDIA_SETTINGS.musicAllowPlayers, Boolean(o.music?.allowPlayers));
+    await set(MEDIA_SETTINGS.ambientDirector, Boolean(o.music?.ambientDirector));
     await set(MEDIA_SETTINGS.musicMinSec, Math.max(1, Number(o.music?.minSec) || 15));
     await set(MEDIA_SETTINGS.musicMaxSec, Math.max(1, Number(o.music?.maxSec) || 300));
     await set(

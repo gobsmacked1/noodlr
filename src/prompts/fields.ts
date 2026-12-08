@@ -31,6 +31,11 @@ import {
   PORTRAIT_EXPAND_PROMPT,
   TOKEN_EXPAND_PROMPT,
   MAP_EXPAND_PROMPT,
+  VIDEO_STYLE_DEFAULT,
+  VIDEO_NEGATIVE_DEFAULT,
+  VIDEO_EXPAND_PROMPT,
+  MUSIC_STYLE_DEFAULT,
+  TTS_INSTRUCTIONS_DEFAULT,
   SYSTEM_PROMPT_MAX_LENGTH,
 } from "./index";
 
@@ -182,9 +187,53 @@ const TEXT_FIELDS: PromptFieldDef[] = [
   },
 ];
 
+/** Video, music and speech prompt fields (keys mirror MEDIA_SETTINGS; literal to avoid a cycle). */
+const MEDIA_FIELDS: PromptFieldDef[] = [
+  {
+    key: "video.positive",
+    label: "NOODLR.Media.ImagePositive.Name",
+    hint: "NOODLR.Media.VideoPositive.Hint",
+    default: VIDEO_STYLE_DEFAULT,
+    rows: 2,
+    maxLength: 2000,
+  },
+  {
+    key: "video.negative",
+    label: "NOODLR.Media.ImageNegative.Name",
+    hint: "NOODLR.Media.VideoNegative.Hint",
+    default: VIDEO_NEGATIVE_DEFAULT,
+    rows: 2,
+    maxLength: 2000,
+  },
+  {
+    key: "video.systemPrompt",
+    label: "NOODLR.Media.ImageSystemPrompt.Name",
+    hint: "NOODLR.Media.VideoSystemPrompt.Hint",
+    default: VIDEO_EXPAND_PROMPT,
+    rows: 3,
+    maxLength: 8000,
+  },
+  {
+    key: "music.style",
+    label: "NOODLR.Media.MusicStyle.Name",
+    hint: "NOODLR.Media.MusicStyle.Hint",
+    default: MUSIC_STYLE_DEFAULT,
+    rows: 2,
+    maxLength: 2000,
+  },
+  {
+    key: "tts.instructions",
+    label: "NOODLR.Media.TtsInstructions.Name",
+    hint: "NOODLR.Media.TtsInstructions.Hint",
+    default: TTS_INSTRUCTIONS_DEFAULT,
+    rows: 3,
+    maxLength: 4000,
+  },
+];
+
 /** Every prompt field, keyed by settings key. */
 export const PROMPT_FIELDS: Record<string, PromptFieldDef> = Object.fromEntries(
-  [...TEXT_FIELDS, ...imageFields()].map((f) => [f.key, f]),
+  [...TEXT_FIELDS, ...imageFields(), ...MEDIA_FIELDS].map((f) => [f.key, f]),
 );
 
 /** The shipped default for a prompt field ("" for an unknown key). */

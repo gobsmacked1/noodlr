@@ -19,8 +19,12 @@ function authHeaders(cfg: FeatureProviderConfig): Record<string, string> {
   return h;
 }
 
-/** Expand a scene description into a rich art prompt using the chat model, if enabled. */
-async function expandPrompt(scene: string, systemPrompt: string): Promise<string> {
+/**
+ * Expand a short description into a rich generation prompt using the chat model. Shared by the
+ * image generators and video. Returns the description unchanged when chat isn't configured, the
+ * instruction is empty, or the call fails.
+ */
+export async function expandPrompt(scene: string, systemPrompt: string): Promise<string> {
   const chatCfg = getFeatureConfig("chat");
   if (!isConfigured(chatCfg)) return scene;
   // The field ships pre-filled and is read verbatim, so an emptied box means "don't rewrite my

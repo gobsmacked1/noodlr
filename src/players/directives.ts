@@ -10,14 +10,16 @@
 //   @@NOODLR REMEMBER   {"silo":"player_history","text":"..."}
 //   @@NOODLR UPDATE     {"silo":"player_quests","match":"...","text":"..."}
 //   @@NOODLR FORGET     {"silo":"player_quests","match":"..."}
+//   @@NOODLR ACT        {"verb":"move_token","token":"...","to":"..."}   (src/verbs/)
 
-export type DirectiveVerb = "ADJUDICATE" | "REMEMBER" | "UPDATE" | "FORGET";
+export type DirectiveVerb = "ADJUDICATE" | "REMEMBER" | "UPDATE" | "FORGET" | "ACT";
 
 const VERBS: ReadonlySet<string> = new Set<DirectiveVerb>([
   "ADJUDICATE",
   "REMEMBER",
   "UPDATE",
   "FORGET",
+  "ACT",
 ]);
 
 export interface Directive {
@@ -69,6 +71,15 @@ export function parseDirectives(raw: string): ParsedOutput {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return { text: cleaned, directives };
+}
+
+/**
+ * Neutralise the directive marker in text the model reads but nobody at the GM's keyboard wrote
+ * (retrieved chat logs, token names, scene labels). A player who plants a literal directive line
+ * there must not get a model to copy it out verbatim as an action.
+ */
+export function defangDirectives(text: string): string {
+  return text.replace(/@@\s*noodlr/gi, "[quoted directive]");
 }
 
 /** Convenience: pull the first directive of a given verb (adjudicate is expected at most once). */

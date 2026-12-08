@@ -13,7 +13,8 @@
 
 import { MODULE_ID, SOCKET, debug, warn } from "../constants";
 import { getAssistantName } from "../chat/assistant";
-import { generatePlayerAnswer } from "./answer";
+import { generatePlayerAnswer, playerVerbContext } from "./answer";
+import { executeActs } from "../verbs";
 import { firstDirective } from "./directives";
 import { registerPendingAdjudication } from "./adjudication";
 import { applyMemoryDirectives } from "../rag/memory-writes";
@@ -247,6 +248,15 @@ export async function handlePlayerAsk(
 
     // Execute any memory writes the players-bot emitted (enforced to player_* silos + audited).
     await applyMemoryDirectives("player", result.directives);
+
+    // Player actions run as the asking user (from the socket sender), with every precondition in
+    // code. The bot described the attempt; the outcome is appended in words safe for players.
+    const verbs = playerVerbContext((game as any).users?.get(payload.userId));
+    if (verbs && result.directives.some((d) => d.verb === "ACT")) {
+      const outcomes = await executeActs(result.directives, verbs);
+      const lines = outcomes.map((r) => `(${r.playerMessage ?? r.summary})`);
+      if (lines.length) answer = [answer.trim(), ...lines].filter(Boolean).join("\n\n");
+    }
   } catch (err) {
     // Always warn (not debug-gated): a swallowed failure here is exactly what made this silent.
     if (timedOut) {

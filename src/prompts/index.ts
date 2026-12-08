@@ -15,6 +15,7 @@
 //   6. GM_ADJUDICATION_PROMPT ...... resolves a player check against gm_* secret memory (GM client)
 //   7. IMAGE_STYLE / IMAGE_NEGATIVE / IMAGE_EXPAND per generator (scene, portrait, token, map)
 //   8. DEFAULT_AUTHOR_NOTE / DEFAULT_POST_HISTORY .. the two chat-steering slots
+//   9. VIDEO_STYLE / VIDEO_NEGATIVE / VIDEO_EXPAND, MUSIC_STYLE, TTS_INSTRUCTIONS
 //
 // Notes:
 //   - These are DEFAULTS. A user override (settings UI) always wins at runtime.
@@ -177,6 +178,54 @@ export const DEFAULT_POST_HISTORY =
   "Answer the most recent message without repeating earlier narration. Never roll dice or " +
   "resolve mechanics yourself: request any roll with the roll macro from your instructions and " +
   "let the table resolve it.";
+
+// ---------------------------------------------------------------------------------------------
+// 9. Video, music and speech defaults
+// ---------------------------------------------------------------------------------------------
+// Video used to borrow Scene Art's style and negative prompts; it has its own now, plus an optional
+// expansion step like the image generators. The video API has no negative field, so the negative
+// is folded into the prompt as "Avoid: …". Music's style prefix leads every music prompt. The TTS
+// instruction is sent only to speech models that accept `instructions` (see media/tts.ts).
+
+export const VIDEO_STYLE_DEFAULT =
+  "cinematic fantasy scene, painterly film look, atmospheric lighting, smooth slow camera " +
+  "movement, single continuous shot";
+
+export const VIDEO_NEGATIVE_DEFAULT =
+  "text, subtitles, watermark, logo, jittery motion, flicker, morphing faces, distorted hands, " +
+  "extra limbs, low resolution";
+
+export const VIDEO_EXPAND_PROMPT =
+  "You write concise text-to-video prompts for fantasy tabletop scenes. Describe one short " +
+  "continuous shot: the subject, the setting, the one motion or camera move, the lighting and " +
+  "mood. Output only the prompt, one paragraph, no preamble.";
+
+export const MUSIC_STYLE_DEFAULT =
+  "fantasy tabletop RPG background score, cinematic, atmospheric, loopable";
+
+/**
+ * "What does my character know?" — the summary instruction for the players' button. Runs over
+ * player_* memory only (never gm_*), so it cannot reveal a secret; the prompt keeps it honest.
+ */
+export const KNOWLEDGE_SUMMARY_PROMPT =
+  "You summarise what one player character knows, for that character's player. Use only the " +
+  "campaign memory provided; never invent or guess, and never add anything that is not in it. " +
+  'Write in the second person ("You know…"), under short headings that fit what is there — for ' +
+  "example Quests, People, Places, Lore, Belongings — and skip any heading with nothing under " +
+  "it. Where memory disagrees with itself, use the most recent version. Keep it under 250 words. " +
+  "If the memory holds nothing about this character, say so in one sentence.";
+
+/** The ambient director's instruction: pick a track from the GM's own library, else describe one. */
+export const AMBIENT_DIRECTOR_PROMPT =
+  "You are the music director for a tabletop game. The GM just moved the table to a new scene. " +
+  "From the list of tracks the GM owns, choose the one that best fits the scene's place, mood and " +
+  'danger. Reply with JSON only: {"playlist":"<exact playlist name>","sound":"<exact track name>"} ' +
+  'using names exactly as listed. If nothing in the list fits, reply {"none":true,"describe":"<one ' +
+  'sentence describing instrumental background music for this scene>"}.';
+
+export const TTS_INSTRUCTIONS_DEFAULT =
+  "Narrate as a warm, engaging fantasy storyteller at a tabletop: measured pace, clear diction, " +
+  "expressive but never theatrical. Give each speaker a distinct but natural voice.";
 
 // ---------------------------------------------------------------------------------------------
 // 5. PLAYERS_SYSTEM_PROMPT - the players-only "Ask the Table" chatbot

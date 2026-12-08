@@ -111,6 +111,10 @@ export class NoodlrImageGenApp extends NoodlrConfigApp {
       videoDuration: video.duration,
       videoResolution: video.resolution,
       videoAspect: video.aspect,
+      videoExpand: video.expand,
+      videoPositive: promptFieldView(MEDIA_SETTINGS.videoPositive),
+      videoNegative: promptFieldView(MEDIA_SETTINGS.videoNegative),
+      videoExpandPrompt: promptFieldView(MEDIA_SETTINGS.videoSystemPrompt),
     };
   }
 
@@ -161,6 +165,7 @@ export class NoodlrImageGenApp extends NoodlrConfigApp {
     await set(MEDIA_SETTINGS.videoEnabled, Boolean(o.video?.enabled));
     await set(MEDIA_SETTINGS.videoChatTrigger, Boolean(o.video?.chatTrigger));
     await set(MEDIA_SETTINGS.videoAllowPlayers, Boolean(o.video?.allowPlayers));
+    await set(MEDIA_SETTINGS.videoExpandPrompt, Boolean(o.video?.expand));
     await set(MEDIA_SETTINGS.videoDuration, Math.max(1, Number(o.video?.duration) || 8));
     await set(
       MEDIA_SETTINGS.videoResolution,

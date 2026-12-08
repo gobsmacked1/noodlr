@@ -5,9 +5,10 @@
 //    (its src accepts video) to all participants + chat card. Reuses the image share helpers.
 
 import { log } from "../constants";
-import { getMusicConfig, getVideoConfig, getImageParams } from "./config";
+import { getMusicConfig, getVideoConfig } from "./config";
 import { generateMusic, MusicError } from "./music";
 import { generateVideo, VideoError } from "./video";
+import { expandPrompt } from "./image";
 import { saveMedia } from "./storage";
 import { shareMediaPopout, postMediaCard } from "./scene-art";
 import { bumpStats } from "../util/stats";
@@ -26,6 +27,8 @@ export async function createAndPlayMusic(input: {
   seconds?: number;
   /** GM-prep mode: don't play to the shared playlist; whisper a preview card to GMs only. */
   hidden?: boolean;
+  /** Loop the track (ambience). */
+  repeat?: boolean;
 }): Promise<void> {
   const cfg = getMusicConfig();
   const seconds = clamp(input.seconds ?? cfg.minSec, cfg.minSec, cfg.maxSec);
@@ -33,7 +36,10 @@ export async function createAndPlayMusic(input: {
 
   let result;
   try {
-    const prompt = `${input.description}\n\n(Target length: about ${seconds} seconds. Instrumental unless lyrics are requested.)`;
+    const style = cfg.style.trim();
+    const prompt =
+      `${style ? `${style}. ` : ""}${input.description}` +
+      `\n\n(Target length: about ${seconds} seconds. Instrumental unless lyrics are requested.)`;
     result = await generateMusic(prompt);
   } catch (err) {
     const msg = err instanceof MusicError ? err.message : String(err);
@@ -54,7 +60,7 @@ export async function createAndPlayMusic(input: {
   // preview card lets the GM audition the track privately.
   const handle = input.hidden
     ? null
-    : await addToPlaylist(cfg.playlist, path, input.description || "Noodlr track");
+    : await addToPlaylist(cfg.playlist, path, input.description || "Noodlr track", input.repeat);
   // Retry/Reject: the RAG commit is deferred to the GM after the 60 s window; Reject also removes
   // the generated PlaylistSound so a discarded track doesn't linger in the playlist.
   await postMediaCard(
@@ -86,6 +92,7 @@ async function addToPlaylist(
   playlistName: string,
   path: string,
   title: string,
+  repeat = false,
 ): Promise<{ playlistId: string; soundId: string } | null> {
   try {
     const PlaylistCls = (globalThis as any).Playlist;
@@ -93,7 +100,7 @@ async function addToPlaylist(
     if (!pl) pl = await PlaylistCls.create({ name: playlistName });
     if (!pl) return null;
     const created = await pl.createEmbeddedDocuments("PlaylistSound", [
-      { name: title.slice(0, 120), path, repeat: false, volume: 0.8 },
+      { name: title.slice(0, 120), path, repeat, volume: 0.8 },
     ]);
     const sound = Array.isArray(created) ? created[0] : created;
     if (sound) await pl.playSound(sound);
@@ -119,13 +126,16 @@ export async function createAndShareVideo(input: {
   const duration = clamp(input.seconds ?? cfg.duration, 6, 30);
   ui.notifications?.info(game.i18n.localize("NOODLR.Media.Video.Generating"));
 
-  // Reuse the image generator's Positive/Negative style so video matches the look of stills.
-  // The video API has no native negative_prompt field, so we fold it into the prompt text
-  // (best-effort — some models heed "Avoid:" phrasing, others ignore it).
-  const { positive, negative } = getImageParams();
+  // Video's own style / negative / optional expansion. The video API has no native negative_prompt
+  // field, so it is folded into the prompt text (best-effort — some models heed "Avoid:" phrasing,
+  // others ignore it).
+  const { positive, negative, systemPrompt, expand } = cfg;
+  const subject = expand
+    ? await expandPrompt(input.description.trim(), systemPrompt)
+    : input.description.trim();
   const prompt = [
     positive.trim() ? positive.trim() : null,
-    input.description.trim(),
+    subject,
     negative.trim() ? `Avoid: ${negative.trim()}.` : null,
   ]
     .filter(Boolean)
