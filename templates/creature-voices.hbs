@@ -6,22 +6,23 @@
 
   <p class="noodlr-settings__intro">{{localize "NOODLR.Media.CreatureVoices.Hint"}}</p>
 
-  <datalist id="noodlr-creature-voices-list"></datalist>
-
   <table class="noodlr-creature-table">
     <thead>
       <tr>
         <th>{{localize "NOODLR.Media.CreatureVoices.Type"}}</th>
         <th>{{localize "NOODLR.Media.CreatureVoices.Voice"}}</th>
-        <th>{{localize "NOODLR.Media.CreatureVoices.Pitch"}}</th>
       </tr>
     </thead>
     <tbody>
       {{#each creatures}}
       <tr>
         <td>{{this.type}}<input type="hidden" name="creature.{{this.i}}.type" value="{{this.type}}" /></td>
-        <td><input type="text" name="creature.{{this.i}}.voice" value="{{this.voice}}" list="noodlr-creature-voices-list" autocomplete="off" /></td>
-        <td><input type="number" name="creature.{{this.i}}.pitch" value="{{this.pitch}}" step="5" min="-50" max="50" /></td>
+        <td>
+          <div class="noodlr-inline-controls">
+            <input type="text" name="creature.{{this.i}}.voice" value="{{this.voice}}" autocomplete="off" />
+            <button type="button" data-action="browseVoice" data-row="{{this.i}}" title="{{localize 'NOODLR.Picker.Voices'}}"><i class="fa-solid fa-list"></i></button>
+          </div>
+        </td>
       </tr>
       {{/each}}
     </tbody>

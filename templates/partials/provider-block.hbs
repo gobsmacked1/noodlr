@@ -14,18 +14,15 @@
   </select>
 </div>
 
+{{! hideModel: the window renders the model field itself, under a more specific heading (Speech
+    puts it under the assistant's voice). It must keep name="<id>.model" and data-role="model". }}
+{{#unless hideModel}}
 <div class="noodlr-field">
   <label>{{localize "NOODLR.Provider.Model.Name"}}</label>
   <p class="notes">{{localize "NOODLR.Provider.Model.Hint"}}</p>
-  <input
-    type="text"
-    name="{{id}}.model"
-    data-role="model"
-    value="{{model}}"
-    {{#if isOpenrouter}}list="noodlr-or-models"{{/if}}
-    autocomplete="off"
-  />
+  <input type="text" name="{{id}}.model" data-role="model" value="{{model}}" autocomplete="off" />
 </div>
+{{/unless}}
 
 <div class="noodlr-field noodlr-custom-only">
   <label>{{localize "NOODLR.Provider.BaseUrl.Name"}}</label>

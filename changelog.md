@@ -2,6 +2,29 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.8
+
+**Two voices, clearly separated.** Audio Generation's speech settings are now three sections:
+**Speech** (on/off, provider, who hears it, in-character reading, players' voices, creature voices),
+**Polly Histor's voice** (her own speech model, voice, narration style and Test) and the
+**Gamemaster narrator voice** (its model, voice, its own narration style, Test, and both read-aloud
+switches). The narrator now reads your co-pilot's replies as well as your typed narration; Polly
+speaks the players' Ask the Table answers and anything automation says. Characters speaking their
+own lines use their own voice with no narrator styling. New default styles: Polly after Loki, the
+narrator after Crom — a world still using the old default style gets the new one; a style you
+edited is left alone.
+
+**Pitch is gone.** Almost no speech service accepts a pitch setting, so it silently did nothing. Every
+pitch field — Gamemaster, Polly, creatures, characters — has been removed.
+
+**Choosing models and voices is easier.** Every Fetch button is now **Browse…**: a list of everything
+available, whatever is already in the field, with its own search box — and beside each OpenRouter
+model, its list price (per million tokens, or per second for video), so a pricey choice isn't a
+surprise on the bill.
+
+**Token art from the portrait.** In the Token editor, "Start from the current picture" can now start
+from the character's portrait (the default) or from the current token art.
+
 ## 0.9.7
 
 **Every speech model in the list now works.** Some voice models — Google's Gemini voices and

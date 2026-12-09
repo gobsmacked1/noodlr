@@ -21,9 +21,10 @@ import {
   fetchOpenRouterVoices,
   imageModelTakesReferences,
   imageModelTransparency,
+  withPrices,
 } from "../providers/models";
 import { fetchVoiceList, speak, warnSpeechFailed } from "../media/tts";
-import { getTtsPitchSupported } from "../media/config";
+import { pickFromList } from "./picker";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -55,10 +56,12 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
   #selected: string | null = null;
   #preview: string | null = null;
   #descriptions = new Map<string, string>();
-  #voice: ActorVoice = { model: "", voice: "", pitch: 0 };
+  #voice: ActorVoice = { model: "", voice: "" };
   #alsoSidebar = !game.user?.isGM;
   #useSheet = true;
   #useStarter = true;
+  /** Token art usually starts from the character's portrait. */
+  #starterSource: "portrait" | "token" = "portrait";
   #sample = "";
   #status = "";
   #busy = false;
@@ -97,14 +100,7 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
     if (desc && this.#selected) this.#descriptions.set(this.#selected, desc.value);
     const model = q<HTMLInputElement>("voice-model");
     const voice = q<HTMLInputElement>("voice-name");
-    const pitch = q<HTMLInputElement>("voice-pitch");
-    if (model && voice && pitch) {
-      this.#voice = {
-        model: model.value.trim(),
-        voice: voice.value.trim(),
-        pitch: Number(pitch.value) || 0,
-      };
-    }
+    if (model && voice) this.#voice = { model: model.value.trim(), voice: voice.value.trim() };
     const sample = q<HTMLInputElement>("voice-sample");
     if (sample) this.#sample = sample.value;
     const also = q<HTMLInputElement>("also-sidebar");
@@ -113,6 +109,8 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
     if (sheet && !sheet.disabled) this.#useSheet = sheet.checked;
     const starter = q<HTMLInputElement>("use-starter");
     if (starter && !starter.disabled) this.#useStarter = starter.checked;
+    const source = root.querySelector<HTMLInputElement>('[data-role="starter-source"]:checked');
+    if (source) this.#starterSource = source.value === "token" ? "token" : "portrait";
   }
 
   async _prepareContext(): Promise<Record<string, unknown>> {
@@ -158,7 +156,6 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
           ? game.i18n.format("NOODLR.ActorEditor.VoiceCurrent", {
               model: own.model || getFeatureConfig("tts").model,
               voice: own.voice || "—",
-              pitch: own.pitch,
             })
           : game.i18n.localize("NOODLR.ActorEditor.VoiceDefault"),
         undo: undoCount(token, this.mode),
@@ -189,7 +186,8 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
       alsoSidebar: this.#alsoSidebar,
       canSave: Boolean(sel) && !this.#busy && (isArt ? Boolean(this.#preview) : true),
       worldModel: getFeatureConfig("tts").model,
-      pitchSupported: getTtsPitchSupported(),
+      isToken: this.mode === "token",
+      starterFromPortrait: this.#starterSource === "portrait",
       sample: this.#sample || game.i18n.localize("NOODLR.Media.TtsTest.Sample"),
     };
   }
@@ -209,7 +207,9 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
     const L = (k: string) => game.i18n.localize(`NOODLR.ActorEditor.${k}`);
     const sheet = isConfigured(getFeatureConfig("chat"));
     const cfg = getFeatureConfig(this.mode as "portrait" | "token");
-    const src = String(currentValue(token, this.mode) ?? "");
+    // The picture that would start it: a token may start from the portrait or its own art.
+    const source = this.mode === "token" ? this.#starterSource : this.mode;
+    const src = String(currentValue(token, source) ?? "");
     let starter = false;
     let starterNote = L("UseStarterHint");
     if (!src || /\.svg(\?|$)/i.test(src) || /^icons\//.test(src))
@@ -238,22 +238,15 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
   }
 
   _onRender(_context: unknown, _options: unknown): void {
-    if (this.mode !== "voice" || !this.#selected) return;
-    void this.#fillModels(false);
-    if (getFeatureConfig("tts").provider !== "custom") void this.#fillVoices();
-  }
-
-  /** The chosen (or world) model's voices from OpenRouter's catalog, or the custom endpoint's. */
-  async #fillVoices(): Promise<number> {
-    const dl = this.#root()?.querySelector<HTMLDataListElement>("#noodlr-ae-voices");
-    if (!dl) return 0;
-    const cfg = getFeatureConfig("tts");
-    const voices =
-      cfg.provider === "custom"
-        ? await fetchVoiceList(resolveBaseUrl(cfg), cfg.apiKey)
-        : await fetchOpenRouterVoices(this.#voice.model || cfg.model);
-    fill(dl, voices);
-    return voices.length;
+    // Switching the starting picture changes whether it can be used (a default icon cannot).
+    this.#root()
+      ?.querySelectorAll<HTMLInputElement>('[data-role="starter-source"]')
+      .forEach((radio) =>
+        radio.addEventListener("change", () => {
+          this.#readInputs();
+          void this.render();
+        }),
+      );
   }
 
   async #run(status: string, task: () => Promise<void>): Promise<void> {
@@ -277,7 +270,7 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
     this.#preview = null;
     this.#status = "";
     const token = this.#token();
-    this.#voice = actorVoiceOf(token?.actor) ?? { model: "", voice: "", pitch: 0 };
+    this.#voice = actorVoiceOf(token?.actor) ?? { model: "", voice: "" };
     // Several identical goblins look the same here; show which one this is on the map.
     const canvas = (globalThis as any).canvas;
     if (token && canvas?.ready && canvas.scene?.id === token.parent?.id) {
@@ -304,6 +297,7 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
         description: this.#descriptions.get(token.uuid) ?? token.name,
         useSheet,
         useStarter,
+        starterSource: this.mode === "token" ? this.#starterSource : "portrait",
       });
       if (r.ok && r.path) {
         this.#preview = r.path;
@@ -362,67 +356,58 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
         ? game.i18n.localize("NOODLR.ActorEditor.UndoneMsg")
         : game.i18n.format("NOODLR.ActorEditor.Failed", { error: r.error ?? "?" });
       if (r.ok && this.mode === "voice") {
-        this.#voice = actorVoiceOf(this.#token()?.actor) ?? { model: "", voice: "", pitch: 0 };
+        this.#voice = actorVoiceOf(this.#token()?.actor) ?? { model: "", voice: "" };
       }
     });
   }
 
-  /** Fill the model list: OpenRouter's speech models, or the custom endpoint's when asked. */
-  async #fillModels(onDemand: boolean): Promise<number> {
-    const dl = this.#root()?.querySelector<HTMLDataListElement>("#noodlr-ae-models");
-    if (!dl || (!onDemand && dl.childElementCount)) return dl?.childElementCount ?? 0;
-    const cfg = getFeatureConfig("tts");
-    const models =
-      cfg.provider === "custom"
-        ? onDemand
-          ? await fetchCustomModels(resolveBaseUrl(cfg), cfg.apiKey)
-          : []
-        : await fetchOpenRouterSpeechModelIds();
-    fill(dl, models);
-    return models.length;
-  }
-
+  /** Pick this character's speech model: OpenRouter's playable speech models (priced), or the custom endpoint's. */
   static async #onFetchModels(this: NoodlrActorEditorApp): Promise<void> {
     this.#readInputs();
-    const n = await this.#fillModels(true);
-    this.#flash(game.i18n.format("NOODLR.Provider.FetchOk", { count: n }));
+    const cfg = getFeatureConfig("tts");
+    const picked = await pickFromList({
+      title: game.i18n.localize("NOODLR.Picker.Models"),
+      current: this.#voice.model,
+      load: async () =>
+        cfg.provider === "custom"
+          ? (await fetchCustomModels(resolveBaseUrl(cfg), cfg.apiKey)).map((value) => ({ value }))
+          : withPrices(await fetchOpenRouterSpeechModelIds()),
+    });
+    if (!picked) return;
+    this.#voice = { ...this.#voice, model: picked };
+    void this.render();
   }
 
+  /** Pick a voice of the chosen (else the world's) model. */
   static async #onFetchVoices(this: NoodlrActorEditorApp): Promise<void> {
     this.#readInputs();
-    const n = await this.#fillVoices();
-    this.#flash(game.i18n.format("NOODLR.Provider.FetchOk", { count: n }));
+    const cfg = getFeatureConfig("tts");
+    const picked = await pickFromList({
+      title: game.i18n.localize("NOODLR.Picker.Voices"),
+      current: this.#voice.voice,
+      load: async () =>
+        (cfg.provider === "custom"
+          ? await fetchVoiceList(resolveBaseUrl(cfg), cfg.apiKey)
+          : await fetchOpenRouterVoices(this.#voice.model || cfg.model)
+        ).map((value) => ({ value })),
+    });
+    if (!picked) return;
+    this.#voice = { ...this.#voice, voice: picked };
+    void this.render();
   }
-
   static async #onTest(this: NoodlrActorEditorApp): Promise<void> {
     this.#readInputs();
     const text = (this.#sample || game.i18n.localize("NOODLR.Media.TtsTest.Sample")).slice(0, 140);
     const v = this.#voice;
     try {
+      // A character speaks as itself: its voice, no narration style.
       await speak(text, {
         voice: v.voice || undefined,
-        pitch: v.pitch,
         model: v.model || undefined,
+        instructions: "",
       });
     } catch (err) {
       warnSpeechFailed(err);
     }
   }
-
-  /** Status text without a re-render (keeps the datalists just filled). */
-  #flash(text: string): void {
-    this.#status = text;
-    const el = this.#root()?.querySelector<HTMLElement>(".noodlr-ae__status");
-    if (el) el.textContent = text;
-  }
-}
-
-function fill(dl: HTMLDataListElement, values: string[]): void {
-  dl.replaceChildren(
-    ...values.map((v) => {
-      const o = document.createElement("option");
-      o.value = v;
-      return o;
-    }),
-  );
 }

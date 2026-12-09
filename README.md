@@ -176,7 +176,7 @@ and post-history instructions last.
   positive/negative prompts, optional prompt expansion, SD-era parameters (steps, CFG, sampler, seed),
   and continuity keying so the same character regenerates recognizably.
 - **Character editors** — the toolbar's Portrait, Token and Voice editors: pick a token on the active
-  scene, preview new art or a voice (model, voice, pitch), Save, and Undo up to five saves. A GM's
+  scene, preview new art or a voice (model, voice), Save, and Undo up to five saves. A GM's
   change applies to that one token, so identical creatures can differ; a player's also updates their
   character in the sidebar. Players get them only when you allow it, and only for characters they
   own.

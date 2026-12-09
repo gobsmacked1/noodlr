@@ -118,6 +118,110 @@ export async function fetchOpenRouterVoices(modelId: string): Promise<string[]> 
   }
 }
 
+// ---- Prices ----------------------------------------------------------------------------------
+
+const PRICE_MODALITIES = [
+  "text",
+  "image",
+  "speech",
+  "audio",
+  "transcription",
+  "embeddings",
+  "rerank",
+  "video",
+];
+let priceTable: Promise<Map<string, string>> | null = null;
+
+/** USD per token -> "$1.50" per million tokens. */
+function perMillion(v: unknown): string | null {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const m = n * 1e6;
+  return `$${m >= 100 ? m.toFixed(0) : m >= 0.01 ? m.toFixed(2) : m.toPrecision(2)}`;
+}
+
+/**
+ * One line of OpenRouter's list price for a model ("in $0.25 · out $1.50 /1M tokens"), from a
+ * `/models` entry's `pricing`. Zero everywhere is NOT "free" (music and video list $0 there and
+ * bill elsewhere) unless the slug is a `:free` variant.
+ */
+export function formatPricing(id: string, pricing: any): string {
+  const parts: string[] = [];
+  const add = (label: string, v: unknown) => {
+    const p = perMillion(v);
+    if (p) parts.push(`${label} ${p}`);
+  };
+  add("in", pricing?.prompt);
+  add("out", pricing?.completion);
+  add("audio in", pricing?.audio);
+  add("image out", pricing?.image_output);
+  const perRequest = Number(pricing?.request);
+  const tail =
+    Number.isFinite(perRequest) && perRequest > 0 ? ` + $${perRequest.toFixed(4)}/request` : "";
+  if (parts.length) return `${parts.join(" · ")} /1M tokens${tail}`;
+  if (tail) return tail.slice(3);
+  return id.endsWith(":free") ? "free" : "";
+}
+
+/**
+ * Video models bill per second of output; their cheapest listed rate, e.g. "from $0.08/s". The
+ * catalog lists it two ways: `cents_per_second_output_*` (cents) and `duration_seconds_*` (dollars).
+ */
+export function videoPrice(m: any): string {
+  const perSecond: number[] = [];
+  const perToken: number[] = [];
+  for (const [k, v] of Object.entries(m?.pricing_skus ?? {})) {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0) continue;
+    if (k.startsWith("cents_per_second_output") || k.startsWith("cents_per_video_output_second")) {
+      perSecond.push(n / 100);
+    } else if (k.startsWith("duration_seconds")) perSecond.push(n);
+    else if (k.startsWith("video_tokens")) perToken.push(n);
+  }
+  if (perSecond.length) return `from $${Math.min(...perSecond).toFixed(2)}/s`;
+  // Seedance bills per video token; a clip's token count is not listed, so show the token rate.
+  if (perToken.length) return `video ${perMillion(Math.min(...perToken))} /1M tokens`;
+  return "";
+}
+
+/**
+ * OpenRouter list prices by model id, across every catalog noodlr picks from. Fetched once per
+ * session; an empty map when the catalogs can't be read. Never rejects.
+ */
+export function fetchOpenRouterPrices(): Promise<Map<string, string>> {
+  priceTable ??= (async () => {
+    const out = new Map<string, string>();
+    try {
+      for (const modality of PRICE_MODALITIES) {
+        const res = await fetch(`${OPENROUTER_BASE}/models?output_modalities=${modality}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) continue;
+        const json = await res.json();
+        for (const m of Array.isArray(json?.data) ? json.data : []) {
+          if (typeof m?.id !== "string" || out.has(m.id)) continue;
+          const label = formatPricing(m.id, m.pricing);
+          if (label) out.set(m.id, label);
+        }
+      }
+      for (const [id, m] of await mediaCatalog("videos")) {
+        const label = videoPrice(m);
+        if (label) out.set(id, label);
+      }
+    } catch {
+      priceTable = null;
+    }
+    return out;
+  })();
+  return priceTable;
+}
+
+/** Model ids as picker rows, each with its OpenRouter list price when one is known. */
+export async function withPrices(ids: string[]): Promise<{ value: string; detail?: string }[]> {
+  const prices = await fetchOpenRouterPrices();
+  return ids.map((value) => ({ value, detail: prices.get(value) || undefined }));
+}
+
 const mediaCatalogs = new Map<string, Promise<Map<string, any>>>();
 
 /**

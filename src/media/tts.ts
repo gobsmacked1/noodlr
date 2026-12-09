@@ -4,7 +4,7 @@
 
 import { getFeatureConfig } from "../providers/config";
 import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../providers/types";
-import { getTtsVoice, getTtsPitchSupported, getTtsBroadcast, getTtsInstructions } from "./config";
+import { getTtsVoice, getTtsBroadcast, getTtsInstructions } from "./config";
 import {
   fetchOpenRouterSpeechFormats,
   fetchOpenRouterSpeechParams,
@@ -104,11 +104,15 @@ async function speechFormat(cfg: FeatureProviderConfig): Promise<string> {
   );
 }
 
-/** Per-utterance speech options. `model` overrides the world's TTS model (a character's own voice). */
+/**
+ * Per-utterance speech options. `model` overrides the world's TTS model (a character's own voice,
+ * the narrator). `instructions` is the narration style to send: undefined = the assistant's
+ * (Polly's) style, "" = none (a character speaking as itself), any other text = that style.
+ */
 export interface SpeechOptions {
   voice?: string;
-  pitch?: number;
   model?: string;
+  instructions?: string;
 }
 
 export async function synthesizeSpeech(
@@ -135,17 +139,12 @@ export async function synthesizeSpeech(
   // Narration style. Only some speech models accept `instructions` (Gemini TTS, Fish Audio, Qwen
   // TTS…); sending it to one that doesn't risks a rejected request, so on OpenRouter it goes only
   // where the model's catalog entry lists it. A custom endpoint gets it whenever it is filled in.
-  const instructions = getTtsInstructions().trim();
+  const instructions = (opts.instructions ?? getTtsInstructions()).trim();
   if (instructions) {
     const accepts =
       cfg.provider !== "openrouter" ||
       (await fetchOpenRouterSpeechParams(cfg.model)).has("instructions");
     if (accepts) body.instructions = instructions;
-  }
-  // Pitch is non-standard for OpenAI /audio/speech; only send it when the user has confirmed
-  // their endpoint accepts it, so strict servers don't reject the request.
-  if (typeof opts.pitch === "number" && opts.pitch !== 0 && getTtsPitchSupported()) {
-    body.pitch = opts.pitch;
   }
   const res = await fetch(url, {
     method: "POST",

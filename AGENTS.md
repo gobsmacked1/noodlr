@@ -361,7 +361,7 @@ item 4).
   voice go into its ActorDelta, art onto the token); **player default: token + sidebar actor**
   (`prototypeToken.texture.src`, base `img`, base voice flag); a checkbox flips either. A linked
   token's portrait/voice *are* the sidebar actor's — the window says so. Voice = actor flag
-  `flags.noodlr.voice {model, voice, pitch}` (blank = removed); `speakForActor` prefers it over the
+  `flags.noodlr.voice {model, voice}` (blank = removed); `speakForActor` prefers it over the
   creature-type table, and `synthesizeSpeech` takes a per-utterance `model`. Undo: the prior value
   of every field a save wrote, as snapshots on the **token's** flags
   (`flags.noodlr.editHistory.<kind>`, 5 deep) — not the verb ledger (these are human UI edits,
@@ -411,7 +411,7 @@ item 4).
   from another module.
   **0.9.6:** the default voice (`tts.voice`) is now labelled as the assistant's ("Polly Histor's
   voice": her replies, Ask the Table answers, and characters without a voice). A separate
-  **Gamemaster narrator voice** (`tts.narratorModel` / `tts.narratorVoice` / `tts.narratorPitch`,
+  **Gamemaster narrator voice** (`tts.narratorModel` / `tts.narratorVoice` / `tts.narratorInstructions`,
   blank = the default voice) speaks the GM's untagged narration when `tts.readNarration` is on
   (default off): `narrationLine` = GM author, style OTHER (core resolves an IC line with no
   speaker to public, i.e. OTHER; only the `/ooc` command makes OOC — v14's mode selector has no
@@ -429,6 +429,38 @@ item 4).
   Every speech-model list (TTS provider, Voice editor, narrator) is `fetchOpenRouterSpeechModelIds`
   = `/audio/speech/models` entries offering mp3 or wav (44 of 46 on 2026-12-09). Raw pcm is never
   wrapped: its sample rate differs by provider and guessing plays voices at the wrong speed.
+  **0.9.8 — who speaks in which voice (decided by the user 2026-12-09):**
+
+  | Speech | Voice + narration style |
+  | --- | --- |
+  | GM co-pilot chat-panel replies (`tts.autoRead`) | Gamemaster narrator (`getNarratorVoice()`) |
+  | GM's typed narration in Foundry chat (`tts.readNarration`) | Gamemaster narrator |
+  | Ask the Table answers to players | assistant (Polly): world model + `tts.voice` + `tts.instructions` |
+  | Automation (`api.speak`, future NPC banter) | assistant |
+  | Characters' own lines (IC chat, `say` verb, Voice editor Test) | own voice → creature type → default, **no style** (`instructions: ""`) |
+
+  `SpeechOptions.instructions`: undefined = the assistant's style, "" = none, text = that style.
+  Defaults: assistant style after Loki, narrator style after Crom (`NARRATOR_INSTRUCTIONS_DEFAULT`,
+  prompt field `tts.narratorInstructions`). `RETIRED_PROMPT_DEFAULTS` + `retireOldDefaults()`
+  (primary GM, every load) move a field still holding a *replaced shipped default, verbatim* to
+  the new default — never edited text; this is the sanctioned way to update a default in existing
+  worlds. Audio Generation is three sections (Speech: enable, provider, broadcast, IC reading,
+  players' voices, creature voices / the assistant's voice: her model slug, voice, style, Test /
+  Gamemaster narrator: model, voice, style, Test, both read-aloud toggles); the provider-block
+  partial takes `hideModel` so the model slug renders under the assistant's name. Tests use the
+  typed (unsaved) fields, style included.
+- **Model and voice pickers (0.9.8):** every Fetch button is now **Browse…** (`apps/picker.ts`,
+  a `DialogV2.wait` with its own search box) — the browser's datalist only showed entries
+  matching the field's current text, so a filled field showed nothing. OpenRouter rows carry the
+  list price (`fetchOpenRouterPrices`: `/models?output_modalities=…` `pricing` per 1M tokens —
+  in / out / audio in / image out, + per-request; `/videos/models` `pricing_skus` per second in
+  cents or dollars, else per video token). A listed $0 is shown as nothing, not "free" (music and
+  video list $0 there and bill elsewhere), unless the slug is `:free`. Live 2026-12-09: chat
+  463/475, speech 44/44, portrait 64/64, token 13/13, video 31/32 priced.
+- **Token editor starting picture (0.9.8):** "Start from the current picture" picks *either* the
+  character's portrait (default — tokens are usually made from it) *or* the current token art;
+  `ArtOptions.starterSource`, relayed and clamped on the GM (portrait art always starts from the
+  portrait).
 - `src/verbs/` (0.9.0) — the hands: registry, fail-closed resolver, executor, ledger + undo,
   tiered manifest, 16 core GM verbs and 5 player verbs (READ FIRST items 4–5). `apps/ledger-app.ts`
   is the undo window.
@@ -836,7 +868,7 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   cadence 6 s) → `unsigned_urls[0]`, which points back at the API host and **requires the bearer
   token** — download with the key attached only when the URL is on the API host, reject sub-1 KB
   payloads, save locally, display the local path.
-- `/audio/speech` has no pitch field; pitch is sent only when `tts.pitchSupported` is ticked.
+- `/audio/speech` has no pitch field. **Pitch was removed everywhere in 0.9.8** (settings, creature table, Voice editor, narrator): almost no speech API accepts it, so it silently did nothing; stored pitch values are ignored. Do not re-add it.
 - A local HTTP endpoint from an HTTPS Foundry page is mixed-content blocked whatever the API
   shape; proxy it behind nginx. The TTS test surfaces this as the fetch `TypeError` case.
 - **API keys are player-readable — accepted risk (2026-07-31).** Provider settings are world-
@@ -881,7 +913,7 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   seed/prompt/model/path). Chat triggers `Generate Image:` / `Generate Portrait: Name: desc`,
   gated by `image.chatTrigger` and `image.allowPlayers` (default off).
 - Broadcast speech filenames are namespaced by user id (two GMs both start at slot zero).
-- Creature-type → {voice, pitch} table in `media/creature-voice.ts` reads dnd5e
+- Creature-type → {voice} table in `media/creature-voice.ts` reads dnd5e
   `system.details.type` when present and omits otherwise.
 - Push-to-log: floating mic for all participants, ~N-second MediaRecorder segments → local
   transcription → GM posts to chat + session JournalEntry + periodic `player_chat` ingest; players

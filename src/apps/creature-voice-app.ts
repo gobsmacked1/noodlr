@@ -1,6 +1,6 @@
-// Pop-out editor for per-creature-type TTS voices + pitch. Lists every creature type/subtype
-// with a voice field (fed by the endpoint's voice list) and a pitch %; the GM assigns voices so
-// NPCs/monsters speak distinctly. Its own window because the table is 30+ rows.
+// Pop-out editor for per-creature-type TTS voices. Lists every creature type/subtype with a voice
+// field and a Browse button (the endpoint's voice list); the GM assigns voices so NPCs/monsters
+// speak distinctly. Its own window because the table is 30+ rows.
 
 import { MODULE_ID, MODULE_TITLE } from "../constants";
 import {
@@ -12,6 +12,7 @@ import {
 } from "../media/creature-voice";
 import { listVoices } from "../media/tts";
 import { installHeaderSaveButton } from "./header-save";
+import { pickFromList } from "./picker";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -31,6 +32,9 @@ export class NoodlrCreatureVoiceApp extends HandlebarsApplicationMixin(Applicati
       submitOnChange: false,
       closeOnSubmit: true,
     },
+    actions: {
+      browseVoice: NoodlrCreatureVoiceApp.#onBrowseVoice,
+    },
   };
 
   static PARTS = {
@@ -47,24 +51,31 @@ export class NoodlrCreatureVoiceApp extends HandlebarsApplicationMixin(Applicati
       const match = Object.entries(table).find(
         ([k]) => normalizeTypeKey(k) === normalizeTypeKey(type),
       );
-      return { i, type, voice: match?.[1]?.voice ?? "", pitch: match?.[1]?.pitch ?? 0 };
+      return { i, type, voice: match?.[1]?.voice ?? "" };
     });
     return { moduleTitle: MODULE_TITLE, creatures };
   }
 
   _onRender(_context: unknown, _options: unknown): void {
     installHeaderSaveButton(this);
-    // Fill the shared voice datalist from the TTS endpoint (or the standard fallback names).
-    void listVoices().then((voices) => {
-      const dl = this.#root()?.querySelector<HTMLDataListElement>("#noodlr-creature-voices-list");
-      if (!dl) return;
-      dl.replaceChildren();
-      for (const v of voices) {
-        const opt = document.createElement("option");
-        opt.value = v;
-        dl.append(opt);
-      }
+  }
+
+  /** Pick a voice for one row from the speech model's own list (the assistant's model). */
+  static async #onBrowseVoice(
+    this: NoodlrCreatureVoiceApp,
+    _event: Event,
+    target: HTMLElement,
+  ): Promise<void> {
+    const input = this.#root()?.querySelector<HTMLInputElement>(
+      `[name="creature.${target.dataset.row}.voice"]`,
+    );
+    if (!input) return;
+    const picked = await pickFromList({
+      title: game.i18n.localize("NOODLR.Picker.Voices"),
+      current: input.value.trim(),
+      load: async () => (await listVoices()).map((value) => ({ value })),
     });
+    if (picked) input.value = picked;
   }
 
   static async #onSubmit(
@@ -81,7 +92,7 @@ export class NoodlrCreatureVoiceApp extends HandlebarsApplicationMixin(Applicati
       const type = String(row?.type ?? "").trim();
       const voice = String(row?.voice ?? "").trim();
       if (!type || !voice) continue; // only store assigned rows
-      table[normalizeTypeKey(type)] = { voice, pitch: Number(row?.pitch) || 0 };
+      table[normalizeTypeKey(type)] = { voice };
     }
     await setCreatureVoiceTable(table);
     ui.notifications?.info(game.i18n.localize("NOODLR.Settings.Saved"));

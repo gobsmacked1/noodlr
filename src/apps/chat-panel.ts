@@ -16,7 +16,7 @@ import { isConfigured } from "../providers/types";
 import { renderMarkdown } from "../util/markdown";
 import { sanitizeUserText } from "../util/sanitize";
 import type { ResolvedRoll } from "../dice/roll-macros";
-import { getTtsAutoRead } from "../media/config";
+import { getNarratorVoice, getTtsAutoRead } from "../media/config";
 import { speak, speakShared, warnSpeechFailed } from "../media/tts";
 import { getRagClient, isRagEnabled, getEmbedOverride } from "../rag/config";
 import { IMPORTANCE, withImportance } from "../rag/importance";
@@ -292,9 +292,12 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
           // A hidden turn must stay local. Broadcasting it would read the GM's secret aloud on every
           // player's machine, and the stored file sits at a predictable, unauthenticated URL — the
           // text was hidden while the voice gave it away. `speak()` never leaves this tab.
+          // The GM co-pilot's replies are read in the Gamemaster narrator's voice and style (the
+          // assistant's own voice is for the players' Ask the Table answers).
           if (getTtsAutoRead()) {
-            (turn.hidden ? speak(finalText) : speakShared(finalText)).catch((err: unknown) =>
-              warnSpeechFailed(err),
+            const narrator = getNarratorVoice();
+            (turn.hidden ? speak(finalText, narrator) : speakShared(finalText, narrator)).catch(
+              (err: unknown) => warnSpeechFailed(err),
             );
           }
           // Attach/refresh controls on the latest assistant bubble. The 60 s window (re)starts

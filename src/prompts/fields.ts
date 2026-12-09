@@ -36,6 +36,8 @@ import {
   VIDEO_EXPAND_PROMPT,
   MUSIC_STYLE_DEFAULT,
   TTS_INSTRUCTIONS_DEFAULT,
+  NARRATOR_INSTRUCTIONS_DEFAULT,
+  RETIRED_PROMPT_DEFAULTS,
   SYSTEM_PROMPT_MAX_LENGTH,
 } from "./index";
 
@@ -229,6 +231,14 @@ const MEDIA_FIELDS: PromptFieldDef[] = [
     rows: 3,
     maxLength: 4000,
   },
+  {
+    key: "tts.narratorInstructions",
+    label: "NOODLR.Media.TtsInstructions.Name",
+    hint: "NOODLR.Media.NarratorInstructions.Hint",
+    default: NARRATOR_INSTRUCTIONS_DEFAULT,
+    rows: 3,
+    maxLength: 4000,
+  },
 ];
 
 /** Every prompt field, keyed by settings key. */
@@ -319,4 +329,28 @@ export async function replacePlaceholderPrompts(): Promise<void> {
     }
   }
   if (replaced > 0) warn(`filled ${replaced} prompt field(s) that still held the old placeholder`);
+}
+
+/**
+ * Move a field still holding a retired shipped default, word for word, onto the current default.
+ * Text the GM edited is never touched: only an exact match to a default we shipped and replaced.
+ * Primary GM; runs every load and is a no-op once a world has moved on.
+ */
+export async function retireOldDefaults(): Promise<void> {
+  if (!isPrimaryGM()) return;
+  for (const [key, olds] of Object.entries(RETIRED_PROMPT_DEFAULTS)) {
+    const def = PROMPT_FIELDS[key];
+    if (!def) continue;
+    try {
+      const cur = String(game.settings.get(MODULE_ID, key) ?? "").trim();
+      if (olds.some((o) => o.trim() === cur) && cur !== def.default.trim()) {
+        await game.settings.set(MODULE_ID, key, def.default);
+        warn(`updated the untouched default of prompt field "${key}" to the new default`);
+      }
+    } catch (err) {
+      warn(
+        `could not update the default of prompt field "${key}": ${(err as Error)?.message ?? err}`,
+      );
+    }
+  }
 }

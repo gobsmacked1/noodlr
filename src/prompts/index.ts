@@ -246,9 +246,28 @@ export const AMBIENT_DIRECTOR_PROMPT =
   'using names exactly as listed. If nothing in the list fits, reply {"none":true,"describe":"<one ' +
   'sentence describing instrumental background music for this scene>"}.';
 
+/**
+ * Narration styles, sent only to speech models that accept `instructions`. The assistant's (Polly,
+ * written after Loki) reads the players' Ask the Table answers and automation; the Gamemaster
+ * narrator's (written after Crom) reads the GM co-pilot's replies and the GM's typed narration.
+ * Characters' own lines carry no style. Both texts by the user, 2026-12-09.
+ */
 export const TTS_INSTRUCTIONS_DEFAULT =
-  "Narrate as a warm, engaging fantasy storyteller at a tabletop: measured pace, clear diction, " +
-  "expressive but never theatrical. Give each speaker a distinct but natural voice.";
+  "Narrate as a clever, playful, mischievous, meddler: clear diction, expressive and sometimes a " +
+  "bit theatrical. Give each impersonated speaker a distinct and appropriate voice (as faithfully " +
+  "as this narrator is likely to do).";
+
+export const NARRATOR_INSTRUCTIONS_DEFAULT =
+  "Narrate as a grim, cold, stern, and fiercely indifferent fantasy storyteller: measured pace, " +
+  "clear diction, and expressive. Give each impersonated speaker a distinct and appropriate voice.";
+
+/** Shipped defaults since replaced; a world still holding one verbatim gets the current default. */
+export const RETIRED_PROMPT_DEFAULTS: Record<string, string[]> = {
+  "tts.instructions": [
+    "Narrate as a warm, engaging fantasy storyteller at a tabletop: measured pace, clear diction, " +
+      "expressive but never theatrical. Give each speaker a distinct but natural voice.",
+  ],
+};
 
 // ---------------------------------------------------------------------------------------------
 // 5. PLAYERS_SYSTEM_PROMPT - the players-only "Ask the Table" chatbot

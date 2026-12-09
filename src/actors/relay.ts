@@ -35,6 +35,7 @@ export interface ArtOp {
   alsoSidebar?: boolean;
   useSheet?: boolean;
   useStarter?: boolean;
+  starterSource?: "portrait" | "token";
 }
 
 export interface ArtResult {
@@ -149,6 +150,9 @@ export async function handleArtOp(op: ArtOp, user: any): Promise<ArtResult> {
       const art = await generateArt(op.kind, description, token, {
         useSheet: Boolean(op.useSheet),
         useStarter: Boolean(op.useStarter),
+        // Portrait art starts only from the portrait; a token may start from either picture.
+        starterSource:
+          op.kind === "token" && op.starterSource === "portrait" ? "portrait" : op.kind,
       });
       return reply({
         ok: true,

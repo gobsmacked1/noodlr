@@ -6,15 +6,21 @@ const settings: Record<string, unknown> = {
   "noodlr.openrouterApiKey": "k",
   "noodlr.tts.provider": "openrouter",
   "noodlr.tts.model": "elevenlabs/eleven-v4",
-  "noodlr.tts.instructions": "",
-  "noodlr.tts.pitchSupported": false,
+  "noodlr.tts.instructions": "Narrate as a mischievous meddler.",
 };
 g.game = { settings: { get: (m: string, k: string) => settings[`${m}.${k}`] ?? "" } };
 
-const speech = (id: string, formats: string[]) => ({
+const speech = (id: string, formats: string[], styles = false) => ({
   id,
   output_modalities: [
-    { type: "speech", supported_parameters: { voice: {}, response_format: { values: formats } } },
+    {
+      type: "speech",
+      supported_parameters: {
+        voice: {},
+        response_format: { values: formats },
+        ...(styles ? { instructions: {} } : {}),
+      },
+    },
   ],
 });
 const bodies: any[] = [];
@@ -24,7 +30,7 @@ g.fetch = async (url: string, init?: any) => {
       JSON.stringify({
         data: [
           speech("elevenlabs/eleven-v4", ["mp3", "pcm"]),
-          speech("google/gemini-3.8-flash-tts", ["pcm", "wav"]),
+          speech("google/gemini-3.8-flash-tts", ["pcm", "wav"], true),
           speech("heygen/heygen-voice-1", ["pcm"]),
         ],
       }),
@@ -72,4 +78,16 @@ test("the settings window's Test can use an unsaved provider config", async () =
   });
   assert.equal(bodies.at(-1).model, "google/gemini-3.8-flash-tts");
   assert.equal(bodies.at(-1).response_format, "wav");
+});
+
+test("each speaker carries its own narration style, and characters none", async () => {
+  const gemini = { voice: "Kore", model: "google/gemini-3.8-flash-tts" };
+  await synthesizeSpeech("Hello", gemini);
+  assert.equal(bodies.at(-1).instructions, "Narrate as a mischievous meddler.", "Polly by default");
+  await synthesizeSpeech("Hello", { ...gemini, instructions: "Narrate as a grim storyteller." });
+  assert.equal(bodies.at(-1).instructions, "Narrate as a grim storyteller.", "the narrator's");
+  await synthesizeSpeech("Hello", { ...gemini, instructions: "" });
+  assert.equal(bodies.at(-1).instructions, undefined, "a character speaks as itself");
+  await synthesizeSpeech("Hello", { voice: "Rachel" });
+  assert.equal(bodies.at(-1).instructions, undefined, "never sent to a model without styles");
 });

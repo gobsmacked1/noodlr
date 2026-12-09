@@ -50,6 +50,21 @@
         <input type="checkbox" data-role="use-starter" {{#if useStarter}}checked{{/if}} {{#unless starterAvailable}}disabled{{/unless}} />
         {{localize "NOODLR.ActorEditor.UseStarter"}}
       </label>
+      {{#if isToken}}
+        {{! Tokens are usually made from the character's portrait, so either picture can be the start. }}
+        <div class="noodlr-ae__source">
+          <label class="noodlr-inline">
+            <input type="radio" name="noodlr-starter-source" data-role="starter-source" value="portrait"
+              {{#if starterFromPortrait}}checked{{/if}} />
+            {{localize "NOODLR.ActorEditor.StartFromPortrait"}}
+          </label>
+          <label class="noodlr-inline">
+            <input type="radio" name="noodlr-starter-source" data-role="starter-source" value="token"
+              {{#unless starterFromPortrait}}checked{{/unless}} />
+            {{localize "NOODLR.ActorEditor.StartFromToken"}}
+          </label>
+        </div>
+      {{/if}}
       <p class="notes">{{starterNote}}</p>
       <button type="button" data-action="generate" {{#if busy}}disabled{{/if}}>
         <i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "NOODLR.ActorEditor.Generate"}}
@@ -62,24 +77,16 @@
         <label>{{localize "NOODLR.ActorEditor.VoiceModel"}}</label>
         <p class="notes">{{localize "NOODLR.ActorEditor.VoiceModelHint"}}</p>
         <div class="noodlr-inline-controls">
-          <input type="text" data-role="voice-model" value="{{sel.voice.model}}" placeholder="{{worldModel}}"
-            list="noodlr-ae-models" autocomplete="off" />
-          <button type="button" data-action="fetchModels"><i class="fa-solid fa-arrows-rotate"></i> {{localize "NOODLR.Provider.FetchModels"}}</button>
+          <input type="text" data-role="voice-model" value="{{sel.voice.model}}" placeholder="{{worldModel}}" autocomplete="off" />
+          <button type="button" data-action="fetchModels"><i class="fa-solid fa-list"></i> {{localize "NOODLR.Provider.Browse"}}</button>
         </div>
-        <datalist id="noodlr-ae-models"></datalist>
       </div>
       <div class="noodlr-field">
         <label>{{localize "NOODLR.ActorEditor.VoiceName"}}</label>
         <div class="noodlr-inline-controls">
-          <input type="text" data-role="voice-name" value="{{sel.voice.voice}}" list="noodlr-ae-voices" autocomplete="off" />
-          <button type="button" data-action="fetchVoices"><i class="fa-solid fa-arrows-rotate"></i> {{localize "NOODLR.Provider.FetchVoices"}}</button>
+          <input type="text" data-role="voice-name" value="{{sel.voice.voice}}" autocomplete="off" />
+          <button type="button" data-action="fetchVoices"><i class="fa-solid fa-list"></i> {{localize "NOODLR.Provider.Browse"}}</button>
         </div>
-        <datalist id="noodlr-ae-voices"></datalist>
-      </div>
-      <div class="noodlr-field">
-        <label>{{localize "NOODLR.ActorEditor.Pitch"}}</label>
-        <input type="number" data-role="voice-pitch" value="{{sel.voice.pitch}}" min="-50" max="50" step="1" />
-        {{#unless pitchSupported}}<p class="notes">{{localize "NOODLR.ActorEditor.PitchOff"}}</p>{{/unless}}
       </div>
       <div class="noodlr-inline-controls">
         <input type="text" data-role="voice-sample" value="{{sample}}" maxlength="140" />

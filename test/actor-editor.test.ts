@@ -130,17 +130,10 @@ test("undo keeps the last five saves", async () => {
 
 test("a voice is stored on the actor, and a blank one removes it again", async () => {
   const { synthetic, token } = goblin();
-  await saveEdit(
-    token,
-    "voice",
-    { model: "google/gemini-tts", voice: "Puck", pitch: -10 },
-    false,
-    "GM",
-  );
+  await saveEdit(token, "voice", { model: "google/gemini-tts", voice: "Puck" }, false, "GM");
   assert.deepEqual(actorVoiceOf(synthetic), {
     model: "google/gemini-tts",
     voice: "Puck",
-    pitch: -10,
   });
   await saveEdit(token, "voice", null, false, "GM");
   assert.equal(actorVoiceOf(synthetic), null);

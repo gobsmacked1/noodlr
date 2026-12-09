@@ -14,7 +14,7 @@ import { NoodlrAudioGenApp } from "./apps/audio-gen-app";
 import { NoodlrImageGenApp } from "./apps/image-gen-app";
 import { NoodlrSecurityApp } from "./apps/security-app";
 import { registerNoodlrPartials } from "./apps/partials";
-import { replacePlaceholderPrompts, seedPromptDefaults } from "./prompts/fields";
+import { replacePlaceholderPrompts, retireOldDefaults, seedPromptDefaults } from "./prompts/fields";
 import { NoodlrMemoryApp, rebuildIngestTask } from "./apps/memory-app";
 import { restoreIngestQueue } from "./rag/ingest-queue";
 import { isRagEnabled } from "./rag/config";
@@ -247,7 +247,7 @@ Hooks.once("ready", () => {
     })();
     // One-time: fill prompt fields left empty under the old "empty means use the default" rule,
     // then swap any field still holding the retired TBD placeholder for its real default.
-    void seedPromptDefaults().then(replacePlaceholderPrompts);
+    void seedPromptDefaults().then(replacePlaceholderPrompts).then(retireOldDefaults);
     // Native Foundry chat-log capture -> unfiltered_chat silo (only the primary GM records; the
     // handler self-gates on the enable toggle + primary-GM check).
     initChatSniffer();

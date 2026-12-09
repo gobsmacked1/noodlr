@@ -105,9 +105,7 @@ export const MEDIA_SETTINGS = {
   ttsAutoRead: "tts.autoRead",
   // Play generated speech on every connected client, not just the one that synthesized it.
   ttsBroadcast: "tts.broadcast",
-  // Whether this TTS endpoint accepts a `pitch` body field (only sent when true).
-  ttsPitchSupported: "tts.pitchSupported",
-  // Per-creature-type voice+pitch overrides: JSON map creatureTypeKey -> { voice, pitch }.
+  // Per-creature-type voice overrides: JSON map creatureTypeKey -> { voice }.
   ttsCreatureVoices: "tts.creatureVoices",
   // Image
   imageSystemPrompt: "image.systemPrompt",
@@ -174,7 +172,8 @@ export const MEDIA_SETTINGS = {
   // The disembodied Gamemaster narrator's voice; blank model/voice fall back to the default voice.
   ttsNarratorModel: "tts.narratorModel",
   ttsNarratorVoice: "tts.narratorVoice",
-  ttsNarratorPitch: "tts.narratorPitch",
+  // The narrator's own narration-style instruction (a prompt field; the assistant's is ttsInstructions).
+  ttsNarratorInstructions: "tts.narratorInstructions",
 } as const;
 
 /** RAG (noodlr-memory) settings keys. */

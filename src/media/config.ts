@@ -158,13 +158,15 @@ export function registerMediaSettings(): void {
   // World scope, unlike autoRead: whether the table shares one set of speakers is a property of the
   // table, not of each browser. Defaults on — a remote table hearing nothing is the worse failure.
   game.settings.register(MODULE_ID, M.ttsBroadcast, { ...worldBool, default: true });
-  game.settings.register(MODULE_ID, M.ttsPitchSupported, { ...worldBool, default: false });
   game.settings.register(MODULE_ID, M.ttsCreatureVoices, { ...worldStr, default: "{}" });
   game.settings.register(MODULE_ID, M.ttsReadInCharacter, { ...worldBool, default: false });
   game.settings.register(MODULE_ID, M.ttsReadNarration, { ...worldBool, default: false });
   game.settings.register(MODULE_ID, M.ttsNarratorModel, { ...worldStr, default: "" });
   game.settings.register(MODULE_ID, M.ttsNarratorVoice, { ...worldStr, default: "" });
-  game.settings.register(MODULE_ID, M.ttsNarratorPitch, { ...worldNum, default: 0 });
+  game.settings.register(MODULE_ID, M.ttsNarratorInstructions, {
+    ...worldStr,
+    default: promptDefault(M.ttsNarratorInstructions),
+  });
   game.settings.register(MODULE_ID, M.ttsAllowPlayersVoice, {
     ...worldBool,
     default: false,
@@ -254,14 +256,16 @@ export function registerMediaSettings(): void {
 export const getReadNarration = () =>
   Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsReadNarration));
 
-/** The GM narrator's voice as speech options; blank fields mean "the default voice". */
-export function getNarratorVoice(): { model?: string; voice?: string; pitch: number } {
+/**
+ * The Gamemaster narrator as speech options: its model and voice (blank = the assistant's) and its
+ * own narration style. Used for the GM co-pilot's replies and the GM's typed narration.
+ */
+export function getNarratorVoice(): { model?: string; voice?: string; instructions: string } {
   const g = (k: string) => String(game.settings.get(MODULE_ID, k) ?? "").trim();
-  const pitch = Math.round(Number(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsNarratorPitch)));
   return {
     model: g(MEDIA_SETTINGS.ttsNarratorModel) || undefined,
     voice: g(MEDIA_SETTINGS.ttsNarratorVoice) || undefined,
-    pitch: Number.isFinite(pitch) ? Math.max(-50, Math.min(50, pitch)) : 0,
+    instructions: promptValue(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsNarratorInstructions)),
   };
 }
 
@@ -321,9 +325,6 @@ export const getImageAllowPlayers = (kind: ImageKind = "image") =>
   Boolean(game.settings.get(MODULE_ID, imageKey(kind, "allowPlayers")));
 export const getImagePersist = (kind: ImageKind = "image") =>
   Boolean(game.settings.get(MODULE_ID, imageKey(kind, "persist")));
-
-export const getTtsPitchSupported = () =>
-  Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsPitchSupported));
 
 export function getMusicConfig(): {
   enabled: boolean;

@@ -35,8 +35,6 @@ export interface ActorVoice {
   model: string;
   /** Voice name; "" means the model's default voice. */
   voice: string;
-  /** Percent pitch change; 0 = none. */
-  pitch: number;
 }
 
 interface FieldChange {
@@ -90,7 +88,7 @@ export function actorVoiceOf(actor: any): ActorVoice | null {
 
 /** Nothing chosen: saving this removes the actor's own voice instead of storing a blank one. */
 export function isEmptyVoice(v: ActorVoice): boolean {
-  return !v.model && !v.voice && v.pitch === 0;
+  return !v.model && !v.voice;
 }
 
 export function sanitizeVoice(raw: any): ActorVoice {
@@ -98,12 +96,8 @@ export function sanitizeVoice(raw: any): ActorVoice {
     String(v ?? "")
       .trim()
       .slice(0, 120);
-  const pitch = Math.round(Number(raw?.pitch));
-  return {
-    model: s(raw?.model),
-    voice: s(raw?.voice),
-    pitch: Number.isFinite(pitch) ? Math.max(-50, Math.min(50, pitch)) : 0,
-  };
+  // A pitch stored before 0.9.8 is dropped here: no speech API we use accepts one.
+  return { model: s(raw?.model), voice: s(raw?.voice) };
 }
 
 /** The value a token currently shows for this editor (an image path, or a voice). */
@@ -208,8 +202,10 @@ export async function undoEdit(token: any, kind: EditKind): Promise<number> {
 export interface ArtOptions {
   /** Fold the character sheet (traits, biography, inventory) into the prompt. */
   useSheet?: boolean;
-  /** Send the token's current picture for this editor as a starting image. */
+  /** Send a current picture as a starting image. */
   useStarter?: boolean;
+  /** Which picture starts it: the character's portrait or the token art. Defaults to the editor's own. */
+  starterSource?: "portrait" | "token";
 }
 
 export interface ArtResult {
@@ -278,7 +274,10 @@ export async function generateArt(
       }
     }
   }
-  const starter = opts.useStarter ? await starterImage(currentValue(token, kind) as string) : null;
+  const source = opts.starterSource ?? kind;
+  const starter = opts.useStarter
+    ? await starterImage(currentValue(token, source) as string)
+    : null;
   const result = await generateSceneImage(subject, {
     kind,
     expanded: usedSheet,

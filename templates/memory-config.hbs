@@ -10,7 +10,7 @@
   </div>
   <div class="noodlr-field">
     <label>{{localize "NOODLR.Provider.Model.Name"}}</label>
-    <input type="text" name="{{id}}.model" data-role="model" value="{{model}}" {{#if isOpenrouter}}list="noodlr-or-models"{{/if}} autocomplete="off" />
+    <input type="text" name="{{id}}.model" data-role="model" value="{{model}}" autocomplete="off" />
   </div>
   <div class="noodlr-field noodlr-custom-only">
     <label>{{localize "NOODLR.Provider.BaseUrl.Name"}}</label>
@@ -38,8 +38,6 @@
   </header>
 
   <p class="noodlr-settings__intro">{{localize "NOODLR.Rag.ConfigIntro"}}</p>
-
-  <datalist id="noodlr-or-models"></datalist>
 
   {{! ---- Quick access to the sub-tools ---- }}
   <div class="noodlr-memory-config__tools">
