@@ -11,7 +11,7 @@ g.DOMParser = class {
   }
 };
 
-const { inCharacterLine, narrationLine } = await import("../src/media/ic-voice");
+const { inCharacterLine, narrationLine, narrationIntent } = await import("../src/media/ic-voice");
 
 const msg = (over: Record<string, unknown> = {}) => ({
   style: 2,
@@ -88,7 +88,7 @@ test("a GM's untagged public line is narration", () => {
 
 test("players, /ooc, emotes, whispers, rolls, speakers, cards and noodlr's own lines are not narration", () => {
   assert.equal(narrationLine(gmLine({ author: { isGM: false } })), null, "a player");
-  assert.equal(narrationLine(gmLine({ style: 1 })), null, "/ooc");
+  assert.equal(narrationLine(gmLine({ style: 1, flags: { noodlr: { ooc: true } } })), null, "/ooc");
   assert.equal(narrationLine(gmLine({ style: 3 })), null, "emote");
   assert.equal(narrationLine(gmLine({ style: 2, speaker: { actor: "h1" } })), null, "in character");
   assert.equal(narrationLine(gmLine({ speaker: { actor: "h1" } })), null, "has a speaker");
@@ -107,4 +107,28 @@ test("players, /ooc, emotes, whispers, rolls, speakers, cards and noodlr's own l
     null,
     "card markup",
   );
+});
+
+test("Foundry 14 stores a GM's plain typed line as out-of-character: that is still narration", () => {
+  assert.equal(
+    narrationLine(gmLine({ style: 1 })),
+    "The torches gutter as a cold wind sweeps through the hall.",
+  );
+});
+
+test("the line is classified as it is typed: /ooc stays talk, In Character with no token narrates", () => {
+  assert.equal(narrationIntent("<p>/ooc back in five</p>", "public", false), "ooc");
+  assert.equal(narrationIntent("<p>The gate creaks open.</p>", "ic", false), "narrate");
+  assert.equal(
+    narrationIntent("<p>The gate creaks open.</p>", "ic", true),
+    "pass",
+    "token selected: in character",
+  );
+  assert.equal(
+    narrationIntent("<p>The gate creaks open.</p>", "public", false),
+    "pass",
+    "stored as OOC, narrated on create",
+  );
+  assert.equal(narrationIntent("<p>/r 1d20</p>", "ic", false), "pass", "commands are Foundry's");
+  assert.equal(narrationIntent("", "ic", false), "pass");
 });

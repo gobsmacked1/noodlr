@@ -413,10 +413,16 @@ item 4).
   voice": her replies, Ask the Table answers, and characters without a voice). A separate
   **Gamemaster narrator voice** (`tts.narratorModel` / `tts.narratorVoice` / `tts.narratorInstructions`,
   blank = the default voice) speaks the GM's untagged narration when `tts.readNarration` is on
-  (default off): `narrationLine` = GM author, style OTHER (core resolves an IC line with no
-  speaker to public, i.e. OTHER; only the `/ooc` command makes OOC — v14's mode selector has no
-  OOC), public, no rolls, no speaking actor, `type` "base", no card markup, no `flags.noodlr`
-  (Polly's mirrored narration is spoken by the chat panel). **Other modules' flags are not a skip
+  (default off). **Corrected in 0.9.9 — Foundry 14 `ChatLog#processMessage`:** plain typed text
+  (no `/command`) becomes `/ic` when `core.messageMode` is "ic" — which throws "You cannot chat
+  in-character without an identified speaker" for a GM with no token — and `/ooc` (style OOC,
+  speaker deleted) in every other mode. So a GM's typed narration is stored as **OOC**, identical
+  to an explicit `/ooc`. `narrationLine` = GM author, style OTHER **or OOC**, public, no rolls, no
+  speaking actor, `type` "base", no card markup, no `flags.noodlr`. A `chatMessage` hook
+  (`narrationIntent`, raw text before parsing; only while `tts.readNarration` is on) marks an
+  explicit `/ooc` with `flags.noodlr.ooc` so it stays silent table talk, and turns In-Character
+  mode + no token into a posted narration line (style OTHER, `flags.noodlr.narration`, spoken
+  there) instead of Foundry's error. **Other modules' flags are not a skip
   reason**: Polyglot tags typed IC/OOC chat with `flags.polyglot.language`. Both readers skip a line
   whose Polyglot language is not Polyglot's `defaultLanguage` (else "common") — speaking it would
   undo Polyglot's scrambling for players who don't know the language.

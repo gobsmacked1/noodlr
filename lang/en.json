@@ -361,7 +361,7 @@
   "NOODLR.Media.Narrator.Sample": "The torches gutter as a cold wind sweeps through the hall.",
   "NOODLR.Media.Narrator.Testing": "Speaking…",
   "NOODLR.Media.TtsReadNarration.Name": "Read the Gamemaster's narration aloud",
-  "NOODLR.Media.TtsReadNarration.Hint": "When a GM types a line in chat with no token selected, it is spoken to the whole table in the narrator voice above. Out-of-character (/ooc) lines, emotes, whispers, rolls, other modules' chat cards and the co-pilot's own narration are not. Every line is a paid speech call.",
+  "NOODLR.Media.TtsReadNarration.Hint": "When a GM types a line in chat with no token selected, it is spoken to the whole table in the narrator voice above — whether the chat is set to Public or In Character. Lines starting with /ooc are table talk and stay silent, as do emotes, whispers, rolls and other modules' chat cards. Every line is a paid speech call.",
   "NOODLR.Media.TtsInstructions.Name": "Narration style",
   "NOODLR.Media.TtsInstructions.Hint": "How the voice should perform: pace, tone, character. Only some speech models accept this (on OpenRouter: Gemini TTS, Fish Audio, Qwen TTS and Seed TTS, among others); for any other OpenRouter model it is not sent. A custom endpoint receives it whenever this box is filled in — empty it if yours rejects it. Characters speaking their own lines get no style.",
   "NOODLR.Media.TtsFailed": "Noodlr could not read that aloud: {error}",

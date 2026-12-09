@@ -60,14 +60,17 @@ export function inCharacterLine(message: any): { text: string; actor: any } | nu
 const CARD_MARKUP = /<(?!\/?(?:p|br|em|strong|i|b|u|span|a)\b)[a-z]/i;
 
 /**
- * The Gamemaster's narration: a public line a GM typed with no token selected, which Foundry
- * stores in the plain style (an "in character" line without a speaker resolves to public). Not
- * `/ooc`, emotes, whispers, rolls, anything with a speaking actor, noodlr's own cards (Polly's
- * mirrored narration is already spoken in her voice), or any module's card.
+ * The Gamemaster's narration: a public line a GM typed with no speaking actor. Foundry 14
+ * (`ChatLog#processMessage`) stores plain typed text as OUT-OF-CHARACTER in every message mode but
+ * "In Character" — the same style as `/ooc` — so OOC counts here, and an explicit `/ooc` is told
+ * apart when it is typed (see `narrationIntent`: it gets `flags.noodlr.ooc`). Not emotes, whispers,
+ * rolls, anything with a speaking actor, noodlr's own cards (Polly's mirrored narration is already
+ * spoken), or any module's card.
  */
 export function narrationLine(message: any): string | null {
-  const OTHER = (globalThis as any).CONST?.CHAT_MESSAGE_STYLES?.OTHER ?? 0;
-  if (!message?.author?.isGM || message.style !== OTHER) return null;
+  const styles = (globalThis as any).CONST?.CHAT_MESSAGE_STYLES ?? {};
+  const plain = [styles.OTHER ?? 0, styles.OOC ?? 1];
+  if (!message?.author?.isGM || !plain.includes(message.style)) return null;
   if ((message.whisper?.length ?? 0) > 0 || message.blind) return null;
   if ((message.rolls?.length ?? 0) > 0) return null;
   // noodlr's own lines are spoken by their own path. Other modules' flags are NOT a reason to skip:
@@ -90,8 +93,64 @@ function clip(text: string): string {
   return end > MAX_CHARS / 2 ? cut.slice(0, end + 1) : `${cut.trimEnd()}…`;
 }
 
+/**
+ * What to do with a line a GM is sending, decided from the raw text before Foundry parses it:
+ *   "ooc"     — an explicit `/ooc`: table talk, mark it so it is never read as narration;
+ *   "narrate" — plain text in "In Character" mode with no token selected, which Foundry would
+ *               refuse ("You cannot chat in-character without an identified speaker"): post it as
+ *               the GM's narration instead;
+ *   "pass"    — anything else: leave it to Foundry.
+ */
+export function narrationIntent(
+  text: string,
+  messageMode: string,
+  hasSpeaker: boolean,
+): "ooc" | "narrate" | "pass" {
+  const plain = text.replace(/<[^>]+>/g, "").trim();
+  if (/^\/ooc\s/i.test(plain)) return "ooc";
+  if (plain.startsWith("/") || !plain) return "pass";
+  return messageMode === "ic" && !hasSpeaker ? "narrate" : "pass";
+}
+
+/** Post (and speak) a GM's narration line that Foundry would have refused. */
+async function postNarration(html: string): Promise<void> {
+  const ChatMessage = (globalThis as any).ChatMessage;
+  const styles = (globalThis as any).CONST?.CHAT_MESSAGE_STYLES ?? {};
+  await ChatMessage.create({
+    content: html,
+    style: styles.OTHER ?? 0,
+    speaker: { alias: game.user?.name ?? "Gamemaster" },
+    flags: { [MODULE_ID]: { narration: true } },
+  });
+  const text = clip(visibleText(html));
+  if (text && getTtsEnabled()) void speakShared(text, getNarratorVoice()).catch(warnSpeechFailed);
+}
+
 /** Hook chat creation. Every client registers; only the primary GM speaks, once for the table. */
 export function initInCharacterSpeech(): void {
+  // Before Foundry parses a GM's line (`chatMessage` passes the raw text and the chat data it will
+  // create from). Only while narration reading is on: otherwise Foundry behaves exactly as before.
+  Hooks.on("chatMessage", (_log: unknown, message: string, chatData: any): boolean => {
+    if (!game.user?.isGM || !getReadNarration()) return true;
+    const hasSpeaker = Boolean(chatData?.speaker?.actor || chatData?.speaker?.token);
+    let mode = "public";
+    try {
+      mode = String(game.settings.get("core", "messageMode"));
+    } catch {
+      // Older cores have no message mode; nothing to work around there.
+    }
+    const intent = narrationIntent(String(message ?? ""), mode, hasSpeaker);
+    if (intent === "ooc") {
+      chatData.flags = { ...(chatData.flags ?? {}), [MODULE_ID]: { ooc: true } };
+      return true;
+    }
+    if (intent === "narrate") {
+      void postNarration(String(message ?? "").trim());
+      return false;
+    }
+    return true;
+  });
+
   Hooks.on("createChatMessage", (message: any) => {
     if (!getTtsEnabled() || !isPrimaryGM()) return;
     if (getReadInCharacter()) {

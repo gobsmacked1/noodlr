@@ -2,6 +2,16 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.9
+
+**Your typed narration is now read aloud.** Foundry 14 files whatever a GM types without a token
+as an out-of-character message, so "Read the Gamemaster's narration aloud" never spoke it. It does
+now. Typing `/ooc` still marks a line as table talk, which stays silent.
+
+**No more "You cannot chat in-character without an identified speaker".** With the chat set to *In
+Character* and no token selected, Foundry refused anything you typed. With narration reading on,
+Noodlr now posts that line as your narration and speaks it in the narrator's voice instead.
+
 ## 0.9.8
 
 **Two voices, clearly separated.** Audio Generation's speech settings are now three sections:
