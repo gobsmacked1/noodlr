@@ -5,7 +5,12 @@
 import { getFeatureConfig } from "../providers/config";
 import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../providers/types";
 import { getTtsVoice, getTtsPitchSupported, getTtsBroadcast, getTtsInstructions } from "./config";
-import { fetchOpenRouterSpeechParams, fetchOpenRouterVoices } from "../providers/models";
+import {
+  fetchOpenRouterSpeechFormats,
+  fetchOpenRouterSpeechParams,
+  fetchOpenRouterVoices,
+  PLAYABLE_SPEECH_FORMATS,
+} from "../providers/models";
 import { saveMedia } from "./storage";
 import { log, debug, warn } from "../constants";
 
@@ -81,6 +86,24 @@ export function warnSpeechFailed(err: unknown): void {
 }
 
 /** Synthesize speech to an audio Blob. */
+/**
+ * The audio format to ask for: mp3 when the model lists it, else wav (Gemini TTS). OpenRouter
+ * returns a 400 for a format a model doesn't list, and raw pcm has no header and a sample rate that
+ * differs by provider, so a pcm-only model is refused here with a clear reason instead. A custom
+ * endpoint gets mp3, the OpenAI-compatible default.
+ */
+async function speechFormat(cfg: FeatureProviderConfig): Promise<string> {
+  if (cfg.provider !== "openrouter") return "mp3";
+  const formats = await fetchOpenRouterSpeechFormats(cfg.model);
+  if (!formats.length) return "mp3";
+  const playable = PLAYABLE_SPEECH_FORMATS.find((f) => formats.includes(f));
+  if (playable) return playable;
+  throw new TtsError(
+    `${cfg.model} returns only raw audio (${formats.join(", ")}) that browsers can't play. ` +
+      `Choose another speech model; Fetch models lists only ones that work.`,
+  );
+}
+
 /** Per-utterance speech options. `model` overrides the world's TTS model (a character's own voice). */
 export interface SpeechOptions {
   voice?: string;
@@ -90,9 +113,14 @@ export interface SpeechOptions {
 
 export async function synthesizeSpeech(
   text: string,
-  opts: SpeechOptions & { format?: string; signal?: AbortSignal } = {},
+  opts: SpeechOptions & {
+    format?: string;
+    signal?: AbortSignal;
+    /** A provider config to use instead of the saved one (the settings window's unsaved Test). */
+    config?: FeatureProviderConfig;
+  } = {},
 ): Promise<Blob> {
-  const world = getFeatureConfig("tts");
+  const world = opts.config ?? getFeatureConfig("tts");
   if (!isConfigured(world)) throw new TtsError("TTS provider is not configured.");
   const model = opts.model?.trim();
   const cfg = model && model !== world.model ? { ...world, model } : world;
@@ -100,7 +128,7 @@ export async function synthesizeSpeech(
   const body: Record<string, unknown> = {
     model: cfg.model,
     input: text,
-    response_format: opts.format ?? "mp3",
+    response_format: opts.format ?? (await speechFormat(cfg)),
   };
   const voice = await resolveVoice(cfg, opts.voice);
   if (voice) body.voice = voice;

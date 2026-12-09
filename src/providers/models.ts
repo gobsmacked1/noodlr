@@ -202,37 +202,84 @@ function mediaCatalog(catalog: "images" | "videos"): Promise<Map<string, any>> {
   return pending;
 }
 
-let speechParamsCache: Map<string, Set<string>> | null = null;
+interface SpeechModelInfo {
+  /** Request parameters it accepts (`voice`, `speed`, `instructions`, …). */
+  params: Set<string>;
+  /** Its `response_format` values (`mp3`, `wav`, `pcm`); [] when it lists none. */
+  formats: string[];
+}
 
-/**
- * The request parameters an OpenRouter speech model accepts (`voice`, `speed`, `instructions`, …),
- * from the public `GET /audio/speech/models` catalog. Empty set when the model is unknown or the
- * catalog can't be read — callers treat that as "send only the basics". Never throws.
- */
-export async function fetchOpenRouterSpeechParams(modelId: string): Promise<Set<string>> {
-  const id = modelId.trim();
-  if (!id) return new Set();
-  try {
-    if (!speechParamsCache) {
+let speechCatalog: Promise<Map<string, SpeechModelInfo>> | null = null;
+
+/** OpenRouter's public `GET /audio/speech/models`, fetched once per session. Never rejects. */
+function speechModels(): Promise<Map<string, SpeechModelInfo>> {
+  speechCatalog ??= (async () => {
+    const map = new Map<string, SpeechModelInfo>();
+    try {
       const res = await fetch(`${OPENROUTER_BASE}/audio/speech/models`, {
         headers: { Accept: "application/json" },
       });
-      if (!res.ok) return new Set();
+      if (!res.ok) throw new Error(String(res.status));
       const json = await res.json();
-      const map = new Map<string, Set<string>>();
       for (const m of Array.isArray(json?.data) ? json.data : []) {
+        if (typeof m?.id !== "string") continue;
         const params = new Set<string>();
+        const formats: string[] = [];
         for (const om of Array.isArray(m?.output_modalities) ? m.output_modalities : []) {
-          for (const name of Object.keys(om?.supported_parameters ?? {})) params.add(name);
+          const sp = om?.supported_parameters ?? {};
+          for (const name of Object.keys(sp)) params.add(name);
+          for (const f of Array.isArray(sp.response_format?.values)
+            ? sp.response_format.values
+            : []) {
+            if (!formats.includes(String(f))) formats.push(String(f));
+          }
         }
-        if (typeof m?.id === "string") map.set(m.id, params);
+        map.set(m.id, { params, formats });
       }
-      speechParamsCache = map;
+    } catch {
+      speechCatalog = null;
     }
-    return speechParamsCache.get(id) ?? new Set();
-  } catch {
-    return new Set();
+    return map;
+  })();
+  return speechCatalog;
+}
+
+/**
+ * The request parameters an OpenRouter speech model accepts (`voice`, `speed`, `instructions`, …).
+ * Empty set when the model is unknown or the catalog can't be read — callers treat that as "send
+ * only the basics". Never throws.
+ */
+export async function fetchOpenRouterSpeechParams(modelId: string): Promise<Set<string>> {
+  return (await speechModels()).get(modelId.trim())?.params ?? new Set();
+}
+
+/** A speech model's `response_format` values; [] when unknown. */
+export async function fetchOpenRouterSpeechFormats(modelId: string): Promise<string[]> {
+  return (await speechModels()).get(modelId.trim())?.formats ?? [];
+}
+
+/**
+ * Formats every player's browser plays as-is. Raw `pcm` is not one: it has no header, and its
+ * sample rate differs by provider (24 kHz for most, 44.1 kHz for HeyGen), so it cannot be wrapped
+ * safely without guessing.
+ */
+export const PLAYABLE_SPEECH_FORMATS = ["mp3", "wav"] as const;
+
+/**
+ * OpenRouter speech models that can return a playable format (2026-12-09: 44 of 46; HeyGen's two
+ * return raw PCM only). Models that list no formats are kept — the request will say if they fail.
+ */
+export async function fetchOpenRouterSpeechModelIds(): Promise<string[]> {
+  const out: string[] = [];
+  for (const [id, info] of await speechModels()) {
+    if (
+      !info.formats.length ||
+      info.formats.some((f) => (PLAYABLE_SPEECH_FORMATS as readonly string[]).includes(f))
+    ) {
+      out.push(id);
+    }
   }
+  return out;
 }
 
 /**

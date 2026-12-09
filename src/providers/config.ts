@@ -94,7 +94,7 @@ export function getFeatureConfig(feature: FeatureId): FeatureProviderConfig {
 }
 
 /** The feature's own (custom-endpoint) key, independent of provider — for the UI "saved" flag. */
-function customKey(feature: FeatureId): string {
+export function customKey(feature: FeatureId): string {
   return ((game.settings.get(MODULE_ID, key(feature, "apiKey")) as string) ?? "").trim();
 }
 

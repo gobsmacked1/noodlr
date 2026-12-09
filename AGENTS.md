@@ -420,6 +420,15 @@ item 4).
   reason**: Polyglot tags typed IC/OOC chat with `flags.polyglot.language`. Both readers skip a line
   whose Polyglot language is not Polyglot's `defaultLanguage` (else "common") — speaking it would
   undo Polyglot's scrambling for players who don't know the language.
+  **0.9.7:** the narrator is its own settings section (not inside the assistant's), and the
+  assistant's Test sits under her voice and uses the provider / model / voice **as typed**
+  (`synthesizeSpeech({config})`; a blank key = the saved one). **Speech formats:** OpenRouter returns
+  a 400 for a `response_format` a model doesn't list; Gemini TTS lists pcm/wav (no mp3), HeyGen pcm
+  only (44.1 kHz; most others' pcm is 24 kHz). `synthesizeSpeech` asks for mp3 if listed, else wav,
+  and refuses a pcm-only model with a reason before any paid call; custom endpoints get mp3.
+  Every speech-model list (TTS provider, Voice editor, narrator) is `fetchOpenRouterSpeechModelIds`
+  = `/audio/speech/models` entries offering mp3 or wav (44 of 46 on 2026-12-09). Raw pcm is never
+  wrapped: its sample rate differs by provider and guessing plays voices at the wrong speed.
 - `src/verbs/` (0.9.0) — the hands: registry, fail-closed resolver, executor, ledger + undo,
   tiered manifest, 16 core GM verbs and 5 player verbs (READ FIRST items 4–5). `apps/ledger-app.ts`
   is the undo window.

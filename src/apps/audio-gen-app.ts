@@ -5,12 +5,12 @@ import { MODULE_ID, MODULE_TITLE, MEDIA_SETTINGS } from "../constants";
 import { sanitizeUserText } from "../util/sanitize";
 import { promptFieldView } from "../prompts/fields";
 import { getProviderView, saveProviderFromForm, type ProviderFormData } from "../providers/config";
-import { getFeatureConfig } from "../providers/config";
-import { isConfigured, resolveBaseUrl } from "../providers/types";
+import { customKey, getFeatureConfig, getOpenrouterKey } from "../providers/config";
+import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../providers/types";
 import { fetchVoiceList, speak, synthesizeSpeech, TtsError } from "../media/tts";
 import {
   fetchCustomModels,
-  fetchOpenRouterModels,
+  fetchOpenRouterSpeechModelIds,
   fetchOpenRouterVoices,
 } from "../providers/models";
 import { localizeWithAssistant } from "../chat/assistant";
@@ -200,7 +200,7 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
     const models =
       cfg.provider === "custom"
         ? await fetchCustomModels(resolveBaseUrl(cfg), cfg.apiKey)
-        : await fetchOpenRouterModels("speech", "newest");
+        : await fetchOpenRouterSpeechModelIds();
     fillList(this.rootEl()?.querySelector("#noodlr-narrator-models"), models);
     this.#narratorStatus(game.i18n.format("NOODLR.Provider.FetchOk", { count: models.length }));
   }
@@ -238,10 +238,28 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
   }
 
   /**
-   * Synthesize a short phrase with the SAVED TTS config and report the outcome inline under the
-   * field. TTS breaks in ways the provider can't tell you about from the browser — a local endpoint
-   * that "works on its own" often fails here on mixed content (HTTPS page -> HTTP endpoint) or CORS,
-   * so we detect the tell-tale fetch TypeError and explain it.
+   * The speech provider as currently typed in the form, so Test needs no Save. A blank key field
+   * means "the saved key": the shared OpenRouter key, or the saved custom-endpoint key.
+   */
+  #draftTtsConfig(): FeatureProviderConfig {
+    const root = this.rootEl();
+    const v = (name: string) =>
+      root?.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`)?.value?.trim();
+    const saved = getFeatureConfig("tts");
+    const provider = (v("tts.provider") ?? saved.provider) === "custom" ? "custom" : "openrouter";
+    return {
+      provider,
+      model: v("tts.model") ?? saved.model,
+      baseUrl: v("tts.baseUrl") ?? saved.baseUrl,
+      apiKey: provider === "openrouter" ? getOpenrouterKey() : v("tts.apiKey") || customKey("tts"),
+    };
+  }
+
+  /**
+   * Synthesize a short phrase with the TTS settings AS TYPED (provider, model, voice) and report the
+   * outcome inline under the field. TTS breaks in ways the provider can't tell you about from the
+   * browser — a local endpoint that "works on its own" often fails here on mixed content (HTTPS page
+   * -> HTTP endpoint) or CORS, so we detect the tell-tale fetch TypeError and explain it.
    */
   static async #onTestTts(this: NoodlrAudioGenApp): Promise<void> {
     const root = this.rootEl();
@@ -253,11 +271,13 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
       statusEl.textContent = msg;
     };
 
-    const cfg = getFeatureConfig("tts");
+    const cfg = this.#draftTtsConfig();
     if (!isConfigured(cfg)) {
       setStatus("warn", game.i18n.localize("NOODLR.Media.TtsTest.NotConfigured"));
       return;
     }
+    const voice =
+      root?.querySelector<HTMLInputElement>('[name="tts.voice"]')?.value?.trim() || undefined;
 
     // An empty box would send nothing to synthesize and come back as a provider error, which reads
     // like a broken endpoint. Put the sample phrase back and show it, so the test stays meaningful.
@@ -268,7 +288,7 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
     setStatus("pending", game.i18n.format("NOODLR.Media.TtsTest.Working", { endpoint }));
 
     try {
-      const blob = await synthesizeSpeech(text);
+      const blob = await synthesizeSpeech(text, { config: cfg, voice });
       const kb = Math.max(1, Math.round(blob.size / 1024));
       // Play it so the audio path is exercised end-to-end too.
       const objectUrl = URL.createObjectURL(blob);

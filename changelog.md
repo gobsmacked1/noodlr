@@ -2,6 +2,18 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.7
+
+**Every speech model in the list now works.** Some voice models — Google's Gemini voices and
+HeyGen's among them — can't produce MP3, and choosing one failed with "mp3 is not supported by this
+provider". Noodlr now asks each model for a format it offers that every browser plays (MP3, or WAV
+for the Gemini voices), and the speech model lists show only models that can do one of the two.
+
+**Test Polly's voice before saving.** The Test button now sits under Polly Histor's voice and plays
+whatever provider, model and voice you've typed — no Save needed.
+
+**The Gamemaster narrator has its own section** in Audio Generation, separate from Polly's voice.
+
 ## 0.9.6
 
 **A narrator voice of your own.** Audio Generation now separates **Polly Histor's voice** (her replies,

@@ -17,7 +17,7 @@ import { getFeatureConfig } from "../providers/config";
 import { isConfigured, resolveBaseUrl } from "../providers/types";
 import {
   fetchCustomModels,
-  fetchOpenRouterModels,
+  fetchOpenRouterSpeechModelIds,
   fetchOpenRouterVoices,
   imageModelTakesReferences,
   imageModelTransparency,
@@ -377,7 +377,7 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
         ? onDemand
           ? await fetchCustomModels(resolveBaseUrl(cfg), cfg.apiKey)
           : []
-        : await fetchOpenRouterModels("speech", "newest");
+        : await fetchOpenRouterSpeechModelIds();
     fill(dl, models);
     return models.length;
   }

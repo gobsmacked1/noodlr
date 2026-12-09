@@ -11,6 +11,7 @@ import {
   fetchCustomModels,
   fetchOpenRouterVoices,
   fetchOpenRouterImageModelIds,
+  fetchOpenRouterSpeechModelIds,
 } from "../providers/models";
 import { fetchVoiceList } from "../media/tts";
 
@@ -47,6 +48,8 @@ async function openRouterModelsFor(feature: string): Promise<string[]> {
   if (feature === "portrait") return fetchOpenRouterImageModelIds("references");
   if (feature === "token") return fetchOpenRouterImageModelIds("transparency");
   if (feature === "image" || feature === "map") return fetchOpenRouterImageModelIds("any");
+  // Speech: only models that can return audio every browser plays (mp3 or wav).
+  if (feature === "tts") return fetchOpenRouterSpeechModelIds();
   const { modality, sort } = featureQuery(feature);
   return fetchOpenRouterModels(modality, sort);
 }
