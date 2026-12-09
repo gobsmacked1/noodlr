@@ -2,6 +2,15 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.5
+
+**Tokens with real transparent backgrounds.** Generated tokens used to come out on white, grey, or a
+painted checkerboard, because most image models can't make transparent pixels. The Token model list
+in Image Generation now shows only the models that can (OpenAI's gpt-image, Seedream, MAI-Image and
+Riverflow among them, and any added later), and Noodlr asks them for a transparent background, so
+the scene's floor shows around the creature. If your Token model can't, the Token editor and Image
+Generation say so. Your saved token prompts are unchanged.
+
 ## 0.9.4
 
 **Characters speak their in-character chat aloud.** Turn on **Read in-character chat aloud** in

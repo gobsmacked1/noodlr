@@ -139,12 +139,37 @@ export async function fetchOpenRouterMediaModel(
  * generators actually call. `withReferences` keeps only models that accept a starting image
  * (`input_references`), which the Portrait and Token editors can send. Never throws.
  */
-export async function fetchOpenRouterImageModelIds(withReferences = false): Promise<string[]> {
+export async function fetchOpenRouterImageModelIds(
+  need: "any" | "references" | "transparency" = "any",
+): Promise<string[]> {
   const out: string[] = [];
   for (const [id, m] of await mediaCatalog("images")) {
-    if (!withReferences || m?.supported_parameters?.input_references) out.push(id);
+    if (need === "references" && !m?.supported_parameters?.input_references) continue;
+    if (need === "transparency" && !transparencyOf(m).transparent) continue;
+    out.push(id);
   }
   return out;
+}
+
+export interface ImageTransparency {
+  /** The model's `background` parameter offers "transparent": real alpha, not a painted one. */
+  transparent: boolean;
+  /** Its `output_format` values ([] when it lists none and picks its own). */
+  formats: string[];
+}
+
+function transparencyOf(m: any): ImageTransparency {
+  const p = m?.supported_parameters ?? {};
+  const values = (x: any): string[] => (Array.isArray(x?.values) ? x.values.map(String) : []);
+  return {
+    transparent: values(p.background).includes("transparent"),
+    formats: values(p.output_format),
+  };
+}
+
+/** Whether an OpenRouter image model can return a real transparent background; false when unknown. */
+export async function imageModelTransparency(modelId: string): Promise<ImageTransparency> {
+  return transparencyOf(await fetchOpenRouterMediaModel("images", modelId));
 }
 
 /** Whether an OpenRouter image model accepts a starting image; false when unknown. */

@@ -4,6 +4,7 @@
   <legend><i class="{{icon}}"></i> {{title}}</legend>
   {{> noodlrHelp this}}
   {{> noodlrProviderBlock this}}
+  {{#if transparencyNote}}<p class="notes noodlr-ae__warn">{{transparencyNote}}</p>{{/if}}
 
   {{> noodlrPromptField positive}}
   {{> noodlrPromptField negative}}

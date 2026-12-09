@@ -10,8 +10,12 @@ import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../pro
 import { getImageParams, type ImageKind } from "./config";
 import { getLedgerEntry } from "./storage";
 import { openRouterImageSize } from "./dimensions";
-import { fetchOpenRouterMediaModel, imageModelTakesReferences } from "../providers/models";
-import { STARTING_IMAGE_NOTE } from "../prompts";
+import {
+  fetchOpenRouterMediaModel,
+  imageModelTakesReferences,
+  imageModelTransparency,
+} from "../providers/models";
+import { STARTING_IMAGE_NOTE, TRANSPARENT_BACKGROUND_NOTE } from "../prompts";
 
 export class ImageError extends Error {}
 
@@ -62,6 +66,8 @@ export interface GeneratedImage {
   anchor?: string;
   /** Whether a starting image was actually sent (the model must accept one). */
   usedReference?: boolean;
+  /** Whether a real transparent background was requested (tokens, on a model that supports it). */
+  transparent?: boolean;
 }
 
 /**
@@ -114,8 +120,16 @@ export async function generateSceneImage(
   else subject = baseSubject;
 
   // Prepend the global positive/style prefix so all art shares a look (SD "style, subject").
+  // Tokens sit on a map: ask a model that can return real alpha for a transparent background. A
+  // model that cannot would only paint a checkerboard, so nothing is asked of it.
+  const transparency =
+    kind === "token" && cfg.provider === "openrouter"
+      ? await imageModelTransparency(cfg.model)
+      : { transparent: false, formats: [] as string[] };
+
   const style = params.positive.trim();
-  const styled = style ? `${style}, ${subject}` : subject;
+  let styled = style ? `${style}, ${subject}` : subject;
+  if (transparency.transparent) styled = `${styled}. ${TRANSPARENT_BACKGROUND_NOTE}`;
   const prompt = references.length ? `${STARTING_IMAGE_NOTE} ${styled}` : styled;
 
   // Resolve the seed: reuse the entity's, else the global fixed seed, else a concrete random
@@ -154,6 +168,12 @@ export async function generateSceneImage(
   if (references.length) {
     body.input_references = references.map((url) => ({ type: "image_url", image_url: { url } }));
   }
+  if (transparency.transparent) {
+    body.background = "transparent";
+    // Alpha needs a format that keeps it; a model listing no formats chooses its own.
+    const format = ["png", "webp"].find((f) => transparency.formats.includes(f));
+    if (format) body.output_format = format;
+  }
 
   const res = await fetch(`${resolveBaseUrl(cfg)}/images/generations`, {
     method: "POST",
@@ -177,6 +197,7 @@ export async function generateSceneImage(
       model: cfg.model,
       anchor: newAnchor,
       usedReference,
+      transparent: transparency.transparent,
     };
   }
   if (first?.url) {
@@ -187,6 +208,7 @@ export async function generateSceneImage(
       model: cfg.model,
       anchor: newAnchor,
       usedReference,
+      transparent: transparency.transparent,
     };
   }
   throw new ImageError("Image response contained no image data.");

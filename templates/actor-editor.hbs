@@ -22,6 +22,7 @@
     {{#if sel.linkedNote}}<p class="notes">{{sel.linkedNote}}</p>{{/if}}
 
     {{#if isArt}}
+      {{#if transparencyNote}}<p class="notes noodlr-ae__warn">{{transparencyNote}}</p>{{/if}}
       <div class="noodlr-ae__compare">
         <figure>
           <img src="{{sel.currentSrc}}" alt="" />

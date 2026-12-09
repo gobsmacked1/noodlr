@@ -389,6 +389,17 @@ item 4).
   Art and Map lists now come from `/images/models` too (the route they call), not the chat
   catalog's image modality. Live read-only check on Staging Area: Lily's notes carry red skin,
   horns, tail, studded leather, sickle, dagger.
+- **Token transparency (0.9.5, decided 2026-12-09):** most image models cannot output alpha; asked
+  for "transparent" they paint a checkerboard, and a "plain background" style gives white or grey.
+  So the Token generator's model list shows only `/images/models` entries whose `background`
+  values include `"transparent"` (13 on 2026-12-09: gpt-image 2.5/2.6, gpt-5-image, Seedream 5.x,
+  MAI-Image 2.7, Riverflow 2.5/2.6 — all also take `input_references`), read live so new ones
+  appear; nothing is hardcoded and the default model is unchanged. On such a model a token request
+  adds `background: "transparent"`, `output_format` png (else webp) when listed, and
+  `TRANSPARENT_BACKGROUND_NOTE` after the style prompt (code, so existing worlds get it without
+  touching their stored prompt). Nothing is asked of a model without it. The Token editor and the
+  Token settings warn when the selected model cannot. The webp re-encode keeps alpha. Rejected:
+  a magenta chroma key + in-browser key-out for opaque models (user chose real transparency only).
 - `media/ic-voice.ts` (0.9.4) — **Read in-character chat aloud** (`tts.readInCharacter`, default
   off). On `createChatMessage` the primary GM speaks public `CHAT_MESSAGE_STYLES.IC` lines with a
   speaking actor through `speakForActor(…, {shared: true})` (own voice → creature type → default),

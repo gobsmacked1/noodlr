@@ -218,6 +218,8 @@ export interface ArtResult {
    *  that takes no starting image, a default icon). */
   usedSheet: boolean;
   usedStarter: boolean;
+  /** A token was asked for (and the model can return) a real transparent background. */
+  transparent: boolean;
 }
 
 const STARTER_MAX_SIDE = 1024;
@@ -288,7 +290,12 @@ export async function generateArt(
     ext,
   });
   if (!path) throw new Error("The image was generated but could not be saved.");
-  return { path, usedSheet, usedStarter: Boolean(result.usedReference) };
+  return {
+    path,
+    usedSheet,
+    usedStarter: Boolean(result.usedReference),
+    transparent: Boolean(result.transparent),
+  };
 }
 
 /** An image path this module wrote into this world's media folder; nothing else may be saved. */

@@ -45,6 +45,7 @@ export interface ArtResult {
   /** For a generate: whether the sheet and the starting image actually went in. */
   usedSheet?: boolean;
   usedStarter?: boolean;
+  transparent?: boolean;
   error?: string;
   /** Undo depth after a save or undo. */
   undo?: number;
@@ -154,6 +155,7 @@ export async function handleArtOp(op: ArtOp, user: any): Promise<ArtResult> {
         path: art.path,
         usedSheet: art.usedSheet,
         usedStarter: art.usedStarter,
+        transparent: art.transparent,
       });
     }
 

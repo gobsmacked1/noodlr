@@ -8,7 +8,7 @@ import {
   saveProviderFromForm,
   type ProviderFormData,
 } from "../providers/config";
-import { fetchOpenRouterMediaModel } from "../providers/models";
+import { fetchOpenRouterMediaModel, imageModelTransparency } from "../providers/models";
 import {
   getImageParams,
   getImageChatTrigger,
@@ -96,6 +96,20 @@ export class NoodlrImageGenApp extends NoodlrConfigApp {
         mediaFolderDefault: defaultMediaFolder(),
       };
     });
+
+    // The Token generator needs a model that returns a real transparent background; say so here,
+    // where the model is chosen, when the current one cannot.
+    const tokenView = imageKinds.find((k) => k.id === "token") as
+      Record<string, unknown> | undefined;
+    const tokenCfg = getFeatureConfig("token");
+    if (tokenView && tokenCfg.provider === "openrouter" && tokenCfg.model) {
+      const { transparent } = await imageModelTransparency(tokenCfg.model);
+      if (!transparent) {
+        tokenView.transparencyNote = game.i18n.format("NOODLR.ActorEditor.NoTransparency", {
+          model: tokenCfg.model,
+        });
+      }
+    }
 
     const video = getVideoConfig();
     const p = "NOODLR.Feature.Video";

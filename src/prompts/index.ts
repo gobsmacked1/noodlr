@@ -226,6 +226,14 @@ export const SHEET_NOTES_INSTRUCTION =
   "weapons in hand, preferring items marked equipped. Ignore game statistics, rules text and " +
   "anything that cannot be seen. The user's own description takes precedence over the sheet.";
 
+/**
+ * Added to a token prompt only when the model is also asked for `background: "transparent"`, i.e.
+ * can return real alpha. Asked of a model that cannot, it paints a checkerboard instead.
+ */
+export const TRANSPARENT_BACKGROUND_NOTE =
+  "The creature alone, isolated on a fully transparent background: no floor, no ground shadow, " +
+  "no scenery, no frame or border.";
+
 export const STARTING_IMAGE_NOTE =
   "Use the reference image as the starting point: keep the same character and likeness, and " +
   "re-render it as described.";

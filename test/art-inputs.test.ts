@@ -116,6 +116,13 @@ test("a starting picture goes to the image API only for a model that accepts one
           data: [
             { id: "img/ref-ok", supported_parameters: { input_references: { type: "range" } } },
             { id: "img/no-ref", supported_parameters: { aspect_ratio: { values: ["1:1"] } } },
+            {
+              id: "img/alpha",
+              supported_parameters: {
+                background: { values: ["auto", "transparent", "opaque"] },
+                output_format: { values: ["png", "jpeg"] },
+              },
+            },
           ],
         }),
       );
@@ -136,4 +143,30 @@ test("a starting picture goes to the image API only for a model that accepts one
   assert.equal(b.usedReference, false);
   assert.equal(bodies[1].input_references, undefined);
   assert.equal(bodies[1].prompt, "painterly portrait, Lily");
+
+  // Tokens: real transparency from a model that offers it, nothing asked of one that doesn't.
+  Object.assign(settings, {
+    "noodlr.token.provider": "openrouter",
+    "noodlr.token.model": "img/alpha",
+    "noodlr.token.expandPrompt": false,
+    "noodlr.token.positive": "top-down token",
+    "noodlr.token.size": "",
+    "noodlr.token.seed": -1,
+  });
+  const c = await generateSceneImage("a dire wolf", { kind: "token" });
+  assert.equal(c.transparent, true);
+  assert.equal(bodies[2].background, "transparent");
+  assert.equal(bodies[2].output_format, "png");
+  assert.match(bodies[2].prompt, /^top-down token, a dire wolf\. The creature alone, isolated/);
+
+  settings["noodlr.token.model"] = "img/no-ref";
+  const d = await generateSceneImage("a dire wolf", { kind: "token" });
+  assert.equal(d.transparent, false);
+  assert.equal(bodies[3].background, undefined);
+  assert.equal(bodies[3].prompt, "top-down token, a dire wolf", "no checkerboard-inviting text");
+
+  // Portraits never ask for transparency, even on a model that offers it.
+  settings["noodlr.portrait.model"] = "img/alpha";
+  await generateSceneImage("Lily", { kind: "portrait" });
+  assert.equal(bodies[4].background, undefined);
 });

@@ -20,6 +20,7 @@ import {
   fetchOpenRouterModels,
   fetchOpenRouterVoices,
   imageModelTakesReferences,
+  imageModelTransparency,
 } from "../providers/models";
 import { fetchVoiceList, speak, warnSpeechFailed } from "../media/tts";
 import { getTtsPitchSupported } from "../media/config";
@@ -173,6 +174,7 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
       starterAvailable: Boolean(avail?.starter),
       sheetNote: avail?.sheetNote ?? "",
       starterNote: avail?.starterNote ?? "",
+      transparencyNote: avail?.transparencyNote ?? "",
       mode: this.mode,
       intro: game.i18n.localize(`NOODLR.ActorEditor.${MODE_KEY[this.mode]}.Intro`),
       emptyText: game.i18n.localize(
@@ -202,6 +204,7 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
     starter: boolean;
     sheetNote: string;
     starterNote: string;
+    transparencyNote: string;
   }> {
     const L = (k: string) => game.i18n.localize(`NOODLR.ActorEditor.${k}`);
     const sheet = isConfigured(getFeatureConfig("chat"));
@@ -215,11 +218,22 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
     else if (!(await imageModelTakesReferences(cfg.model))) {
       starterNote = game.i18n.format("NOODLR.ActorEditor.StarterModel", { model: cfg.model });
     } else starter = true;
+    // Tokens: a model without real transparency gives a white, grey or painted-checkerboard
+    // background; say so here rather than let the result explain it.
+    let transparencyNote = "";
+    if (this.mode === "token") {
+      const ok =
+        cfg.provider === "openrouter" && (await imageModelTransparency(cfg.model)).transparent;
+      transparencyNote = ok
+        ? ""
+        : game.i18n.format("NOODLR.ActorEditor.NoTransparency", { model: cfg.model });
+    }
     return {
       sheet,
       starter,
       sheetNote: sheet ? L("UseSheetHint") : L("SheetNoChat"),
       starterNote,
+      transparencyNote,
     };
   }
 
@@ -296,6 +310,7 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
         const used = [
           r.usedSheet ? game.i18n.localize("NOODLR.ActorEditor.UsedSheet") : "",
           r.usedStarter ? game.i18n.localize("NOODLR.ActorEditor.UsedStarter") : "",
+          r.transparent ? game.i18n.localize("NOODLR.ActorEditor.UsedTransparent") : "",
         ].filter(Boolean);
         const missed = [
           useSheet && !r.usedSheet ? game.i18n.localize("NOODLR.ActorEditor.MissedSheet") : "",

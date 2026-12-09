@@ -39,12 +39,14 @@ function featureQuery(feature: string): { modality: string; sort: string } {
 
 /**
  * OpenRouter model ids for a feature. The image generators call the `/images` route, so their
- * lists come from its own catalog; Portrait and Token offer only models that accept a starting
- * image, because their editors can send the character's current picture as one.
+ * lists come from its own catalog. Portrait offers only models that accept a starting image (its
+ * editor can send the current picture as one); Token only models that return a real transparent
+ * background, so the token shows the scene's floor around it. Read live, so new models appear.
  */
 async function openRouterModelsFor(feature: string): Promise<string[]> {
-  if (feature === "portrait" || feature === "token") return fetchOpenRouterImageModelIds(true);
-  if (feature === "image" || feature === "map") return fetchOpenRouterImageModelIds(false);
+  if (feature === "portrait") return fetchOpenRouterImageModelIds("references");
+  if (feature === "token") return fetchOpenRouterImageModelIds("transparency");
+  if (feature === "image" || feature === "map") return fetchOpenRouterImageModelIds("any");
   const { modality, sort } = featureQuery(feature);
   return fetchOpenRouterModels(modality, sort);
 }
