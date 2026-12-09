@@ -2,6 +2,30 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.2
+
+**Character art and voices, per token.** The Noodlr toolbar's **Portrait** and **Token** buttons now
+open editors, joined by a new **Voice** editor. Pick a token on the active scene from the
+thumbnails (alphabetical; the token is pinged on the map so you know which goblin is which),
+preview a new portrait or token art, or choose a speech model, voice and pitch and test it, then
+**Save**. **Undo** restores any of the last five saves for that token.
+
+- As GM, a change applies to that one token, so five identical goblins can each look and sound
+  different. Players' changes also update their character in the sidebar, so future placements
+  match. A checkbox flips either default. (A linked token, such as a player character, shares its
+  portrait and voice with its actor.)
+- A character's own voice is what the co-pilot's *say* action speaks in, ahead of its creature-type
+  voice.
+- Players see these editors only when you allow it: each image generator's existing "Allow players"
+  setting for Portrait and Token, and a new "Allow players to choose their characters' voices" in
+  Audio Generation. Players can change only characters they own; their art is generated and saved
+  through the GM's client, so a GM has to be online.
+- To make art for any subject without saving it onto a character, use the chat commands
+  "Generate Portrait: …" and "Generate Token: …" as before.
+
+**Lorebook:** removed an unused, never-wired "vector" option from lorebook entries. Nothing changes
+in how entries work.
+
 ## 0.9.1
 
 **Images come out the shape you picked.** Almost no image model on OpenRouter accepts a size in

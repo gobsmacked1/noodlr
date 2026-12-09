@@ -1,5 +1,6 @@
-// Lorebook / World Info activation. Keyword-activated (plaintext or /regex/) entries,
-// plus always-on "constant" entries. Vector activation is reserved for later.
+// Lorebook / World Info activation. Keyword-activated (plaintext or /regex/) entries, plus
+// always-on "constant" entries. Deterministic on purpose: similarity retrieval is the memory
+// silos' job, so the lorebook never activates by vector (the reserved field was removed in 0.9.2).
 
 import type { LorebookEntry } from "./types";
 import { log } from "../constants";

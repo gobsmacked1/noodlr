@@ -81,12 +81,21 @@ export function warnSpeechFailed(err: unknown): void {
 }
 
 /** Synthesize speech to an audio Blob. */
+/** Per-utterance speech options. `model` overrides the world's TTS model (a character's own voice). */
+export interface SpeechOptions {
+  voice?: string;
+  pitch?: number;
+  model?: string;
+}
+
 export async function synthesizeSpeech(
   text: string,
-  opts: { voice?: string; format?: string; pitch?: number; signal?: AbortSignal } = {},
+  opts: SpeechOptions & { format?: string; signal?: AbortSignal } = {},
 ): Promise<Blob> {
-  const cfg = getFeatureConfig("tts");
-  if (!isConfigured(cfg)) throw new TtsError("TTS provider is not configured.");
+  const world = getFeatureConfig("tts");
+  if (!isConfigured(world)) throw new TtsError("TTS provider is not configured.");
+  const model = opts.model?.trim();
+  const cfg = model && model !== world.model ? { ...world, model } : world;
   const url = `${resolveBaseUrl(cfg)}/audio/speech`;
   const body: Record<string, unknown> = {
     model: cfg.model,
@@ -188,10 +197,7 @@ function blobDuration(blob: Blob): Promise<number> {
 }
 
 /** Synthesize and play on THIS client only. Queued behind any speech already in flight. */
-export async function speak(
-  text: string,
-  voiceOrOpts?: string | { voice?: string; pitch?: number },
-): Promise<void> {
+export async function speak(text: string, voiceOrOpts?: string | SpeechOptions): Promise<void> {
   const trimmed = text.trim();
   if (!trimmed) return;
   const opts = typeof voiceOrOpts === "string" ? { voice: voiceOrOpts } : (voiceOrOpts ?? {});
@@ -277,7 +283,7 @@ function speechExt(mime: string): string {
  */
 export async function speakShared(
   text: string,
-  voiceOrOpts?: string | { voice?: string; pitch?: number },
+  voiceOrOpts?: string | SpeechOptions,
 ): Promise<void> {
   const trimmed = text.trim();
   if (!trimmed) return;

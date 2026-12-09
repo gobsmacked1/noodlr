@@ -138,7 +138,6 @@ export class NoodlrLorebookApp extends HandlebarsApplicationMixin(ApplicationV2)
       enabled: Boolean(raw.enabled),
       constant: Boolean(raw.constant),
       order: entry.order,
-      vector: entry.vector,
     });
   }
 }

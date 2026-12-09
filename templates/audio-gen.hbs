@@ -65,6 +65,12 @@
     </label>
     <p class="notes">{{localize "NOODLR.Media.TtsPitch.Hint"}}</p>
 
+    <label class="noodlr-inline">
+      <input type="checkbox" name="tts.allowPlayersVoice" {{#if ttsAllowPlayersVoice}}checked{{/if}} />
+      {{localize "NOODLR.Media.TtsAllowPlayersVoice.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Media.TtsAllowPlayersVoice.Hint"}}</p>
+
     {{! Per-creature-type voice + pitch lives in its own pop-out (30+ rows). }}
     <div class="noodlr-field">
       <label>{{localize "NOODLR.Media.CreatureVoices.Name"}}</label>

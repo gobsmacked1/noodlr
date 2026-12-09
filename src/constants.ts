@@ -165,6 +165,8 @@ export const MEDIA_SETTINGS = {
   videoExpandPrompt: "video.expandPrompt",
   // Narration-style instruction for speech models that accept `instructions` (a prompt field).
   ttsInstructions: "tts.instructions",
+  // Let players pick the voice of characters they own (the Voice editor).
+  ttsAllowPlayersVoice: "tts.allowPlayersVoice",
 } as const;
 
 /** RAG (noodlr-memory) settings keys. */

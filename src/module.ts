@@ -44,6 +44,9 @@ import { PLAYER_KNOWLEDGE, answerCharacterKnowledge } from "./players/knowledge"
 import { initAmbientDirector } from "./media/ambient";
 import { LITE_SILO_CHANGED, invalidateSilo } from "./rag/local/store";
 import { isSiloId } from "./rag/silos";
+import { ART_OP, ART_RESULT, handleArtOpSocket, handleArtResultSocket } from "./actors/relay";
+import { playersAllowed, type EditKind } from "./actors/art";
+import { NoodlrActorEditorApp } from "./apps/actor-editor-app";
 import { NoodlrLedgerApp } from "./apps/ledger-app";
 import {
   PLAYER_ASK,
@@ -169,12 +172,21 @@ Hooks.once("ready", () => {
         handlePlayerAckSocket(data as unknown as PlayerAckPayload, sender);
         return;
       }
+      // A GM's answer to a player's actor-editor request; the asking client resolves it.
+      if (data?.type === ART_RESULT) {
+        handleArtResultSocket(data, sender);
+        return;
+      }
       if (!game.user?.isGM) return;
       if (!sender) {
         warn(`ignoring a "${String(data?.type)}" socket message with no known sender`);
         return;
       }
       debug("socket received", { type: data?.type, from: sender.name });
+      if (data?.type === ART_OP) {
+        void handleArtOpSocket(data, sender);
+        return;
+      }
       if (data?.type === LITE_SILO_CHANGED) {
         // Another GM rewrote a RAG Lite silo file; drop our cached copy so we never write it back.
         const silo = String(data.silo ?? "");
@@ -360,10 +372,31 @@ Hooks.on("getSceneControlButtons", (controls: Record<string, any>) => {
         onChange: () => api.openPlayerChat(),
       },
     };
+    // Character editors: portrait, token art and voice for a token on the active scene. GMs always;
+    // players when the matching "Allow players" toggle is on (they edit only what they own).
+    const editors: [EditKind, string][] = [
+      ["portrait", IMAGE_KIND_META.portrait.icon],
+      ["token", IMAGE_KIND_META.token.icon],
+      ["voice", "fa-solid fa-microphone-lines"],
+    ];
+    let editorOrder = 3;
+    for (const [kind, icon] of editors) {
+      tools[`edit-${kind}`] = {
+        name: `edit-${kind}`,
+        title: `NOODLR.ActorEditor.${cap(kind)}.Tool`,
+        icon,
+        order: editorOrder++,
+        button: true,
+        visible: isGM || playersAllowed(kind),
+        onChange: () => NoodlrActorEditorApp.open(kind),
+      };
+    }
     if (isGM) {
-      // One button per image generator (scene art, portrait, token, map), each with its icon.
-      let order = 3;
+      // Free-form generators (scene art, map). Portraits and tokens are made in the editors above;
+      // "Generate Portrait:" / "Generate Token:" in chat still make art for any subject.
+      let order = editorOrder;
       for (const kind of IMAGE_KINDS) {
+        if (kind === "portrait" || kind === "token") continue;
         const meta = IMAGE_KIND_META[kind];
         tools[`image-${kind}`] = {
           name: `image-${kind}`,

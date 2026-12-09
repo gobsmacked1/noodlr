@@ -19,8 +19,6 @@ export interface LorebookEntry {
   position: LorebookPosition;
   /** Insertion order among activated entries (lower = earlier). */
   order: number;
-  /** Reserved: activate via vector similarity through noodlr-memory (not yet wired). */
-  vector: boolean;
 }
 
 export function makeLorebookEntry(partial: Partial<LorebookEntry> = {}): LorebookEntry {
@@ -33,6 +31,5 @@ export function makeLorebookEntry(partial: Partial<LorebookEntry> = {}): Loreboo
     constant: partial.constant ?? false,
     position: partial.position ?? "top",
     order: partial.order ?? 0,
-    vector: partial.vector ?? false,
   };
 }

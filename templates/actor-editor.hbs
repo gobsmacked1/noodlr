@@ -1,0 +1,97 @@
+{{! Actor editor: portrait / token art / voice for one token on the active scene. }}
+<section class="noodlr-ae" data-mode="{{mode}}">
+  <p class="notes">{{intro}}</p>
+
+  {{#if tokens.length}}
+    <div class="noodlr-ae__thumbs" role="radiogroup">
+      {{#each tokens}}
+        <button type="button" role="radio" aria-checked="{{#if selected}}true{{else}}false{{/if}}"
+          class="noodlr-ae__thumb {{#if selected}}is-selected{{/if}}" data-action="select" data-uuid="{{uuid}}"
+          title="{{label}}">
+          <img src="{{img}}" alt="" />
+          <span>{{label}}</span>
+        </button>
+      {{/each}}
+    </div>
+  {{else}}
+    <p class="noodlr-ae__empty">{{emptyText}}</p>
+  {{/if}}
+
+  {{#if sel}}
+    <h3 class="noodlr-ae__name">{{sel.label}}</h3>
+    {{#if sel.linkedNote}}<p class="notes">{{sel.linkedNote}}</p>{{/if}}
+
+    {{#if isArt}}
+      <div class="noodlr-ae__compare">
+        <figure>
+          <img src="{{sel.currentSrc}}" alt="" />
+          <figcaption>{{localize "NOODLR.ActorEditor.Current"}}</figcaption>
+        </figure>
+        <figure>
+          {{#if sel.previewSrc}}
+            <img src="{{sel.previewSrc}}" alt="" />
+          {{else}}
+            <div class="noodlr-ae__placeholder">{{localize "NOODLR.ActorEditor.NoPreview"}}</div>
+          {{/if}}
+          <figcaption>{{localize "NOODLR.ActorEditor.Preview"}}</figcaption>
+        </figure>
+      </div>
+      <div class="noodlr-field">
+        <label>{{localize "NOODLR.ActorEditor.Description"}}</label>
+        <textarea data-role="description" rows="3" maxlength="1000">{{sel.description}}</textarea>
+      </div>
+      <button type="button" data-action="generate" {{#if busy}}disabled{{/if}}>
+        <i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "NOODLR.ActorEditor.Generate"}}
+      </button>
+    {{/if}}
+
+    {{#if isVoice}}
+      <p class="notes">{{sel.voiceSummary}}</p>
+      <div class="noodlr-field">
+        <label>{{localize "NOODLR.ActorEditor.VoiceModel"}}</label>
+        <p class="notes">{{localize "NOODLR.ActorEditor.VoiceModelHint"}}</p>
+        <div class="noodlr-inline-controls">
+          <input type="text" data-role="voice-model" value="{{sel.voice.model}}" placeholder="{{worldModel}}"
+            list="noodlr-ae-models" autocomplete="off" />
+          <button type="button" data-action="fetchModels"><i class="fa-solid fa-arrows-rotate"></i> {{localize "NOODLR.Provider.FetchModels"}}</button>
+        </div>
+        <datalist id="noodlr-ae-models"></datalist>
+      </div>
+      <div class="noodlr-field">
+        <label>{{localize "NOODLR.ActorEditor.VoiceName"}}</label>
+        <div class="noodlr-inline-controls">
+          <input type="text" data-role="voice-name" value="{{sel.voice.voice}}" list="noodlr-ae-voices" autocomplete="off" />
+          <button type="button" data-action="fetchVoices"><i class="fa-solid fa-arrows-rotate"></i> {{localize "NOODLR.Provider.FetchVoices"}}</button>
+        </div>
+        <datalist id="noodlr-ae-voices"></datalist>
+      </div>
+      <div class="noodlr-field">
+        <label>{{localize "NOODLR.ActorEditor.Pitch"}}</label>
+        <input type="number" data-role="voice-pitch" value="{{sel.voice.pitch}}" min="-50" max="50" step="1" />
+        {{#unless pitchSupported}}<p class="notes">{{localize "NOODLR.ActorEditor.PitchOff"}}</p>{{/unless}}
+      </div>
+      <div class="noodlr-inline-controls">
+        <input type="text" data-role="voice-sample" value="{{sample}}" maxlength="140" />
+        <button type="button" data-action="test" {{#if busy}}disabled{{/if}}>
+          <i class="fa-solid fa-volume-high"></i> {{localize "NOODLR.ActorEditor.Test"}}
+        </button>
+      </div>
+    {{/if}}
+
+    <label class="noodlr-inline">
+      <input type="checkbox" data-role="also-sidebar" {{#if alsoSidebar}}checked{{/if}} />
+      {{localize "NOODLR.ActorEditor.AlsoSidebar"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.ActorEditor.AlsoSidebarHint"}}</p>
+
+    <p class="noodlr-ae__status" aria-live="polite">{{status}}</p>
+    <footer class="noodlr-ae__actions">
+      <button type="button" data-action="save" {{#unless canSave}}disabled{{/unless}}>
+        <i class="fa-solid fa-floppy-disk"></i> {{localize "NOODLR.ActorEditor.Save"}}
+      </button>
+      <button type="button" data-action="undo" {{#unless sel.undo}}disabled{{/unless}}>
+        <i class="fa-solid fa-rotate-left"></i> {{localize "NOODLR.ActorEditor.Undo"}} ({{sel.undo}})
+      </button>
+    </footer>
+  {{/if}}
+</section>

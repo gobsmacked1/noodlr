@@ -350,6 +350,25 @@ item 4).
 
 ## What ships today (v0.9.x) — by folder
 
+- `src/actors/` + `apps/actor-editor-app.ts` (0.9.2) — the **Portrait / Token / Voice editors**
+  on the toolbar (they replaced the free-form portrait/token buttons; `Generate Portrait:` /
+  `Generate Token:` chat commands still do free-form). Decided 2026-12-08: the unit is a **placed
+  token on the active scene** (thumbnails alphabetical, ties by position, selection pings it), so
+  identical goblins can differ. **GM default: that token only** (an unlinked token's portrait and
+  voice go into its ActorDelta, art onto the token); **player default: token + sidebar actor**
+  (`prototypeToken.texture.src`, base `img`, base voice flag); a checkbox flips either. A linked
+  token's portrait/voice *are* the sidebar actor's — the window says so. Voice = actor flag
+  `flags.noodlr.voice {model, voice, pitch}` (blank = removed); `speakForActor` prefers it over the
+  creature-type table, and `synthesizeSpeech` takes a per-utterance `model`. Undo: the prior value
+  of every field a save wrote, as snapshots on the **token's** flags
+  (`flags.noodlr.editHistory.<kind>`, 5 deep) — not the verb ledger (these are human UI edits,
+  not bot verbs). Players: gated by the Portrait / Token generators' "Allow players" and the new
+  `tts.allowPlayersVoice`; their Generate / Save / Undo relay to the primary GM (`art-op` /
+  `art-result`; players cannot upload), which re-checks `mayEdit` (active scene, owns every
+  document written, toggle on), accepts only paths in this world's media folder
+  (`isOwnMediaPath`), and rate-limits generation to one per player per 15 s. Voice Test plays on
+  the player's own client. Toggle changes re-render every client's toolbar (`onChange` →
+  `ui.controls.render({reset: true})`).
 - `src/verbs/` (0.9.0) — the hands: registry, fail-closed resolver, executor, ledger + undo,
   tiered manifest, 16 core GM verbs and 5 player verbs (READ FIRST items 4–5). `apps/ledger-app.ts`
   is the undo window.
@@ -897,6 +916,12 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   revisiting. GMs who want secrets truly private use `noodlr-memory`.
 - **The lorebook is a world setting, so every client (players included) can read it from the
   console. Accepted 2026-12-07 on the same reasoning.** Same class as the API keys below.
+  **Its role versus the silos (reviewed 2026-12-08):** deterministic, never-truncated injection
+  of a few hand-written must-know entries on a keyword / regex / constant trigger, GM co-pilot
+  only; the silos are similarity retrieval under a budget. Not a duplicate, and not a separate
+  store (one world setting, like every other noodlr setting). The reserved `vector` field —
+  "activate by similarity through noodlr-memory" — was removed in 0.9.2 because it would have
+  been exactly that duplicate. Do not re-add vector activation to the lorebook.
 
 - **Players do not get `FILES_UPLOAD` by default**, and every media path ends in `saveMedia` →
   `FilePicker.upload`, so a player-initiated image would generate and then fail to persist or

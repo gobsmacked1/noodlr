@@ -174,6 +174,11 @@ and post-history instructions last.
 - **Images** — four separate generators (scene art, portrait, token, map), each with its own provider,
   positive/negative prompts, optional prompt expansion, SD-era parameters (steps, CFG, sampler, seed),
   and continuity keying so the same character regenerates recognizably.
+- **Character editors** — the toolbar's Portrait, Token and Voice editors: pick a token on the active
+  scene, preview new art or a voice (model, voice, pitch), Save, and Undo up to five saves. A GM's
+  change applies to that one token, so identical creatures can differ; a player's also updates their
+  character in the sidebar. Players get them only when you allow it, and only for characters they
+  own.
 - **Music and video** — short generated tracks routed to a Foundry playlist, and short clips shared to
   the table. Both off by default.
 - **Push-to-log** — click-to-start voice capture for anyone at the table. Segments are transcribed

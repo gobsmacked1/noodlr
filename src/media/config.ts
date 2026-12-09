@@ -127,6 +127,11 @@ export function imageKey(kind: ImageKind, field: string): string {
 // The Map generator's one-time prompt seed is gone: `seedPromptDefaults()` in prompts/fields.ts now
 // seeds EVERY prompt field for upgrading worlds, of which map.positive was only the first case.
 
+/** Re-run getSceneControlButtons on this client (a world setting's onChange fires on every client). */
+function refreshControls(): void {
+  (globalThis as any).ui?.controls?.render?.({ reset: true });
+}
+
 export function registerMediaSettings(): void {
   const M = MEDIA_SETTINGS;
 
@@ -155,6 +160,11 @@ export function registerMediaSettings(): void {
   game.settings.register(MODULE_ID, M.ttsBroadcast, { ...worldBool, default: true });
   game.settings.register(MODULE_ID, M.ttsPitchSupported, { ...worldBool, default: false });
   game.settings.register(MODULE_ID, M.ttsCreatureVoices, { ...worldStr, default: "{}" });
+  game.settings.register(MODULE_ID, M.ttsAllowPlayersVoice, {
+    ...worldBool,
+    default: false,
+    onChange: refreshControls,
+  });
   game.settings.register(MODULE_ID, M.ttsInstructions, {
     ...worldStr,
     default: promptDefault(M.ttsInstructions),
@@ -187,7 +197,12 @@ export function registerMediaSettings(): void {
     game.settings.register(MODULE_ID, k("size"), { ...worldStr, default: meta.defaultSize });
     game.settings.register(MODULE_ID, k("persist"), { ...worldBool, default: true });
     game.settings.register(MODULE_ID, k("chatTrigger"), { ...worldBool, default: true });
-    game.settings.register(MODULE_ID, k("allowPlayers"), { ...worldBool, default: false });
+    game.settings.register(MODULE_ID, k("allowPlayers"), {
+      ...worldBool,
+      default: false,
+      // Portrait / Token also gate the players' editor buttons: show or hide them live.
+      onChange: refreshControls,
+    });
     game.settings.register(MODULE_ID, k("ledger"), { ...worldStr, default: "{}" });
   }
   // The base media output folder is shared across kinds; per-kind subfolders derive from it.
@@ -230,6 +245,9 @@ export function registerMediaSettings(): void {
   }
   game.settings.register(MODULE_ID, M.videoExpandPrompt, { ...worldBool, default: true });
 }
+
+export const getActorVoiceAllowPlayers = () =>
+  Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsAllowPlayersVoice));
 
 export const getAmbientDirector = () =>
   Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ambientDirector));

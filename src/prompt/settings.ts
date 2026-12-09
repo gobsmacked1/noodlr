@@ -2,7 +2,7 @@
 
 import { MODULE_ID, SETTINGS } from "../constants";
 import { promptDefault, promptValue } from "../prompts/fields";
-import type { LorebookEntry } from "./types";
+import { makeLorebookEntry, type LorebookEntry } from "./types";
 
 export function registerPromptSettings(): void {
   const L = (s: string) => `NOODLR.Prompt.${s}`;
@@ -115,5 +115,10 @@ export function loadLorebook(): LorebookEntry[] {
   return Array.isArray(raw) ? (raw as LorebookEntry[]) : [];
 }
 export async function saveLorebook(entries: LorebookEntry[]): Promise<void> {
-  await game.settings.set(MODULE_ID, SETTINGS.lorebook, entries);
+  // Rebuilt through the factory so fields that no longer exist (the pre-0.9.2 `vector`) drop out.
+  await game.settings.set(
+    MODULE_ID,
+    SETTINGS.lorebook,
+    entries.map((e) => makeLorebookEntry(e)),
+  );
 }

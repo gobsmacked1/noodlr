@@ -18,6 +18,7 @@ import {
   getPushToLogConfig,
   getMusicConfig,
   getAmbientDirector,
+  getActorVoiceAllowPlayers,
 } from "../media/config";
 import { refreshPushToLogButton } from "../media/push-to-log";
 import { NoodlrCreatureVoiceApp } from "./creature-voice-app";
@@ -85,6 +86,7 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
       ttsAutoRead: getTtsAutoRead(),
       ttsBroadcast: getTtsBroadcast(),
       ttsPitchSupported: getTtsPitchSupported(),
+      ttsAllowPlayersVoice: getActorVoiceAllowPlayers(),
       ttsInstructions: promptFieldView(MEDIA_SETTINGS.ttsInstructions),
       musicStyle: promptFieldView(MEDIA_SETTINGS.musicStyle),
 
@@ -122,6 +124,7 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
     await set(MEDIA_SETTINGS.ttsAutoRead, Boolean(o.tts?.autoRead));
     await set(MEDIA_SETTINGS.ttsBroadcast, Boolean(o.tts?.broadcast));
     await set(MEDIA_SETTINGS.ttsPitchSupported, Boolean(o.tts?.pitchSupported));
+    await set(MEDIA_SETTINGS.ttsAllowPlayersVoice, Boolean(o.tts?.allowPlayersVoice));
 
     await set(MEDIA_SETTINGS.musicEnabled, Boolean(o.music?.enabled));
     await set(MEDIA_SETTINGS.musicChatTrigger, Boolean(o.music?.chatTrigger));

@@ -101,8 +101,9 @@ export function resolveVoiceForActor(actor: unknown): CreatureVoice | null {
 }
 
 /**
- * Speak text in the actor's assigned creature voice/pitch, if any (else the default voice).
- * `shared` plays it on every client (honouring the broadcast toggle); otherwise only here.
+ * Speak text in the actor's own voice (set in the Voice editor), else its creature type's voice,
+ * else the default. `shared` plays it on every client (honouring the broadcast toggle); otherwise
+ * only here.
  */
 export async function speakForActor(
   text: string,
@@ -110,8 +111,12 @@ export async function speakForActor(
   opts: { shared?: boolean } = {},
 ): Promise<void> {
   const { speak, speakShared, warnSpeechFailed } = await import("./tts");
-  const cv = resolveVoiceForActor(actor);
-  const voice = cv ? { voice: cv.voice || undefined, pitch: cv.pitch } : undefined;
+  const { actorVoiceOf } = await import("../actors/art");
+  const own = actorVoiceOf(actor);
+  const cv = own ?? resolveVoiceForActor(actor);
+  const voice = cv
+    ? { voice: cv.voice || undefined, pitch: cv.pitch, model: own?.model || undefined }
+    : undefined;
   try {
     await (opts.shared ? speakShared : speak)(text, voice);
   } catch (err) {
