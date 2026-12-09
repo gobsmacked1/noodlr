@@ -66,6 +66,12 @@
     <p class="notes">{{localize "NOODLR.Media.TtsPitch.Hint"}}</p>
 
     <label class="noodlr-inline">
+      <input type="checkbox" name="tts.readInCharacter" {{#if ttsReadInCharacter}}checked{{/if}} />
+      {{localize "NOODLR.Media.TtsReadInCharacter.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Media.TtsReadInCharacter.Hint"}}</p>
+
+    <label class="noodlr-inline">
       <input type="checkbox" name="tts.allowPlayersVoice" {{#if ttsAllowPlayersVoice}}checked{{/if}} />
       {{localize "NOODLR.Media.TtsAllowPlayersVoice.Name"}}
     </label>

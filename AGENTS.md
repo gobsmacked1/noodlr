@@ -389,6 +389,15 @@ item 4).
   Art and Map lists now come from `/images/models` too (the route they call), not the chat
   catalog's image modality. Live read-only check on Staging Area: Lily's notes carry red skin,
   horns, tail, studded leather, sickle, dagger.
+- `media/ic-voice.ts` (0.9.4) — **Read in-character chat aloud** (`tts.readInCharacter`, default
+  off). On `createChatMessage` the primary GM speaks public `CHAT_MESSAGE_STYLES.IC` lines with a
+  speaking actor through `speakForActor(…, {shared: true})` (own voice → creature type → default),
+  cut near 400 chars at a sentence end. Not spoken: EMOTE / OOC, whispers, blind, rolls, any
+  message carrying `flags.noodlr` (the `say` verb already spoke its card). The actor is
+  `ChatMessage.getSpeakerActor(speaker)` only — never the `speakerActor` getter, whose fallback to
+  the author's assigned character misattributes. Foundry 14 has no `/say` command (`/ic`, `/ooc`,
+  `/emote`|`/em`|`/me`, `/w`, `/gm`, `/reply`, `/players`, rolls, `/macro`); a `/say` error comes
+  from another module.
 - `src/verbs/` (0.9.0) — the hands: registry, fail-closed resolver, executor, ledger + undo,
   tiered manifest, 16 core GM verbs and 5 player verbs (READ FIRST items 4–5). `apps/ledger-app.ts`
   is the undo window.

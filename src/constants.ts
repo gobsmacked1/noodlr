@@ -167,6 +167,8 @@ export const MEDIA_SETTINGS = {
   ttsInstructions: "tts.instructions",
   // Let players pick the voice of characters they own (the Voice editor).
   ttsAllowPlayersVoice: "tts.allowPlayersVoice",
+  // Speak in-character chat lines aloud in the speaking character's voice (primary GM synthesizes).
+  ttsReadInCharacter: "tts.readInCharacter",
 } as const;
 
 /** RAG (noodlr-memory) settings keys. */

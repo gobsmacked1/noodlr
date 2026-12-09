@@ -169,7 +169,8 @@ and post-history instructions last.
 ### Media
 
 - **Voice** — TTS over OpenRouter or any OpenAI-compatible `/audio/speech`, with a dynamic voice list,
-  optional auto-read, per-creature-type voice and pitch assignment, and broadcast so the whole table
+  optional auto-read, per-character and per-creature-type voices, optional reading of in-character
+  chat in the speaker's voice, and broadcast so the whole table
   hears it rather than just the GM's browser.
 - **Images** — four separate generators (scene art, portrait, token, map), each with its own provider,
   positive/negative prompts, optional prompt expansion, SD-era parameters (steps, CFG, sampler, seed),

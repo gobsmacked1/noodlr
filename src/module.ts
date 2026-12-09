@@ -42,6 +42,7 @@ import { surveyPlayed } from "./util/played-survey";
 import { announceVerbRegistry, registerCoreVerbs, verbApi, type VerbApi } from "./verbs";
 import { PLAYER_KNOWLEDGE, answerCharacterKnowledge } from "./players/knowledge";
 import { initAmbientDirector } from "./media/ambient";
+import { initInCharacterSpeech } from "./media/ic-voice";
 import { LITE_SILO_CHANGED, invalidateSilo } from "./rag/local/store";
 import { isSiloId } from "./rag/silos";
 import { ART_OP, ART_RESULT, handleArtOpSocket, handleArtResultSocket } from "./actors/relay";
@@ -229,6 +230,8 @@ Hooks.once("ready", () => {
 
   // Retry/Reject controls + deferred RAG commit for AI-generated media outputs.
   registerArtifactHooks();
+  // In-character chat read aloud in the character's voice (self-gates: toggle, TTS, primary GM).
+  initInCharacterSpeech();
 
   // Floating push-to-log button (bottom-center) — only when transcription is enabled.
   refreshPushToLogButton();

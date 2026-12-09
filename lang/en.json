@@ -579,6 +579,8 @@
   "NOODLR.Knowledge.Nothing": "Nothing about {name} has been recorded in the campaign memory yet.",
   "NOODLR.Knowledge.NoMemory": "Campaign memory is switched off, so there is nothing to summarise.",
   "NOODLR.Knowledge.NoChat": "The GM has not set up a chat model, so the summary cannot be written.",
+  "NOODLR.Media.TtsReadInCharacter.Name": "Read in-character chat aloud",
+  "NOODLR.Media.TtsReadInCharacter.Hint": "When anyone posts a line in character (typed with a token selected, or with /ic), it is spoken in that character's voice: its own from the Voice editor, else its creature type's, else the default. Emotes, out-of-character chat, whispers and rolls are not spoken, and long lines are cut to about 400 characters. Your (the GM's) client does the speaking, so a GM must be online. Every line is a paid speech call.",
   "NOODLR.Media.TtsAllowPlayersVoice.Name": "Allow players to choose their characters' voices",
   "NOODLR.Media.TtsAllowPlayersVoice.Hint": "Shows the Voice editor on players' Noodlr toolbar, for characters they own on the active scene. Testing a voice plays it on the player's own computer and is charged to this world's speech key. (Portrait and Token editors follow each image generator's own 'Allow players' setting.)",
   "NOODLR.ActorEditor.Portrait.Tool": "Portrait (Character Artwork)",

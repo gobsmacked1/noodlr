@@ -2,6 +2,15 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.4
+
+**Characters speak their in-character chat aloud.** Turn on **Read in-character chat aloud** in
+Audio Generation and every line posted in character — typed with a token selected, or with `/ic` —
+is spoken in that character's voice: its own from the Voice editor, else its creature type's, else
+the default. Emotes, out-of-character chat, whispers and rolls stay silent, and long speeches are cut
+to about 400 characters. The GM's client does the speaking, so a GM needs to be online. Off by
+default, since every line is a paid speech call.
+
 ## 0.9.3
 
 **Character art that matches the sheet.** The Portrait and Token editors have two new options, both

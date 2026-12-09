@@ -160,6 +160,7 @@ export function registerMediaSettings(): void {
   game.settings.register(MODULE_ID, M.ttsBroadcast, { ...worldBool, default: true });
   game.settings.register(MODULE_ID, M.ttsPitchSupported, { ...worldBool, default: false });
   game.settings.register(MODULE_ID, M.ttsCreatureVoices, { ...worldStr, default: "{}" });
+  game.settings.register(MODULE_ID, M.ttsReadInCharacter, { ...worldBool, default: false });
   game.settings.register(MODULE_ID, M.ttsAllowPlayersVoice, {
     ...worldBool,
     default: false,
@@ -245,6 +246,9 @@ export function registerMediaSettings(): void {
   }
   game.settings.register(MODULE_ID, M.videoExpandPrompt, { ...worldBool, default: true });
 }
+
+export const getReadInCharacter = () =>
+  Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsReadInCharacter));
 
 export const getActorVoiceAllowPlayers = () =>
   Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsAllowPlayersVoice));
