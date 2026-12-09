@@ -15,6 +15,7 @@ import { KNOWLEDGE_SUMMARY_PROMPT } from "../prompts";
 import { buildRulesetBlock } from "../system/ruleset";
 import { renderMarkdown } from "../util/markdown";
 import { parseDirectives } from "./directives";
+import { selectedTokenIds, speakerNames, speakingTokens } from "../util/speaker";
 
 export const PLAYER_KNOWLEDGE = "player-knowledge" as const;
 
@@ -26,14 +27,14 @@ const lastAsked = new Map<string, number>();
 /** Player side: ask the GM's client. A GM asking for themselves is answered locally. */
 export function requestCharacterKnowledge(): void {
   if (game.user?.isGM) {
-    void answerCharacterKnowledge(game.user);
+    void answerCharacterKnowledge(game.user, selectedTokenIds());
     return;
   }
   if (!(game.users as any)?.activeGM) {
     ui.notifications?.warn(game.i18n.localize("NOODLR.Players.NoGM"));
     return;
   }
-  game.socket?.emit(SOCKET, { type: PLAYER_KNOWLEDGE });
+  game.socket?.emit(SOCKET, { type: PLAYER_KNOWLEDGE, tokenIds: selectedTokenIds() });
   ui.notifications?.info(game.i18n.localize("NOODLR.Knowledge.Asked"));
 }
 
@@ -49,8 +50,11 @@ async function whisper(user: any, title: string, body: string): Promise<void> {
   });
 }
 
-/** GM side (primary GM): summarise what `user`'s character knows and whisper it to them. */
-export async function answerCharacterKnowledge(user: any): Promise<void> {
+/**
+ * GM side (primary GM): summarise what `user`'s character knows and whisper it to them. The character
+ * is the one they had selected (`tokenIds`, checked as theirs), else their assigned one.
+ */
+export async function answerCharacterKnowledge(user: any, tokenIds: unknown = []): Promise<void> {
   if (!game.user?.isGM || !user) return;
   const now = Date.now();
   if (now - (lastAsked.get(user.id) ?? 0) < COOLDOWN_MS) {
@@ -59,7 +63,11 @@ export async function answerCharacterKnowledge(user: any): Promise<void> {
   }
   lastAsked.set(user.id, now);
 
-  const character = String(user.character?.name ?? user.name ?? "your character");
+  const scenes = (game as any).scenes;
+  const scene = scenes?.get?.(user.viewedScene) ?? scenes?.active ?? null;
+  const character =
+    speakerNames(speakingTokens(user, { scene, ids: tokenIds })) ||
+    String(user.character?.name ?? user.name ?? "your character");
   const title = game.i18n.format("NOODLR.Knowledge.Title", { name: character });
   try {
     if (!isRagEnabled()) {

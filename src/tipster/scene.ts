@@ -19,7 +19,7 @@
 // actually see (line of sight / senses) rather than everything unhidden on the map (T3).
 
 import { log } from "../constants";
-import { playedTokens } from "../util/speaker";
+import { speakerNames } from "../util/speaker";
 import { readHp, hpTier } from "../combat/tracker";
 
 /** Who requested the briefing. Drives the header line and (from T3) the visibility filter. */
@@ -30,10 +30,10 @@ export interface TipsterInput {
   /** Display name of the requesting user, when there is one. */
   userName?: string;
   /**
-   * The token whose perspective the briefing is built from. Used for the header line today; T3 will
-   * read position, senses, and perception from it.
+   * The selected tokens speaking (`speakingTokens`); empty means the user above the table. Used for
+   * the header line today; T3 will read position, senses, and perception from them.
    */
-  token?: any;
+  speakers?: any[];
   /**
    * For a player briefing: the asking user. The briefing describes the scene THAT user is viewing,
    * never the one the GM's own canvas happens to show (the GM may be prepping another scene).
@@ -281,26 +281,16 @@ function describeAudio(scene: any, forGm: boolean): string {
   return parts.join("; ");
 }
 
-/**
- * Which token this user is speaking as: their selection first (what they just clicked is the strongest
- * signal of intent), then their assigned character's token on this scene, then anything else they own here.
- * Returns undefined for a GM who has nothing selected — the briefing is still useful scene-wide.
- *
- * The ordering lives in `util/speaker.ts`'s `playedTokens`, which returns the whole list because a player
- * may legitimately be driving two characters at once. A briefing is written from one point of view, so
- * this takes the head; T3's per-token perception filter should read the whole list.
- */
-export function resolvePerspectiveToken(user: any): any {
-  return playedTokens(user)[0];
-}
-
 /** The "Token/Object Speaking:" line. T3 will extend this with position, senses, and vitals. */
 function describeSpeaker(input: TipsterInput): string {
-  const tokenName = input.token?.name ? String(input.token.name) : "";
+  const tokenName = speakerNames(input.speakers ?? []);
   const who =
     input.caller === "automation"
       ? tokenName || "internal automation"
-      : tokenName || (input.caller === "gm" ? "Gamemaster (no token selected)" : "unknown token");
+      : tokenName ||
+        (input.caller === "gm"
+          ? "Gamemaster (no token selected)"
+          : "the player, above the table (no character selected)");
 
   const bits: string[] = [];
   if (input.userName)

@@ -24,6 +24,7 @@ import { bumpStats } from "../util/stats";
 import { log, warn } from "../constants";
 import { undoLedgerEntry, type ActResult } from "../verbs";
 import { NoodlrLedgerApp } from "./ledger-app";
+import { speakerLabel, speakerNames, speakingTokens } from "../util/speaker";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -45,6 +46,8 @@ interface ActiveTurn {
   /** The human prompt that produced this turn (for Retry + RAG commit). */
   promptText: string;
   promptAuthor: string;
+  /** The selected tokens that spoke this turn; a Retry speaks as them again. */
+  speakers: any[];
   /** Latest assistant final text (a roll continuation can produce more than one). */
   finalText: string;
   /** Latest assistant bubble container (where the controls are attached). */
@@ -216,7 +219,7 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
    * `forcedHidden` carries an existing turn's secrecy through a Retry. Re-reading the checkbox there
    * would republish a hidden turn in front of the players, since submitting clears the box.
    */
-  async #runSend(text: string, forcedHidden?: boolean): Promise<void> {
+  async #runSend(text: string, forcedHidden?: boolean, forcedSpeakers?: any[]): Promise<void> {
     if (this.#streaming) return;
 
     // Starting a new turn seals the previous one: strip its controls (you can only retry the
@@ -230,12 +233,14 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     // whole table, and the GM's only clue was a checkbox they had stopped looking at.
     if (forcedHidden === undefined && hideBox?.checked) hideBox.checked = false;
 
+    const speakers = forcedSpeakers ?? speakingTokens(game.user);
     const logEl = this.#log();
     const turn: ActiveTurn = {
       startTranscriptLen: NoodlrChatPanel.#transcript.length,
       startChildCount: logEl?.children.length ?? 0,
       promptText: text,
-      promptAuthor: game.user?.name ?? "You",
+      promptAuthor: speakerLabel(game.user?.name ?? "You", speakers),
+      speakers,
       finalText: "",
       assistantMsgEl: null,
       actionsEl: null,
@@ -259,7 +264,8 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     let raw = "";
     try {
       await NoodlrChatPanel.#conversation.send(text, {
-        speakerName: game.user?.name,
+        speakerName: speakerNames(speakers) || game.user?.name,
+        speakers,
         signal: this.#abort.signal,
         onAssistantStart: () => {
           raw = "";
@@ -529,7 +535,7 @@ export class NoodlrChatPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     await this.#undoTurnActions(turn);
     const text = NoodlrChatPanel.#conversation.popLastUserTurn() ?? turn.promptText;
     // Inherit the original turn's secrecy: a retried GM-only turn must not become public.
-    await this.#runSend(text, turn.hidden);
+    await this.#runSend(text, turn.hidden, turn.speakers);
   }
 
   async #rejectTurn(): Promise<void> {

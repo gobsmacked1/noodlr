@@ -12,6 +12,14 @@ now. Typing `/ooc` still marks a line as table talk, which stays silent.
 Character* and no token selected, Foundry refused anything you typed. With narration reading on,
 Noodlr now posts that line as your narration and speaks it in the narrator's voice instead.
 
+**Your selected character is the one speaking.** When you talk to Noodlr — Ask the Table, the GM's
+co-pilot, or "What does my character know?" — whichever token you have selected is who's asking.
+With nothing selected, you are speaking as yourself, above the table. Before, a player with two
+characters could ask as one and have Noodlr answer (and ask for rolls from) the other, and a GM
+with nothing selected was treated as whatever token came first on the scene. Questions in the chat
+log now read "Lily Nightshade (Bianca): …". Players' actions ("open the door") use the selected
+character too, and with several characters and none selected Noodlr asks which one.
+
 ## 0.9.8
 
 **Two voices, clearly separated.** Audio Generation's speech settings are now three sections:

@@ -24,16 +24,25 @@ import { VerbError, type UndoOp, type VerbContext, type VerbDefinition } from ".
 const onScene = (ctx: VerbContext) => Boolean(ctx.scene);
 const str = (v: unknown) => String(v ?? "");
 
-/** The asking player's own visible token on their scene; a named one when they play several. */
+/**
+ * The asking player's own visible token on their scene: a named one, else the one they had selected,
+ * else their only one. Several owned and none selected is a question, not a guess.
+ */
 function myToken(ctx: VerbContext, ref?: string): any {
   const scene = requireScene(ctx.scene, true);
   if (ref) return resolveToken(ref, scene, { ownedBy: ctx.user, visibleTo: ctx.user });
   const owned = [...(scene.tokens ?? [])].filter(
     (t: any) => !t.hidden && t.actor?.testUserPermission?.(ctx.user, "OWNER"),
   );
+  const selected = owned.filter((t: any) => (ctx.speakers ?? []).some((s: any) => s?.id === t.id));
+  if (selected.length === 1) return selected[0];
+  if (selected.length > 1) {
+    throw new VerbError(
+      `${ctx.user?.name} had several tokens selected; which one acts is unclear.`,
+      "You have more than one character selected — select the one who acts.",
+    );
+  }
   if (owned.length === 1) return owned[0];
-  const assigned = owned.filter((t: any) => t.actor?.id && t.actor.id === ctx.user?.character?.id);
-  if (assigned.length === 1) return assigned[0];
   if (!owned.length) {
     throw new VerbError(
       `${ctx.user?.name} has no token on ${scene.name}.`,
@@ -42,7 +51,7 @@ function myToken(ctx: VerbContext, ref?: string): any {
   }
   throw new VerbError(
     `${ctx.user?.name} owns several tokens here; which one acts is unclear.`,
-    "You have more than one character here — say which one acts.",
+    "You have more than one character here — select the one who acts, or say which.",
   );
 }
 

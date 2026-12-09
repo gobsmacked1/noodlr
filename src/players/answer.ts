@@ -19,7 +19,8 @@ import { getPlayersSystemPrompt } from "./prompts";
 import { debug, debugPayload, warn } from "../constants";
 import { areVerbsEnabled, isTipsterEnabled } from "../prompt/settings";
 import { buildVerbManifest, type VerbContext } from "../verbs";
-import { buildTipsterBlock, resolvePerspectiveToken } from "../tipster/scene";
+import { buildTipsterBlock } from "../tipster/scene";
+import { speakerNames } from "../util/speaker";
 import { buildRulesetBlock } from "../system/ruleset";
 import { sanitizeUserText } from "../util/sanitize";
 import { bumpStats } from "../util/stats";
@@ -34,15 +35,21 @@ function sanitizeName(name: string): string {
  * The verb context for a relayed question: the asking user (resolved from the socket sender by the
  * relay) acting on the scene they are viewing. Null when player actions are switched off.
  */
-export function playerVerbContext(askUser: any): VerbContext | null {
+export function playerVerbContext(askUser: any, speakers: any[] = []): VerbContext | null {
   if (!askUser || !areVerbsEnabled("players")) return null;
-  const scenes = (game as any).scenes;
   return {
     audience: "player",
     user: askUser,
-    scene: scenes?.get?.(askUser.viewedScene) ?? scenes?.active ?? null,
+    scene: askerScene(askUser),
     source: "ask-the-table",
+    speakers,
   };
+}
+
+/** The scene the asking user is viewing, not the one on the GM's canvas. */
+export function askerScene(askUser: any): any {
+  const scenes = (game as any).scenes;
+  return scenes?.get?.(askUser?.viewedScene) ?? scenes?.active ?? null;
 }
 
 export interface PlayerAnswer {
@@ -62,6 +69,7 @@ export async function generatePlayerAnswer(
   askUserName: string,
   signal?: AbortSignal,
   askUserId?: string,
+  speakers: any[] = [],
 ): Promise<PlayerAnswer> {
   const cfg = getFeatureConfig("chat");
   if (!isConfigured(cfg)) {
@@ -93,7 +101,7 @@ export async function generatePlayerAnswer(
     const block = buildTipsterBlock({
       caller: "player",
       userName: askUserName,
-      token: askUser ? resolvePerspectiveToken(askUser) : undefined,
+      speakers,
       askUser,
     });
     if (block) messages.push({ role: "system", content: defangDirectives(block) });
@@ -101,10 +109,17 @@ export async function generatePlayerAnswer(
   } else {
     debug("players-bot: Tipster disabled for the players' chat");
   }
-  const verbs = playerVerbContext(askUserId ? (game as any).users?.get(askUserId) : undefined);
+  const verbs = playerVerbContext(
+    askUserId ? (game as any).users?.get(askUserId) : undefined,
+    speakers,
+  );
   const manifest = verbs ? buildVerbManifest(verbs) : null;
   if (manifest) messages.push({ role: "system", content: manifest });
-  messages.push({ role: "user", content: clean, name: sanitizeName(askUserName) });
+  messages.push({
+    role: "user",
+    content: clean,
+    name: sanitizeName(speakerNames(speakers) || askUserName),
+  });
 
   debugPayload("players-bot prompt", messages);
   const raw = (await chatCompletion(cfg, { messages, signal })).trim();

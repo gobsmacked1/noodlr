@@ -31,13 +31,15 @@ import { assemblePrompt } from "../prompt/assembler";
 import { defangDirectives, parseDirectives } from "../players/directives";
 import { applyMemoryDirectives } from "../rag/memory-writes";
 import { buildCombatStateBlock } from "../combat/tracker";
-import { buildTipsterBlock, resolvePerspectiveToken } from "../tipster/scene";
+import { buildTipsterBlock } from "../tipster/scene";
 import { bumpStats, noteContextEst } from "../util/stats";
 import { estimateMessagesTokens } from "../util/tokens";
 
 export interface SendHooks {
-  /** Display name of the speaker (maps to a Foundry user). */
+  /** Display name of the speaker: the speaking character's, else the user's. */
   speakerName?: string;
+  /** The selected tokens speaking (speakingTokens); empty means the GM above the table. */
+  speakers?: any[];
   /** Abort signal to cancel the whole turn. */
   signal?: AbortSignal;
   /** Fired when a new assistant message begins streaming. */
@@ -146,7 +148,7 @@ export class Conversation {
       ? buildTipsterBlock({
           caller: "gm",
           userName: game.user?.name,
-          token: resolvePerspectiveToken(game.user),
+          speakers: hooks.speakers ?? [],
         })
       : null;
     const foundryState =

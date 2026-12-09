@@ -13,7 +13,7 @@
 
 import { MODULE_ID, SOCKET, debug, warn } from "../constants";
 import { getAssistantName } from "../chat/assistant";
-import { generatePlayerAnswer, playerVerbContext } from "./answer";
+import { askerScene, generatePlayerAnswer, playerVerbContext } from "./answer";
 import { executeActs } from "../verbs";
 import { firstDirective } from "./directives";
 import { registerPendingAdjudication } from "./adjudication";
@@ -22,6 +22,7 @@ import { getTtsAutoRead } from "../media/config";
 import { speakShared } from "../media/tts";
 import { isPrimaryGM } from "../util/gm";
 import { sanitizeUserText } from "../util/sanitize";
+import { selectedTokenIds, speakerLabel, speakerNames, speakingTokens } from "../util/speaker";
 
 /** Socket message type for a player -> GM "Ask the Table" request. */
 export const PLAYER_ASK = "player-ask" as const;
@@ -49,6 +50,8 @@ export interface PlayerAskPayload {
   userId: string;
   userName: string;
   text: string;
+  /** The asker's selected tokens. Client-written: `speakingTokens` keeps only ones they own. */
+  tokenIds?: string[];
 }
 
 /** Flag payload attached to the public result message; adopted into open player panels. */
@@ -125,6 +128,7 @@ export function sendPlayerAsk(text: string): PlayerAskPayload {
     userId: game.user?.id ?? "",
     userName: game.user?.name ?? "Player",
     text,
+    tokenIds: selectedTokenIds(),
   };
   if (game.user?.isGM) {
     debug("players/relay: handling locally (GM)", { requestId: payload.requestId });
@@ -168,6 +172,7 @@ export function playerAskFromSocket(
     userId: sender.id,
     userName: sanitizeUserText(sender.name, { maxLength: 64, allowNewlines: false }) || "Player",
     text,
+    tokenIds: Array.isArray(d.tokenIds) ? d.tokenIds.slice(0, 8) : [],
   };
 }
 
@@ -206,9 +211,16 @@ export async function handlePlayerAsk(
     warn("player-bot: empty question received; nothing to answer");
     return;
   }
+  // Who is asking: the character(s) the player had selected, else the player above the table.
+  const askUser = (game as any).users?.get(payload.userId);
+  const speakers = speakingTokens(askUser, {
+    scene: askerScene(askUser),
+    ids: payload.tokenIds ?? [],
+  });
+  const asker = speakerLabel(payload.userName, speakers);
   debug("players/relay: GM handling request", {
     requestId: payload.requestId,
-    from: payload.userName,
+    from: asker,
     text,
   });
 
@@ -220,7 +232,13 @@ export async function handlePlayerAsk(
     timedOut = true;
   });
   try {
-    const result = await generatePlayerAnswer(text, payload.userName, abort.signal, payload.userId);
+    const result = await generatePlayerAnswer(
+      text,
+      payload.userName,
+      abort.signal,
+      payload.userId,
+      speakers,
+    );
     answer = result.text;
 
     // If the bot escalated a privileged check, register it so the player's real roll (captured from
@@ -235,8 +253,8 @@ export async function handlePlayerAsk(
       registerPendingAdjudication({
         requestId: payload.requestId,
         userId: payload.userId,
-        askUserName: payload.userName,
-        pc: field(d.pc, payload.userName),
+        askUserName: asker,
+        pc: field(d.pc, speakerNames(speakers) || payload.userName),
         target: field(d.target, ""),
         skill: field(d.skill, "a check"),
         question: field(d.question, text.slice(0, 300)),
@@ -251,7 +269,7 @@ export async function handlePlayerAsk(
 
     // Player actions run as the asking user (from the socket sender), with every precondition in
     // code. The bot described the attempt; the outcome is appended in words safe for players.
-    const verbs = playerVerbContext((game as any).users?.get(payload.userId));
+    const verbs = playerVerbContext(askUser, speakers);
     if (verbs && result.directives.some((d) => d.verb === "ACT")) {
       const outcomes = await executeActs(result.directives, verbs);
       const lines = outcomes.map((r) => `(${r.playerMessage ?? r.summary})`);
@@ -277,7 +295,7 @@ export async function handlePlayerAsk(
   await postPlayerResult({
     requestId: payload.requestId,
     askUserId: payload.userId,
-    askUserName: payload.userName,
+    askUserName: asker,
     question: text,
     answer,
   });

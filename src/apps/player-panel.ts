@@ -11,6 +11,7 @@ import { sanitizeUserText } from "../util/sanitize";
 import { renderMarkdown } from "../util/markdown";
 import { sendPlayerAsk, type PlayerBotFlag } from "../players/relay";
 import { requestCharacterKnowledge } from "../players/knowledge";
+import { speakerLabel, speakingTokens } from "../util/speaker";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -123,7 +124,11 @@ export class NoodlrPlayerPanel extends HandlebarsApplicationMixin(ApplicationV2)
     const payload = sendPlayerAsk(text);
     // Optimistic pending bubble on the asker's client; the answer fills in when it arrives.
     const el = this.#renderEntry(
-      { author: game.user?.name ?? "You", question: text, answer: "" },
+      {
+        author: speakerLabel(game.user?.name ?? "You", speakingTokens(game.user)),
+        question: text,
+        answer: "",
+      },
       true,
     );
     this.#pending.set(payload.requestId, el);

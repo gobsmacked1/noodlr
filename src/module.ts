@@ -206,7 +206,7 @@ Hooks.once("ready", () => {
       }
       if (data?.type === PLAYER_KNOWLEDGE) {
         // Once for the table: every GM receives it, the primary answers.
-        if (isPrimaryGM() && !sender.isGM) void answerCharacterKnowledge(sender);
+        if (isPrimaryGM() && !sender.isGM) void answerCharacterKnowledge(sender, data.tokenIds);
         return;
       }
       if (data?.type === "transcript") pushToLog.handleRelayedTranscript(data, sender);

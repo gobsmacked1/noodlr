@@ -930,8 +930,20 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
 - Built on demand at assembly time into the existing `foundryState` slot; **ephemeral by
   construction** (never written to history); self-capped (~180 tokens, nearest-N with a `+N more`
   tail) because the assembler never truncates fixed blocks.
-- `resolvePerspectiveToken(user)`: controlled token → assigned character's token → any owned
-  token. Two world toggles `tipsterGm` / `tipsterPlayers` (default on).
+- **Who is speaking (user's rule, 0.9.9):** the selected token(s) the user owns; nothing selected
+  means the player or GM *above the table* — never the assigned character or another owned token
+  (the old `resolvePerspectiveToken` fallback chain made a GM's co-pilot speak as the first token
+  on the scene, and made Bianca's question about her selected Lily come out as Huntress, because
+  selection is client-local and the GM side fell through to "first owned"). One helper,
+  `util/speaker.ts` `speakingTokens(user, {scene?, ids?})`: no `ids` reads this client's
+  `canvas.tokens.controlled`; relayed requests (Ask the Table, "What does my character know?")
+  carry `selectedTokenIds()` and the GM keeps only well-formed ids of tokens on the asker's viewed
+  scene that the asker owns. Used by both Tipster speaker lines, the user message `name`, the
+  posted card and panel bubble (`speakerLabel` → "Lily Nightshade (Bianca)"), the adjudication's
+  default `pc`, and player verbs (`myToken`: named → the one selected → the only one owned → ask;
+  no assigned-character guess). The GM co-pilot's speakers ride on the turn, so Retry speaks as
+  the same character. `playedTokens` survives only for the `played-survey` diagnostic. Two world
+  toggles `tipsterGm` / `tipsterPlayers` (default on).
 - API facts not to re-derive: z is `token.elevation` (`sort` is draw order); `token.disposition`
   has SECRET; doors are `wall.door` 0/1/2(secret) and `wall.ds` 0/1/2(locked); real distances are
   `grid.size`/`grid.distance`/`grid.units`; `game.time.components`/`.calendar` exist in v13+ and

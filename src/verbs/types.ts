@@ -24,6 +24,8 @@ export interface VerbContext {
   scene: any | null;
   /** Where the order came from, for the ledger ("gm-chat", "ask-the-table"). */
   source: string;
+  /** The tokens the asker had selected (`speakingTokens`), already checked as theirs. */
+  speakers?: any[];
 }
 
 /**

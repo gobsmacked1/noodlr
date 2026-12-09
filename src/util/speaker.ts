@@ -62,6 +62,66 @@ export function speakerFor(subject: any, fallbackName?: string): Record<string, 
   return alias ? { alias } : narrator();
 }
 
+const TOKEN_ID = /^[A-Za-z0-9]{16}$/;
+const MAX_SPEAKERS = 8;
+
+/**
+ * The token ids this client has selected. Selection is local state that Foundry never replicates, so a
+ * request answered on the GM's client (Ask the Table, "What does my character know?") carries it along.
+ */
+export function selectedTokenIds(): string[] {
+  try {
+    return [...((canvas as any)?.tokens?.controlled ?? [])]
+      .map((t: any) => String(t?.document?.id ?? t?.id ?? ""))
+      .filter((id) => TOKEN_ID.test(id))
+      .slice(0, MAX_SPEAKERS);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Who is speaking: the selected tokens whose actor `user` owns. Nothing selected means the user
+ * themselves, above the table — never their assigned character or some other token they own.
+ *
+ * Without `ids` this client's own selection is read. With `ids` (a selection relayed from another
+ * client, so client-written) each is kept only when it is a token on `scene` owned by `user`: a player
+ * can name only a character that is already theirs.
+ */
+export function speakingTokens(user: any, opts: { scene?: any; ids?: unknown } = {}): any[] {
+  if (!user) return [];
+  const owns = (doc: any): boolean =>
+    Boolean(user.isGM || doc?.actor?.testUserPermission?.(user, "OWNER"));
+  try {
+    if (opts.ids === undefined) {
+      return [...((canvas as any)?.tokens?.controlled ?? [])]
+        .map((t: any) => t?.document ?? t)
+        .filter(owns)
+        .slice(0, MAX_SPEAKERS);
+    }
+    if (!Array.isArray(opts.ids)) return [];
+    const ids = [...new Set(opts.ids.filter((id) => typeof id === "string" && TOKEN_ID.test(id)))];
+    return ids
+      .slice(0, MAX_SPEAKERS)
+      .map((id) => opts.scene?.tokens?.get?.(id))
+      .filter((doc: any) => doc && owns(doc));
+  } catch {
+    return [];
+  }
+}
+
+/** "Lily Nightshade (Bianca)" for a speaking character, "Bianca" for the user above the table. */
+export function speakerLabel(userName: string, speakers: any[]): string {
+  const names = speakerNames(speakers);
+  return names ? `${names} (${userName})` : userName;
+}
+
+/** The speaking tokens' names as one phrase, or "" when nobody is selected. */
+export function speakerNames(speakers: any[]): string {
+  const names = speakers.map((t: any) => String(t?.name ?? "").trim()).filter(Boolean);
+  return names.length ? new Intl.ListFormat(undefined, { type: "conjunction" }).format(names) : "";
+}
+
 /**
  * Every token the given user is actually playing on the current scene, in order of how strong the signal
  * is. Plural on purpose: a player may legitimately drive two characters at once, and the previous
