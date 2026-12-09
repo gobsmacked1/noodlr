@@ -215,6 +215,21 @@ export const KNOWLEDGE_SUMMARY_PROMPT =
   "it. Where memory disagrees with itself, use the most recent version. Keep it under 250 words. " +
   "If the memory holds nothing about this character, say so in one sentence.";
 
+/**
+ * Character editors. SHEET_NOTES_INSTRUCTION is appended to a generator's own expansion prompt when
+ * the "use the character sheet" box is ticked; STARTING_IMAGE_NOTE leads the image prompt when the
+ * current picture is sent as a starting image.
+ */
+export const SHEET_NOTES_INSTRUCTION =
+  "You are also given excerpts from this character's sheet and inventory. Depict what they say " +
+  "about appearance; dress the character in the armour or clothing they wear and show one or two " +
+  "weapons in hand, preferring items marked equipped. Ignore game statistics, rules text and " +
+  "anything that cannot be seen. The user's own description takes precedence over the sheet.";
+
+export const STARTING_IMAGE_NOTE =
+  "Use the reference image as the starting point: keep the same character and likeness, and " +
+  "re-render it as described.";
+
 /** The ambient director's instruction: pick a track from the GM's own library, else describe one. */
 export const AMBIENT_DIRECTOR_PROMPT =
   "You are the music director for a tabletop game. The GM just moved the table to a new scene. " +

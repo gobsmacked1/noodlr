@@ -131,6 +131,29 @@ export async function fetchOpenRouterMediaModel(
 ): Promise<any | null> {
   const id = modelId.trim();
   if (!id) return null;
+  return (await mediaCatalog(catalog)).get(id) ?? null;
+}
+
+/**
+ * Model ids from OpenRouter's `/images/models` — the catalog for the `/images` route the image
+ * generators actually call. `withReferences` keeps only models that accept a starting image
+ * (`input_references`), which the Portrait and Token editors can send. Never throws.
+ */
+export async function fetchOpenRouterImageModelIds(withReferences = false): Promise<string[]> {
+  const out: string[] = [];
+  for (const [id, m] of await mediaCatalog("images")) {
+    if (!withReferences || m?.supported_parameters?.input_references) out.push(id);
+  }
+  return out;
+}
+
+/** Whether an OpenRouter image model accepts a starting image; false when unknown. */
+export async function imageModelTakesReferences(modelId: string): Promise<boolean> {
+  const m = await fetchOpenRouterMediaModel("images", modelId);
+  return Boolean(m?.supported_parameters?.input_references);
+}
+
+function mediaCatalog(catalog: "images" | "videos"): Promise<Map<string, any>> {
   let pending = mediaCatalogs.get(catalog);
   if (!pending) {
     pending = (async () => {
@@ -151,7 +174,7 @@ export async function fetchOpenRouterMediaModel(
     })();
     mediaCatalogs.set(catalog, pending);
   }
-  return (await pending).get(id) ?? null;
+  return pending;
 }
 
 let speechParamsCache: Map<string, Set<string>> | null = null;

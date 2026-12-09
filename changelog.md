@@ -2,6 +2,24 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.3
+
+**Character art that matches the sheet.** The Portrait and Token editors have two new options, both
+on by default:
+
+- **Use the character sheet** — Noodlr reads the sheet's descriptive fields (appearance, traits,
+  biography and the like) and the inventory, so the picture shows how the character is described,
+  the armour or clothing they wear and one or two weapons in hand. Your chat model writes the
+  picture description from them; secret sections stay out. Works with any game system's sheet.
+- **Start from the current picture** — the existing portrait or token is sent to the image model as
+  a starting point, to keep the likeness while changing what you describe.
+
+With both off, only what you type (plus the generator's style prompts) is used. After each preview,
+the window says what went into it.
+
+The Portrait and Token model lists in Image Generation now show only models that accept a starting
+picture, and the Scene Art and Map lists now show the models the image service actually offers.
+
 ## 0.9.2
 
 **Character art and voices, per token.** The Noodlr toolbar's **Portrait** and **Token** buttons now

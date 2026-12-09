@@ -10,7 +10,8 @@ import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../pro
 import { getImageParams, type ImageKind } from "./config";
 import { getLedgerEntry } from "./storage";
 import { openRouterImageSize } from "./dimensions";
-import { fetchOpenRouterMediaModel } from "../providers/models";
+import { fetchOpenRouterMediaModel, imageModelTakesReferences } from "../providers/models";
+import { STARTING_IMAGE_NOTE } from "../prompts";
 
 export class ImageError extends Error {}
 
@@ -59,6 +60,8 @@ export interface GeneratedImage {
   model: string;
   /** The stable appearance/anchor text for the entity, if this was a keyed generation. */
   anchor?: string;
+  /** Whether a starting image was actually sent (the model must accept one). */
+  usedReference?: boolean;
 }
 
 /**
@@ -72,7 +75,15 @@ export interface GeneratedImage {
  */
 export async function generateSceneImage(
   sceneDescription: string,
-  opts: { signal?: AbortSignal; entityKey?: string; kind?: ImageKind } = {},
+  opts: {
+    signal?: AbortSignal;
+    entityKey?: string;
+    kind?: ImageKind;
+    /** The caller already wrote the full subject (e.g. from a character sheet): no expansion. */
+    expanded?: boolean;
+    /** Starting images as data: or https URLs; sent only to models that accept them. */
+    references?: string[];
+  } = {},
 ): Promise<GeneratedImage> {
   const kind = opts.kind ?? "image";
   const cfg = getFeatureConfig(kind);
@@ -82,9 +93,19 @@ export async function generateSceneImage(
   const entry = opts.entityKey ? getLedgerEntry(kind, opts.entityKey) : undefined;
   const anchor = entry?.prompt?.trim() ?? "";
 
-  const baseSubject = params.expand
-    ? await expandPrompt(sceneDescription, params.systemPrompt)
-    : sceneDescription.trim();
+  const baseSubject =
+    params.expand && !opts.expanded
+      ? await expandPrompt(sceneDescription, params.systemPrompt)
+      : sceneDescription.trim();
+
+  // A starting image goes only to an OpenRouter model whose catalog lists `input_references`;
+  // the prompt then says to work from it rather than start over.
+  const references =
+    opts.references?.length &&
+    cfg.provider === "openrouter" &&
+    (await imageModelTakesReferences(cfg.model))
+      ? opts.references
+      : [];
 
   // Compose the subject: a keyed entity's stable appearance anchor leads, then this scene's
   // specifics (if any). Non-keyed generations are just the subject.
@@ -94,7 +115,8 @@ export async function generateSceneImage(
 
   // Prepend the global positive/style prefix so all art shares a look (SD "style, subject").
   const style = params.positive.trim();
-  const prompt = style ? `${style}, ${subject}` : subject;
+  const styled = style ? `${style}, ${subject}` : subject;
+  const prompt = references.length ? `${STARTING_IMAGE_NOTE} ${styled}` : styled;
 
   // Resolve the seed: reuse the entity's, else the global fixed seed, else a concrete random
   // seed for keyed entities (so it can be reused), else -1 for a one-off random image.
@@ -129,6 +151,9 @@ export async function generateSceneImage(
     body.size = size;
   }
   if (seed >= 0) body.seed = seed;
+  if (references.length) {
+    body.input_references = references.map((url) => ({ type: "image_url", image_url: { url } }));
+  }
 
   const res = await fetch(`${resolveBaseUrl(cfg)}/images/generations`, {
     method: "POST",
@@ -143,6 +168,7 @@ export async function generateSceneImage(
   // The anchor to persist for a keyed entity: keep the first-captured appearance stable
   // (don't overwrite it with later scene-specific text).
   const newAnchor = opts.entityKey ? anchor || baseSubject : undefined;
+  const usedReference = references.length > 0;
   if (first?.b64_json) {
     return {
       src: `data:image/png;base64,${first.b64_json}`,
@@ -150,10 +176,18 @@ export async function generateSceneImage(
       seed,
       model: cfg.model,
       anchor: newAnchor,
+      usedReference,
     };
   }
   if (first?.url) {
-    return { src: String(first.url), prompt, seed, model: cfg.model, anchor: newAnchor };
+    return {
+      src: String(first.url),
+      prompt,
+      seed,
+      model: cfg.model,
+      anchor: newAnchor,
+      usedReference,
+    };
   }
   throw new ImageError("Image response contained no image data.");
 }

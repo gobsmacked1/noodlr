@@ -40,6 +40,16 @@
         <label>{{localize "NOODLR.ActorEditor.Description"}}</label>
         <textarea data-role="description" rows="3" maxlength="1000">{{sel.description}}</textarea>
       </div>
+      <label class="noodlr-inline">
+        <input type="checkbox" data-role="use-sheet" {{#if useSheet}}checked{{/if}} {{#unless sheetAvailable}}disabled{{/unless}} />
+        {{localize "NOODLR.ActorEditor.UseSheet"}}
+      </label>
+      <p class="notes">{{sheetNote}}</p>
+      <label class="noodlr-inline">
+        <input type="checkbox" data-role="use-starter" {{#if useStarter}}checked{{/if}} {{#unless starterAvailable}}disabled{{/unless}} />
+        {{localize "NOODLR.ActorEditor.UseStarter"}}
+      </label>
+      <p class="notes">{{starterNote}}</p>
       <button type="button" data-action="generate" {{#if busy}}disabled{{/if}}>
         <i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "NOODLR.ActorEditor.Generate"}}
       </button>

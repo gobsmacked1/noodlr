@@ -14,11 +14,12 @@ import {
 } from "../actors/art";
 import { runArtOp } from "../actors/relay";
 import { getFeatureConfig } from "../providers/config";
-import { resolveBaseUrl } from "../providers/types";
+import { isConfigured, resolveBaseUrl } from "../providers/types";
 import {
   fetchCustomModels,
   fetchOpenRouterModels,
   fetchOpenRouterVoices,
+  imageModelTakesReferences,
 } from "../providers/models";
 import { fetchVoiceList, speak, warnSpeechFailed } from "../media/tts";
 import { getTtsPitchSupported } from "../media/config";
@@ -55,6 +56,8 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
   #descriptions = new Map<string, string>();
   #voice: ActorVoice = { model: "", voice: "", pitch: 0 };
   #alsoSidebar = !game.user?.isGM;
+  #useSheet = true;
+  #useStarter = true;
   #sample = "";
   #status = "";
   #busy = false;
@@ -105,6 +108,10 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
     if (sample) this.#sample = sample.value;
     const also = q<HTMLInputElement>("also-sidebar");
     if (also) this.#alsoSidebar = also.checked;
+    const sheet = q<HTMLInputElement>("use-sheet");
+    if (sheet && !sheet.disabled) this.#useSheet = sheet.checked;
+    const starter = q<HTMLInputElement>("use-starter");
+    if (starter && !starter.disabled) this.#useStarter = starter.checked;
   }
 
   async _prepareContext(): Promise<Record<string, unknown>> {
@@ -158,7 +165,14 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
     }
 
     const isArt = this.mode !== "voice";
+    const avail = isArt && token ? await this.#availability(token) : null;
     return {
+      useSheet: this.#useSheet && Boolean(avail?.sheet),
+      useStarter: this.#useStarter && Boolean(avail?.starter),
+      sheetAvailable: Boolean(avail?.sheet),
+      starterAvailable: Boolean(avail?.starter),
+      sheetNote: avail?.sheetNote ?? "",
+      starterNote: avail?.starterNote ?? "",
       mode: this.mode,
       intro: game.i18n.localize(`NOODLR.ActorEditor.${MODE_KEY[this.mode]}.Intro`),
       emptyText: game.i18n.localize(
@@ -175,6 +189,37 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
       worldModel: getFeatureConfig("tts").model,
       pitchSupported: getTtsPitchSupported(),
       sample: this.#sample || game.i18n.localize("NOODLR.Media.TtsTest.Sample"),
+    };
+  }
+
+  /**
+   * Whether the two Generate options can apply, and why not. Reading the sheet needs a chat model
+   * to write the prompt; a starting image needs a picture that is not a default icon and an
+   * OpenRouter image model that accepts one.
+   */
+  async #availability(token: any): Promise<{
+    sheet: boolean;
+    starter: boolean;
+    sheetNote: string;
+    starterNote: string;
+  }> {
+    const L = (k: string) => game.i18n.localize(`NOODLR.ActorEditor.${k}`);
+    const sheet = isConfigured(getFeatureConfig("chat"));
+    const cfg = getFeatureConfig(this.mode as "portrait" | "token");
+    const src = String(currentValue(token, this.mode) ?? "");
+    let starter = false;
+    let starterNote = L("UseStarterHint");
+    if (!src || /\.svg(\?|$)/i.test(src) || /^icons\//.test(src))
+      starterNote = L("StarterDefaultIcon");
+    else if (cfg.provider !== "openrouter") starterNote = L("StarterCustom");
+    else if (!(await imageModelTakesReferences(cfg.model))) {
+      starterNote = game.i18n.format("NOODLR.ActorEditor.StarterModel", { model: cfg.model });
+    } else starter = true;
+    return {
+      sheet,
+      starter,
+      sheetNote: sheet ? L("UseSheetHint") : L("SheetNoChat"),
+      starterNote,
     };
   }
 
@@ -230,16 +275,41 @@ export class NoodlrActorEditorApp extends HandlebarsApplicationMixin(Application
   static async #onGenerate(this: NoodlrActorEditorApp): Promise<void> {
     const token = this.#token();
     if (!token || this.mode === "voice") return;
+    // What the boxes show now: a greyed-out box is unchecked, whatever was remembered.
+    const on = (role: string) => {
+      const box = this.#root()?.querySelector<HTMLInputElement>(`[data-role="${role}"]`);
+      return Boolean(box && box.checked && !box.disabled);
+    };
+    const useSheet = on("use-sheet");
+    const useStarter = on("use-starter");
     await this.#run(game.i18n.localize("NOODLR.ActorEditor.Generating"), async () => {
       const r = await runArtOp({
         op: "generate",
         kind: this.mode,
         tokenUuid: token.uuid,
         description: this.#descriptions.get(token.uuid) ?? token.name,
+        useSheet,
+        useStarter,
       });
       if (r.ok && r.path) {
         this.#preview = r.path;
-        this.#status = game.i18n.localize("NOODLR.ActorEditor.Previewing");
+        const used = [
+          r.usedSheet ? game.i18n.localize("NOODLR.ActorEditor.UsedSheet") : "",
+          r.usedStarter ? game.i18n.localize("NOODLR.ActorEditor.UsedStarter") : "",
+        ].filter(Boolean);
+        const missed = [
+          useSheet && !r.usedSheet ? game.i18n.localize("NOODLR.ActorEditor.MissedSheet") : "",
+          useStarter && !r.usedStarter
+            ? game.i18n.localize("NOODLR.ActorEditor.MissedStarter")
+            : "",
+        ].filter(Boolean);
+        this.#status = [
+          game.i18n.localize("NOODLR.ActorEditor.Previewing"),
+          used.length
+            ? game.i18n.format("NOODLR.ActorEditor.Used", { what: used.join(", ") })
+            : game.i18n.localize("NOODLR.ActorEditor.UsedTextOnly"),
+          ...missed,
+        ].join(" ");
       } else {
         this.#status = game.i18n.format("NOODLR.ActorEditor.Failed", { error: r.error ?? "?" });
       }

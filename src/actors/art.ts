@@ -15,8 +15,15 @@
 // participant can read.
 
 import { MODULE_ID } from "../constants";
-import { getImageAllowPlayers, getActorVoiceAllowPlayers, IMAGE_KIND_META } from "../media/config";
-import { generateSceneImage } from "../media/image";
+import {
+  getActorVoiceAllowPlayers,
+  getImageAllowPlayers,
+  getImageParams,
+  IMAGE_KIND_META,
+} from "../media/config";
+import { expandPrompt, generateSceneImage } from "../media/image";
+import { PORTRAIT_EXPAND_PROMPT, SHEET_NOTES_INSTRUCTION, TOKEN_EXPAND_PROMPT } from "../prompts";
+import { sheetNotes } from "./sheet";
 import { getMediaFolder, saveMedia, transcodeImage } from "../media/storage";
 
 export type EditKind = "portrait" | "token" | "voice";
@@ -198,20 +205,90 @@ export async function undoEdit(token: any, kind: EditKind): Promise<number> {
   return rest.length;
 }
 
-/** Generate a portrait or token image and save it (GM client only: it needs upload rights). */
+export interface ArtOptions {
+  /** Fold the character sheet (traits, biography, inventory) into the prompt. */
+  useSheet?: boolean;
+  /** Send the token's current picture for this editor as a starting image. */
+  useStarter?: boolean;
+}
+
+export interface ArtResult {
+  path: string;
+  /** What actually went into it — each can be refused by the setup (no chat model, a model
+   *  that takes no starting image, a default icon). */
+  usedSheet: boolean;
+  usedStarter: boolean;
+}
+
+const STARTER_MAX_SIDE = 1024;
+
+/**
+ * The current picture as a starting image: a same-origin file scaled to at most 1024 px and
+ * inlined (OpenRouter cannot reach a server on a home network), or an https URL as-is when the
+ * browser may not read its pixels. Null for a default icon or anything unreadable.
+ */
+export async function starterImage(src: string | null | undefined): Promise<string | null> {
+  const s = String(src ?? "").trim();
+  if (!s || /\.svg(\?|$)/i.test(s) || /^icons\//.test(s)) return null;
+  try {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("unreadable"));
+      img.src = s;
+    });
+    const scale = Math.min(1, STARTER_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/webp", 0.9);
+  } catch {
+    return /^https:\/\//i.test(s) ? s : null;
+  }
+}
+
+/** Generate a portrait or token image for `token` and save it (GM client: it needs upload rights). */
 export async function generateArt(
   kind: "portrait" | "token",
   description: string,
-): Promise<string> {
+  token: any,
+  opts: ArtOptions = {},
+): Promise<ArtResult> {
   const meta = IMAGE_KIND_META[kind];
-  const result = await generateSceneImage(description, { kind });
+  let subject = description;
+  let usedSheet = false;
+  if (opts.useSheet) {
+    const notes = sheetNotes(token?.actor);
+    if (notes) {
+      const params = getImageParams(kind);
+      const base =
+        params.systemPrompt.trim() ||
+        (kind === "portrait" ? PORTRAIT_EXPAND_PROMPT : TOKEN_EXPAND_PROMPT);
+      const input = `Description: ${description}\n\nCharacter sheet:\n${notes}`;
+      const written = await expandPrompt(input, `${base}\n\n${SHEET_NOTES_INSTRUCTION}`);
+      // expandPrompt hands its input back when there is no chat model or the call failed; raw
+      // sheet text is a poor image prompt, so fall back to the description alone.
+      if (written !== input) {
+        subject = written;
+        usedSheet = true;
+      }
+    }
+  }
+  const starter = opts.useStarter ? await starterImage(currentValue(token, kind) as string) : null;
+  const result = await generateSceneImage(subject, {
+    kind,
+    expanded: usedSheet,
+    references: starter ? [starter] : undefined,
+  });
   const { blob, ext } = await transcodeImage(result.src, { format: "webp" });
   const path = await saveMedia(blob, description.slice(0, 40) || kind, {
     subfolder: meta.subfolder,
     ext,
   });
   if (!path) throw new Error("The image was generated but could not be saved.");
-  return path;
+  return { path, usedSheet, usedStarter: Boolean(result.usedReference) };
 }
 
 /** An image path this module wrote into this world's media folder; nothing else may be saved. */

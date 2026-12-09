@@ -217,8 +217,11 @@ find in commit history, the changelog, or a backup of another module.
 ### Standing "do not" list
 
 - Do not add game-system knowledge to this module: no spell or feat names, no condition rules,
-  no dnd5e data paths beyond the guarded, omit-when-absent display reads already in
-  `src/combat/tracker.ts` and `src/tipster/scene.ts`. **System-specific verbs go in the verb
+ no dnd5e data paths beyond the guarded, omit-when-absent display reads already in
+ `src/combat/tracker.ts` and `src/tipster/scene.ts`, and the two item reads in
+ `src/actors/sheet.ts` (`system.equipped === true`, numeric `system.quantity`; 2026-12-09). The
+ sheet reader itself is schema-driven — it walks the actor's own DataModel and uses each field's
+ own label — so it names no system path. **System-specific verbs go in the verb
   pack module, never here.** A core verb that needs a system path is a system verb.
 - Do not let a verb read a die, a chat card verdict, an AC, a DC or a rule. A verb takes an
   instruction and executes it. If the instruction is "apply the damage from that card", the
@@ -369,6 +372,23 @@ item 4).
   (`isOwnMediaPath`), and rate-limits generation to one per player per 15 s. Voice Test plays on
   the player's own client. Toggle changes re-render every client's toolbar (`onChange` →
   `ui.controls.render({reset: true})`).
+  **0.9.3 — Generate inputs (decided 2026-12-09):** two boxes, both on by default, each greyed with
+  the reason when it cannot apply. *Use the character sheet*: `actors/sheet.ts` walks the actor's
+  DataModel schema for labelled `StringField` / `HTMLField` prose (skipping ids, paths, colours,
+  choice fields, formulas, `@` refs, lowercase single-word keys like `dex` / `ft`, and every
+  `.secret` section) plus an inventory line (equipped first, physical items preferred); the
+  chat model rewrites description + sheet with the generator's expansion prompt +
+  `SHEET_NOTES_INSTRUCTION` (armour / clothing worn, one or two weapons). Needs a chat model;
+  forces that one rewrite even with the generator's expansion off. *Start from the current
+  picture*: the editor's current image, scaled to ≤1024 px and inlined as a webp data URL (an
+  https URL as-is if the canvas is tainted; default `.svg` / `icons/` skipped), sent as
+  `input_references: [{type: "image_url", image_url: {url}}]` with `STARTING_IMAGE_NOTE` leading
+  the prompt — only to an OpenRouter model whose `/images/models` entry lists `input_references`.
+  Both off: the typed description + the generator's own prompts, exactly as before. Portrait and
+  Token model lists show only models accepting a starting picture (64 of 68 on 2026-12-09); Scene
+  Art and Map lists now come from `/images/models` too (the route they call), not the chat
+  catalog's image modality. Live read-only check on Staging Area: Lily's notes carry red skin,
+  horns, tail, studded leather, sickle, dagger.
 - `src/verbs/` (0.9.0) — the hands: registry, fail-closed resolver, executor, ledger + undo,
   tiered manifest, 16 core GM verbs and 5 player verbs (READ FIRST items 4–5). `apps/ledger-app.ts`
   is the undo window.

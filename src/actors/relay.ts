@@ -33,6 +33,8 @@ export interface ArtOp {
   path?: string;
   voice?: ActorVoice;
   alsoSidebar?: boolean;
+  useSheet?: boolean;
+  useStarter?: boolean;
 }
 
 export interface ArtResult {
@@ -40,6 +42,9 @@ export interface ArtResult {
   requestId: string;
   ok: boolean;
   path?: string;
+  /** For a generate: whether the sheet and the starting image actually went in. */
+  usedSheet?: boolean;
+  usedStarter?: boolean;
   error?: string;
   /** Undo depth after a save or undo. */
   undo?: number;
@@ -140,8 +145,16 @@ export async function handleArtOp(op: ArtOp, user: any): Promise<ArtResult> {
         }
         lastGenerate.set(user.id, Date.now());
       }
-      const path = await generateArt(op.kind, description);
-      return reply({ ok: true, path });
+      const art = await generateArt(op.kind, description, token, {
+        useSheet: Boolean(op.useSheet),
+        useStarter: Boolean(op.useStarter),
+      });
+      return reply({
+        ok: true,
+        path: art.path,
+        usedSheet: art.usedSheet,
+        usedStarter: art.usedStarter,
+      });
     }
 
     if (op.op === "save") {

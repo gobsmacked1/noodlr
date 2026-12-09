@@ -10,6 +10,7 @@ import {
   fetchOpenRouterModels,
   fetchCustomModels,
   fetchOpenRouterVoices,
+  fetchOpenRouterImageModelIds,
 } from "../providers/models";
 import { fetchVoiceList } from "../media/tts";
 
@@ -34,6 +35,18 @@ const FEATURE_QUERY: Record<string, { modality: string; sort: string }> = {
 
 function featureQuery(feature: string): { modality: string; sort: string } {
   return FEATURE_QUERY[feature] ?? { modality: "text", sort: "newest" };
+}
+
+/**
+ * OpenRouter model ids for a feature. The image generators call the `/images` route, so their
+ * lists come from its own catalog; Portrait and Token offer only models that accept a starting
+ * image, because their editors can send the character's current picture as one.
+ */
+async function openRouterModelsFor(feature: string): Promise<string[]> {
+  if (feature === "portrait" || feature === "token") return fetchOpenRouterImageModelIds(true);
+  if (feature === "image" || feature === "map") return fetchOpenRouterImageModelIds(false);
+  const { modality, sort } = featureQuery(feature);
+  return fetchOpenRouterModels(modality, sort);
 }
 
 /** Wire every feature block in a rendered window. */
@@ -120,8 +133,7 @@ function applyProviderVisibility(
 /** Auto-fill the feature's OpenRouter dropdown (cached) when OpenRouter is selected. */
 async function autoPopulateModels(feature: string, dl: HTMLDataListElement): Promise<void> {
   if (dl.childElementCount > 0) return;
-  const { modality, sort } = featureQuery(feature);
-  const models = await fetchOpenRouterModels(modality, sort);
+  const models = await openRouterModelsFor(feature);
   if (models.length > 0) fillDatalist(dl, models);
 }
 
@@ -192,11 +204,10 @@ async function onFetchModels(
 ): Promise<void> {
   const { provider, baseUrl, apiKey } = readBlockConfig(block);
   status.textContent = game.i18n.localize("NOODLR.Provider.Fetching");
-  const { modality, sort } = featureQuery(feature);
   const models =
     provider === "custom"
       ? await fetchCustomModels(baseUrl, apiKey)
-      : await fetchOpenRouterModels(modality, sort);
+      : await openRouterModelsFor(feature);
   if (models.length === 0) {
     status.textContent = game.i18n.localize("NOODLR.Provider.FetchNone");
     return;
