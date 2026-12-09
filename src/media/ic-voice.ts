@@ -1,4 +1,7 @@
-// Read in-character chat aloud. When a line is posted in character (Foundry's IC style: typed with
+// Read chat aloud: in-character lines in the speaker's voice, and (separately toggled) the GM's
+// untagged narration in the disembodied narrator voice (`narrationLine` below).
+//
+// In character: when a line is posted in character (Foundry's IC style: typed with
 // a token selected, or with /ic), the primary GM's client speaks it in that character's voice —
 // its own (the Voice editor), else its creature type's, else the default — and broadcasts it,
 // because players cannot upload the audio every client plays. Off by default: each line is a paid
@@ -12,11 +15,31 @@
 import { MODULE_ID } from "../constants";
 import { isPrimaryGM } from "../util/gm";
 import { visibleText } from "../actors/sheet";
-import { getTtsEnabled, getReadInCharacter } from "./config";
+import { getNarratorVoice, getReadInCharacter, getReadNarration, getTtsEnabled } from "./config";
 import { speakForActor } from "./creature-voice";
+import { speakShared, warnSpeechFailed } from "./tts";
 
 /** Longer lines are cut at a sentence end near this length: a speech, not an audiobook. */
 const MAX_CHARS = 400;
+
+/**
+ * Polyglot (detected, never required) scrambles a line for players whose characters don't speak its
+ * language; reading it aloud would hand them the original. Only lines in the world's default
+ * language — Polyglot's `defaultLanguage` setting, else "common" — or untagged lines are spoken.
+ */
+export function inCommonTongue(message: any): boolean {
+  const lang = String(message?.flags?.polyglot?.language ?? "")
+    .trim()
+    .toLowerCase();
+  if (!lang) return true;
+  let common = "common";
+  try {
+    common = String(game.settings.get("polyglot", "defaultLanguage") || "common").toLowerCase();
+  } catch {
+    // Polyglot not installed or setting unregistered: the tag is all we have.
+  }
+  return lang === common.trim();
+}
 
 /** What to say and who says it, or null when this message is not a spoken in-character line. */
 export function inCharacterLine(message: any): { text: string; actor: any } | null {
@@ -25,11 +48,39 @@ export function inCharacterLine(message: any): { text: string; actor: any } | nu
   if ((message.whisper?.length ?? 0) > 0 || message.blind) return null;
   if ((message.rolls?.length ?? 0) > 0) return null;
   if (message.flags?.[MODULE_ID]) return null;
+  if (!inCommonTongue(message)) return null;
   const ChatMessage = (globalThis as any).ChatMessage;
   const actor = ChatMessage?.getSpeakerActor?.(message.speaker) ?? null;
   if (!actor) return null;
   const text = clip(visibleText(String(message.content ?? "")));
   return text ? { text, actor } : null;
+}
+
+/** Markup a person types into chat (Foundry wraps it in <p>); anything else is some module's card. */
+const CARD_MARKUP = /<(?!\/?(?:p|br|em|strong|i|b|u|span|a)\b)[a-z]/i;
+
+/**
+ * The Gamemaster's narration: a public line a GM typed with no token selected, which Foundry
+ * stores in the plain style (an "in character" line without a speaker resolves to public). Not
+ * `/ooc`, emotes, whispers, rolls, anything with a speaking actor, noodlr's own cards (Polly's
+ * mirrored narration is already spoken in her voice), or any module's card.
+ */
+export function narrationLine(message: any): string | null {
+  const OTHER = (globalThis as any).CONST?.CHAT_MESSAGE_STYLES?.OTHER ?? 0;
+  if (!message?.author?.isGM || message.style !== OTHER) return null;
+  if ((message.whisper?.length ?? 0) > 0 || message.blind) return null;
+  if ((message.rolls?.length ?? 0) > 0) return null;
+  // noodlr's own lines are spoken by their own path. Other modules' flags are NOT a reason to skip:
+  // some tag every typed message (Polyglot adds its language to chat).
+  if (message.flags?.[MODULE_ID]) return null;
+  if (!inCommonTongue(message)) return null;
+  // Typed chat is the base type; a system's chat cards have their own.
+  if (message.type && message.type !== "base") return null;
+  const ChatMessage = (globalThis as any).ChatMessage;
+  if (ChatMessage?.getSpeakerActor?.(message.speaker)) return null;
+  const html = String(message.content ?? "");
+  if (CARD_MARKUP.test(html)) return null;
+  return clip(visibleText(html)) || null;
 }
 
 function clip(text: string): string {
@@ -42,8 +93,17 @@ function clip(text: string): string {
 /** Hook chat creation. Every client registers; only the primary GM speaks, once for the table. */
 export function initInCharacterSpeech(): void {
   Hooks.on("createChatMessage", (message: any) => {
-    if (!getReadInCharacter() || !getTtsEnabled() || !isPrimaryGM()) return;
-    const line = inCharacterLine(message);
-    if (line) void speakForActor(line.text, line.actor, { shared: true });
+    if (!getTtsEnabled() || !isPrimaryGM()) return;
+    if (getReadInCharacter()) {
+      const line = inCharacterLine(message);
+      if (line) {
+        void speakForActor(line.text, line.actor, { shared: true });
+        return;
+      }
+    }
+    if (getReadNarration()) {
+      const text = narrationLine(message);
+      if (text) void speakShared(text, getNarratorVoice()).catch(warnSpeechFailed);
+    }
   });
 }

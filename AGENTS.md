@@ -409,6 +409,17 @@ item 4).
   the author's assigned character misattributes. Foundry 14 has no `/say` command (`/ic`, `/ooc`,
   `/emote`|`/em`|`/me`, `/w`, `/gm`, `/reply`, `/players`, rolls, `/macro`); a `/say` error comes
   from another module.
+  **0.9.6:** the default voice (`tts.voice`) is now labelled as the assistant's ("Polly Histor's
+  voice": her replies, Ask the Table answers, and characters without a voice). A separate
+  **Gamemaster narrator voice** (`tts.narratorModel` / `tts.narratorVoice` / `tts.narratorPitch`,
+  blank = the default voice) speaks the GM's untagged narration when `tts.readNarration` is on
+  (default off): `narrationLine` = GM author, style OTHER (core resolves an IC line with no
+  speaker to public, i.e. OTHER; only the `/ooc` command makes OOC — v14's mode selector has no
+  OOC), public, no rolls, no speaking actor, `type` "base", no card markup, no `flags.noodlr`
+  (Polly's mirrored narration is spoken by the chat panel). **Other modules' flags are not a skip
+  reason**: Polyglot tags typed IC/OOC chat with `flags.polyglot.language`. Both readers skip a line
+  whose Polyglot language is not Polyglot's `defaultLanguage` (else "common") — speaking it would
+  undo Polyglot's scrambling for players who don't know the language.
 - `src/verbs/` (0.9.0) — the hands: registry, fail-closed resolver, executor, ledger + undo,
   tiered manifest, 16 core GM verbs and 5 player verbs (READ FIRST items 4–5). `apps/ledger-app.ts`
   is the undo window.

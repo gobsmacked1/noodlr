@@ -11,7 +11,7 @@ g.DOMParser = class {
   }
 };
 
-const { inCharacterLine } = await import("../src/media/ic-voice");
+const { inCharacterLine, narrationLine } = await import("../src/media/ic-voice");
 
 const msg = (over: Record<string, unknown> = {}) => ({
   style: 2,
@@ -40,9 +40,71 @@ test("emotes, out-of-character, whispers, blind, rolls and noodlr's own cards ar
   assert.equal(inCharacterLine(msg({ speaker: { alias: "Narrator" } })), null, "no actor");
 });
 
+test("a line in a language Polyglot hides from some players is never read aloud", () => {
+  g.game = { settings: { get: () => "common" } };
+  assert.notEqual(inCharacterLine(msg({ flags: { polyglot: { language: "common" } } })), null);
+  assert.equal(inCharacterLine(msg({ flags: { polyglot: { language: "infernal" } } })), null);
+  g.game = {
+    settings: {
+      get: () => {
+        throw new Error("not registered");
+      },
+    },
+  };
+  assert.equal(inCharacterLine(msg({ flags: { polyglot: { language: "elvish" } } })), null);
+  assert.notEqual(inCharacterLine(msg()), null, "no Polyglot tag: spoken");
+});
+
 test("a long speech is cut at a sentence end", () => {
   const long = `${"The ridge is held by goblins. ".repeat(20)}Retreat now!`;
   const line = inCharacterLine(msg({ content: long }));
   assert.ok((line?.text.length ?? 0) <= 400);
   assert.ok(line?.text.endsWith("."));
+});
+
+const gmLine = (over: Record<string, unknown> = {}) => ({
+  style: 0,
+  author: { isGM: true },
+  whisper: [],
+  blind: false,
+  rolls: [],
+  flags: {},
+  speaker: { alias: "Gamemaster" },
+  content: "<p>The torches gutter as a cold wind sweeps through the hall.</p>",
+  ...over,
+});
+
+test("a GM's untagged public line is narration", () => {
+  assert.equal(
+    narrationLine(gmLine()),
+    "The torches gutter as a cold wind sweeps through the hall.",
+  );
+  assert.equal(
+    narrationLine(gmLine({ flags: { polyglot: { language: "common" } } })) !== null,
+    true,
+    "Polyglot tags typed chat; that is still narration",
+  );
+});
+
+test("players, /ooc, emotes, whispers, rolls, speakers, cards and noodlr's own lines are not narration", () => {
+  assert.equal(narrationLine(gmLine({ author: { isGM: false } })), null, "a player");
+  assert.equal(narrationLine(gmLine({ style: 1 })), null, "/ooc");
+  assert.equal(narrationLine(gmLine({ style: 3 })), null, "emote");
+  assert.equal(narrationLine(gmLine({ style: 2, speaker: { actor: "h1" } })), null, "in character");
+  assert.equal(narrationLine(gmLine({ speaker: { actor: "h1" } })), null, "has a speaker");
+  assert.equal(narrationLine(gmLine({ whisper: ["p1"] })), null, "whisper");
+  assert.equal(narrationLine(gmLine({ rolls: [{}] })), null, "roll");
+  assert.equal(
+    narrationLine(gmLine({ flags: { noodlr: { dmNarration: true } } })),
+    null,
+    "Polly's mirror",
+  );
+  assert.equal(narrationLine(gmLine({ type: "usage" })), null, "a system's card type");
+  assert.equal(
+    narrationLine(
+      gmLine({ content: '<div class="dnd5e2 chat-card"><header>Fireball</header></div>' }),
+    ),
+    null,
+    "card markup",
+  );
 });

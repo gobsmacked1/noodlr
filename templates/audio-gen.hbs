@@ -24,10 +24,40 @@
     {{> noodlrProviderBlock tts}}
 
     <div class="noodlr-field">
-      <label>{{localize "NOODLR.Media.TtsVoice.Name"}}</label>
-      <p class="notes">{{localize "NOODLR.Media.TtsVoice.Hint"}}</p>
+      <label>{{assistantVoiceLabel}}</label>
+      <p class="notes">{{assistantVoiceHint}}</p>
       <input type="text" name="tts.voice" value="{{ttsVoice}}" autocomplete="off" />
     </div>
+
+    {{! The Gamemaster narrator: a separate, disembodied voice for the GM's own untagged lines. }}
+    <div class="noodlr-field noodlr-narrator">
+      <label>{{localize "NOODLR.Media.Narrator.Name"}}</label>
+      <p class="notes">{{assistantNarratorHint}}</p>
+      <div class="noodlr-inline-controls">
+        <input type="text" name="tts.narratorModel" value="{{narratorModel}}" placeholder="{{ttsModel}}"
+          list="noodlr-narrator-models" autocomplete="off" />
+        <button type="button" data-action="fetchNarratorModels"><i class="fa-solid fa-arrows-rotate"></i> {{localize "NOODLR.Provider.FetchModels"}}</button>
+      </div>
+      <datalist id="noodlr-narrator-models"></datalist>
+      <div class="noodlr-inline-controls">
+        <input type="text" name="tts.narratorVoice" value="{{narratorVoice}}" placeholder="{{localize 'NOODLR.Media.Narrator.VoicePlaceholder'}}"
+          list="noodlr-narrator-voices" autocomplete="off" />
+        <button type="button" data-action="fetchNarratorVoices"><i class="fa-solid fa-arrows-rotate"></i> {{localize "NOODLR.Provider.FetchVoices"}}</button>
+      </div>
+      <datalist id="noodlr-narrator-voices"></datalist>
+      <div class="noodlr-inline-controls">
+        <label>{{localize "NOODLR.ActorEditor.Pitch"}}</label>
+        <input type="number" name="tts.narratorPitch" value="{{narratorPitch}}" min="-50" max="50" step="1" />
+        <button type="button" data-action="testNarrator"><i class="fa-solid fa-volume-high"></i> {{localize "NOODLR.ActorEditor.Test"}}</button>
+      </div>
+      <p class="noodlr-test-status" data-role="narrator-status" aria-live="polite"></p>
+    </div>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="tts.readNarration" {{#if ttsReadNarration}}checked{{/if}} />
+      {{localize "NOODLR.Media.TtsReadNarration.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Media.TtsReadNarration.Hint"}}</p>
 
     {{> noodlrPromptField ttsInstructions}}
 

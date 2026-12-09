@@ -161,6 +161,10 @@ export function registerMediaSettings(): void {
   game.settings.register(MODULE_ID, M.ttsPitchSupported, { ...worldBool, default: false });
   game.settings.register(MODULE_ID, M.ttsCreatureVoices, { ...worldStr, default: "{}" });
   game.settings.register(MODULE_ID, M.ttsReadInCharacter, { ...worldBool, default: false });
+  game.settings.register(MODULE_ID, M.ttsReadNarration, { ...worldBool, default: false });
+  game.settings.register(MODULE_ID, M.ttsNarratorModel, { ...worldStr, default: "" });
+  game.settings.register(MODULE_ID, M.ttsNarratorVoice, { ...worldStr, default: "" });
+  game.settings.register(MODULE_ID, M.ttsNarratorPitch, { ...worldNum, default: 0 });
   game.settings.register(MODULE_ID, M.ttsAllowPlayersVoice, {
     ...worldBool,
     default: false,
@@ -245,6 +249,20 @@ export function registerMediaSettings(): void {
     game.settings.register(MODULE_ID, key, { ...worldStr, default: promptDefault(key) });
   }
   game.settings.register(MODULE_ID, M.videoExpandPrompt, { ...worldBool, default: true });
+}
+
+export const getReadNarration = () =>
+  Boolean(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsReadNarration));
+
+/** The GM narrator's voice as speech options; blank fields mean "the default voice". */
+export function getNarratorVoice(): { model?: string; voice?: string; pitch: number } {
+  const g = (k: string) => String(game.settings.get(MODULE_ID, k) ?? "").trim();
+  const pitch = Math.round(Number(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsNarratorPitch)));
+  return {
+    model: g(MEDIA_SETTINGS.ttsNarratorModel) || undefined,
+    voice: g(MEDIA_SETTINGS.ttsNarratorVoice) || undefined,
+    pitch: Number.isFinite(pitch) ? Math.max(-50, Math.min(50, pitch)) : 0,
+  };
 }
 
 export const getReadInCharacter = () =>

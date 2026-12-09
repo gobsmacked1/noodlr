@@ -169,6 +169,12 @@ export const MEDIA_SETTINGS = {
   ttsAllowPlayersVoice: "tts.allowPlayersVoice",
   // Speak in-character chat lines aloud in the speaking character's voice (primary GM synthesizes).
   ttsReadInCharacter: "tts.readInCharacter",
+  // Speak the GM's untagged narration (typed with no token selected) in the narrator voice below.
+  ttsReadNarration: "tts.readNarration",
+  // The disembodied Gamemaster narrator's voice; blank model/voice fall back to the default voice.
+  ttsNarratorModel: "tts.narratorModel",
+  ttsNarratorVoice: "tts.narratorVoice",
+  ttsNarratorPitch: "tts.narratorPitch",
 } as const;
 
 /** RAG (noodlr-memory) settings keys. */

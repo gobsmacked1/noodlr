@@ -7,8 +7,16 @@ import { promptFieldView } from "../prompts/fields";
 import { getProviderView, saveProviderFromForm, type ProviderFormData } from "../providers/config";
 import { getFeatureConfig } from "../providers/config";
 import { isConfigured, resolveBaseUrl } from "../providers/types";
-import { synthesizeSpeech, TtsError } from "../media/tts";
+import { fetchVoiceList, speak, synthesizeSpeech, TtsError } from "../media/tts";
 import {
+  fetchCustomModels,
+  fetchOpenRouterModels,
+  fetchOpenRouterVoices,
+} from "../providers/models";
+import { localizeWithAssistant } from "../chat/assistant";
+import {
+  getNarratorVoice,
+  getReadNarration,
   getTtsEnabled,
   getTtsVoice,
   getTtsAutoRead,
@@ -50,6 +58,9 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
     },
     actions: {
       testTts: NoodlrAudioGenApp.#onTestTts,
+      fetchNarratorModels: NoodlrAudioGenApp.#onFetchNarratorModels,
+      fetchNarratorVoices: NoodlrAudioGenApp.#onFetchNarratorVoices,
+      testNarrator: NoodlrAudioGenApp.#onTestNarrator,
       openCreatureVoices: NoodlrAudioGenApp.#onOpenCreatureVoices,
       resetPromptField: NoodlrConfigApp.onResetPromptField,
     },
@@ -89,6 +100,14 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
       ttsPitchSupported: getTtsPitchSupported(),
       ttsAllowPlayersVoice: getActorVoiceAllowPlayers(),
       ttsReadInCharacter: getReadInCharacter(),
+      ttsReadNarration: getReadNarration(),
+      assistantVoiceLabel: localizeWithAssistant("NOODLR.Media.TtsVoice.Name"),
+      assistantVoiceHint: localizeWithAssistant("NOODLR.Media.TtsVoice.Hint"),
+      assistantNarratorHint: localizeWithAssistant("NOODLR.Media.Narrator.Hint"),
+      ttsModel: getFeatureConfig("tts").model,
+      narratorModel: String(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsNarratorModel) ?? ""),
+      narratorVoice: String(game.settings.get(MODULE_ID, MEDIA_SETTINGS.ttsNarratorVoice) ?? ""),
+      narratorPitch: getNarratorVoice().pitch,
       ttsInstructions: promptFieldView(MEDIA_SETTINGS.ttsInstructions),
       musicStyle: promptFieldView(MEDIA_SETTINGS.musicStyle),
 
@@ -128,6 +147,14 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
     await set(MEDIA_SETTINGS.ttsPitchSupported, Boolean(o.tts?.pitchSupported));
     await set(MEDIA_SETTINGS.ttsAllowPlayersVoice, Boolean(o.tts?.allowPlayersVoice));
     await set(MEDIA_SETTINGS.ttsReadInCharacter, Boolean(o.tts?.readInCharacter));
+    await set(MEDIA_SETTINGS.ttsReadNarration, Boolean(o.tts?.readNarration));
+    await set(MEDIA_SETTINGS.ttsNarratorModel, String(o.tts?.narratorModel ?? "").trim());
+    await set(MEDIA_SETTINGS.ttsNarratorVoice, String(o.tts?.narratorVoice ?? "").trim());
+    const pitch = Math.round(Number(o.tts?.narratorPitch));
+    await set(
+      MEDIA_SETTINGS.ttsNarratorPitch,
+      Number.isFinite(pitch) ? Math.max(-50, Math.min(50, pitch)) : 0,
+    );
 
     await set(MEDIA_SETTINGS.musicEnabled, Boolean(o.music?.enabled));
     await set(MEDIA_SETTINGS.musicChatTrigger, Boolean(o.music?.chatTrigger));
@@ -149,6 +176,61 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
 
     ui.notifications?.info(game.i18n.localize("NOODLR.Settings.Saved"));
     this.render();
+  }
+
+  /** The narrator fields as currently typed (no save needed to test or fetch). */
+  #narratorDraft(): { model: string; voice: string; pitch: number } {
+    const root = this.rootEl();
+    const v = (name: string) =>
+      root?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value?.trim() ?? "";
+    return {
+      model: v("tts.narratorModel"),
+      voice: v("tts.narratorVoice"),
+      pitch: Number(v("tts.narratorPitch")) || 0,
+    };
+  }
+
+  #narratorStatus(text: string): void {
+    const el = this.rootEl()?.querySelector<HTMLElement>('[data-role="narrator-status"]');
+    if (el) el.textContent = text;
+  }
+
+  static async #onFetchNarratorModels(this: NoodlrAudioGenApp): Promise<void> {
+    const cfg = getFeatureConfig("tts");
+    const models =
+      cfg.provider === "custom"
+        ? await fetchCustomModels(resolveBaseUrl(cfg), cfg.apiKey)
+        : await fetchOpenRouterModels("speech", "newest");
+    fillList(this.rootEl()?.querySelector("#noodlr-narrator-models"), models);
+    this.#narratorStatus(game.i18n.format("NOODLR.Provider.FetchOk", { count: models.length }));
+  }
+
+  static async #onFetchNarratorVoices(this: NoodlrAudioGenApp): Promise<void> {
+    const cfg = getFeatureConfig("tts");
+    const model = this.#narratorDraft().model || cfg.model;
+    const voices =
+      cfg.provider === "custom"
+        ? await fetchVoiceList(resolveBaseUrl(cfg), cfg.apiKey)
+        : await fetchOpenRouterVoices(model);
+    fillList(this.rootEl()?.querySelector("#noodlr-narrator-voices"), voices);
+    this.#narratorStatus(game.i18n.format("NOODLR.Provider.FetchOk", { count: voices.length }));
+  }
+
+  /** Speak the sample in the narrator voice as typed, on this machine only. */
+  static async #onTestNarrator(this: NoodlrAudioGenApp): Promise<void> {
+    const d = this.#narratorDraft();
+    const text = game.i18n.localize("NOODLR.Media.Narrator.Sample");
+    this.#narratorStatus(game.i18n.localize("NOODLR.Media.Narrator.Testing"));
+    try {
+      await speak(text, {
+        model: d.model || undefined,
+        voice: d.voice || undefined,
+        pitch: d.pitch,
+      });
+      this.#narratorStatus("");
+    } catch (err) {
+      this.#narratorStatus(err instanceof Error ? err.message : String(err));
+    }
   }
 
   static #onOpenCreatureVoices(): void {
@@ -208,4 +290,15 @@ export class NoodlrAudioGenApp extends NoodlrConfigApp {
       }
     }
   }
+}
+
+function fillList(dl: Element | null | undefined, values: string[]): void {
+  if (!dl) return;
+  dl.replaceChildren(
+    ...values.map((v) => {
+      const o = document.createElement("option");
+      o.value = v;
+      return o;
+    }),
+  );
 }

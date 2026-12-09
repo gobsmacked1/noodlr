@@ -2,6 +2,19 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.9.6
+
+**A narrator voice of your own.** Audio Generation now separates **Polly Histor's voice** (her replies,
+the players' Ask the Table answers, and characters without a voice) from a new **Gamemaster narrator
+voice** — speech model, voice and pitch, with Fetch and Test. Turn on **Read the Gamemaster's
+narration aloud** and whatever you type in chat with no token selected is spoken to the table in
+that disembodied voice. Out-of-character (`/ooc`) lines, emotes, whispers, rolls and other modules'
+chat cards stay silent. Off by default.
+
+**Polyglot respected.** If you use Polyglot, a line spoken in a language other than the common
+tongue is no longer read aloud — doing so would reveal it to players whose characters can't
+understand it.
+
 ## 0.9.5
 
 **Tokens with real transparent backgrounds.** Generated tokens used to come out on white, grey, or a
