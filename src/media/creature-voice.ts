@@ -99,10 +99,31 @@ export function resolveVoiceForActor(actor: unknown): CreatureVoice | null {
 }
 
 /**
- * Speak text in the actor's own voice (set in the Voice editor), else its creature type's voice,
- * else the default — always with NO narration style: a character speaks as itself, not as Polly
- * or the narrator. `shared` plays it on every client (honouring the broadcast toggle); otherwise
- * only here.
+ * The voice an actor speaks in, most specific first (decided by the user 2026-12-09):
+ *   1. its own voice (Voice editor) — e.g. the goblin boss among a horde — with no narration style;
+ *   2. its creature type's voice — the rest of the horde — with no narration style;
+ *   3. nothing defined: the assistant (Polly) entirely, her voice AND her narration style.
+ * Undefined fields fall through to the assistant's: `instructions` undefined = her style.
+ */
+export function voiceFor(
+  actor: unknown,
+  ownVoice: { model: string; voice: string } | null,
+): { voice?: string; model?: string; instructions?: string } {
+  if (ownVoice) {
+    return {
+      voice: ownVoice.voice || undefined,
+      model: ownVoice.model || undefined,
+      instructions: "",
+    };
+  }
+  const creature = resolveVoiceForActor(actor);
+  if (creature?.voice) return { voice: creature.voice, instructions: "" };
+  return {};
+}
+
+/**
+ * Speak text as an actor, in the voice `voiceFor` picks. `shared` plays it on every client
+ * (honouring the broadcast toggle); otherwise only here.
  */
 export async function speakForActor(
   text: string,
@@ -111,13 +132,7 @@ export async function speakForActor(
 ): Promise<void> {
   const { speak, speakShared, warnSpeechFailed } = await import("./tts");
   const { actorVoiceOf } = await import("../actors/art");
-  const own = actorVoiceOf(actor);
-  const cv = own ?? resolveVoiceForActor(actor);
-  const voice = {
-    voice: cv?.voice || undefined,
-    model: own?.model || undefined,
-    instructions: "",
-  };
+  const voice = voiceFor(actor, actorVoiceOf(actor));
   try {
     await (opts.shared ? speakShared : speak)(text, voice);
   } catch (err) {

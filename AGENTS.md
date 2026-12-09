@@ -436,8 +436,8 @@ item 4).
   | GM co-pilot chat-panel replies (`tts.autoRead`) | Gamemaster narrator (`getNarratorVoice()`) |
   | GM's typed narration in Foundry chat (`tts.readNarration`) | Gamemaster narrator |
   | Ask the Table answers to players | assistant (Polly): world model + `tts.voice` + `tts.instructions` |
-  | Automation (`api.speak`, future NPC banter) | assistant |
-  | Characters' own lines (IC chat, `say` verb, Voice editor Test) | own voice → creature type → default, **no style** (`instructions: ""`) |
+  | Automation with no speaker (`api.speak(text)`) | assistant |
+  | Anything spoken *as an actor* (IC chat, `say` verb, `api.speak(text, actor)`, future NPC banter) | `voiceFor()`: own voice → creature-type voice (both with **no style**) → nothing defined: the assistant's voice **and** style |
 
   `SpeechOptions.instructions`: undefined = the assistant's style, "" = none, text = that style.
   Defaults: assistant style after Loki, narrator style after Crom (`NARRATOR_INSTRUCTIONS_DEFAULT`,

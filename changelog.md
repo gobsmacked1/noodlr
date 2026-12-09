@@ -9,8 +9,10 @@ All notable changes to Noodlr, newest first. Written for GMs rather than develop
 **Polly Histor's voice** (her own speech model, voice, narration style and Test) and the
 **Gamemaster narrator voice** (its model, voice, its own narration style, Test, and both read-aloud
 switches). The narrator now reads your co-pilot's replies as well as your typed narration; Polly
-speaks the players' Ask the Table answers and anything automation says. Characters speaking their
-own lines use their own voice with no narrator styling. New default styles: Polly after Loki, the
+speaks the players' Ask the Table answers and anything automation says. A character always speaks in
+the most specific voice it has: its own (a goblin boss), else its creature type's (the rest of the
+horde) — with no narrator styling — and only a character with no voice at all falls back to Polly.
+Macros can speak as a character too: `game.modules.get("noodlr").api.speak(text, actor)`. New default styles: Polly after Loki, the
 narrator after Crom — a world still using the old default style gets the new one; a style you
 edited is left alone.
 

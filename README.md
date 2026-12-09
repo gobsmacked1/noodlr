@@ -275,6 +275,7 @@ noodlr.openTextGen();         // settings windows: also openAudioGen, openImageG
 noodlr.openLorebook();
 noodlr.openRagBrowser();      // Memory browser
 noodlr.speak("The tavern door creaks open.");
+noodlr.speak("You'll never take me alive!", token); // as a character, in its own voice
 await noodlr.generateSceneImage("a rain-lashed harbor at dusk");
 await noodlr.generateMusic("a slow dirge for a funeral procession");
 noodlr.togglePushToLog();
