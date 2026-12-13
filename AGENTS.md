@@ -325,9 +325,24 @@ item 4).
   `noodlr-rules-corpus` miner, capability caches, sheet censuses, `noodlrHooks.*` probes — was
   deleted on 2026-12-07 at the user's instruction. If you find a reference to one, it is stale.
 - `C:\Project\noodlr-host\` — the headless-GM host service (READ FIRST item 5, step 6; created
-  2026-12-13; public repo `github.com/gobsmacked1/noodlr-host`, v0.1.0 released the same day). Today only `measure.mjs`: logs the bot user
-  in headless, reports role / permissions / canvas / WebGL, samples CPU and memory from `/proc`,
-  changes nothing. **Deploys to `/opt/noodlr-host`, mirroring noodlr-memory (user's decision
+  2026-12-13; public repo `github.com/gobsmacked1/noodlr-host`). **v0.2.0 (2026-12-13) is the
+  service, installed and running on DEMIURGE** (`noodlr-gm.service`, enabled; `/opt/noodlr-host` is
+  a git checkout, updates are `git pull && npm ci`). `gm-host.mjs` waits for `/api/status`
+  `active`, logs in from `/join`, health-checks every 30 s (world, page, `game.socket.connected`),
+  logs primary/standby changes, reconnects with backoff (15 s doubling to 10 min; a 401/403 waits
+  10 min), recycles the browser daily only when nobody else is connected, forwards page errors and
+  failed-request URLs to the journal (deduplicated per 10 min). Exit 2 = incomplete `.env`
+  (`RestartPreventExitStatus=2`). `bin/noodlr-maint on|off|status` (symlinked into
+  `/usr/local/bin`, `on`/`off` need sudo): the `MAINTENANCE` file + `systemctl stop/start`, and
+  with `FOUNDRY_OPTIONS_JSON` in `.env` it removes / restores `"world"` in Foundry's
+  `options.json` (written back two-space-indented, in place so the owner survives). Tested on the
+  host: connects as primary when alone, recovers from a killed browser in ~20 s, stops within one
+  health check of the switch. `measure.mjs` stays as the read-only check (stop the service first).
+  Known third-party noise on every fresh client: Heroes of the Borderlands throws two null errors
+  at load; 404s for `ddb-dice/registry.json` (D&D Beyond Importer) and
+  `bbmm-data/keybind-locks.json` (Big Bad Module Manager). Never `pkill -f` a pattern that also
+  appears in your own shell's command line (it killed the test's ssh shell once).
+  **Deploys to `/opt/noodlr-host`, mirroring noodlr-memory (user's decision
   2026-12-13):** same `noodlr` system user, credentials in `/opt/noodlr-host/.env` (mode 600,
   never committed), `PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers` (the user's home is
   `/opt/noodlr-memory`), browser profile in `state/`, maintenance flag `MAINTENANCE` in the same
