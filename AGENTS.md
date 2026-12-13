@@ -325,7 +325,7 @@ item 4).
   `noodlr-rules-corpus` miner, capability caches, sheet censuses, `noodlrHooks.*` probes — was
   deleted on 2026-12-07 at the user's instruction. If you find a reference to one, it is stale.
 - `C:\Project\noodlr-host\` — the headless-GM host service (READ FIRST item 5, step 6; created
-  2026-12-13, local git only, no GitHub remote yet). Today only `measure.mjs`: logs the bot user
+  2026-12-13; public repo `github.com/gobsmacked1/noodlr-host`, v0.1.0 released the same day). Today only `measure.mjs`: logs the bot user
   in headless, reports role / permissions / canvas / WebGL, samples CPU and memory from `/proc`,
   changes nothing. **Deploys to `/opt/noodlr-host`, mirroring noodlr-memory (user's decision
   2026-12-13):** same `noodlr` system user, credentials in `/opt/noodlr-host/.env` (mode 600,
@@ -352,6 +352,9 @@ item 4).
   | Chromium headless shell, SwiftShader | 20 | avg 822 % | ~1.9 GB | 61 s |
   | Firefox headed under Xvfb, llvmpipe | 3 | avg 875 % | ~2.7–3.0 GB | 25 s |
 
+  With nobody else connected the bot became primary GM and stayed so for the minute, same cost,
+  no console errors from noodlr; a fresh client also logs two load errors from the Heroes of the
+  Borderlands adventure module (not ours) and two unidentified 404s.
   So: GPU Chromium with the canvas **on** (the canvas costs ~15 points of one core and keeps
   every canvas-dependent behaviour working). RSS is summed across processes and over-counts shared
   pages. **Foundry on DEMIURGE listens only on a Unix socket** (`--socket=
