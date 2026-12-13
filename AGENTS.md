@@ -194,9 +194,22 @@ find in commit history, the changelog, or a backup of another module.
      Replacement setting; transfer-effect durations no longer run; `ATL.*` keys become `token.*`).
      Step 7 (item 5) is no longer blocked by Midi; it is gated by sequence only.
 
-8. **`noodlr-hooks-55e` is archived read-only on GitHub (2026-09-20), not deleted.** Its
-   integration inside noodlr was removed in v0.8.0 (done record below). Two salvage lists, both
-   by *behavioural description* re-verified against current source, never by copy-paste:
+8. **`noodlr-hooks-55e` no longer exists — the user deleted the GitHub repo (confirmed
+   2026-12-13; it was archived 2026-09-20, deleted later), and there is no local clone.** Its
+   integration inside noodlr was removed in v0.8.0 (done record below). The lists below are now
+   *descriptions of behaviour* to rebuild from, re-verified against current source; the files
+   they name cannot be read. The only surviving code is the **pre-split** version in this repo's
+   history: `git show 25c9288~1:src/combat/auto/<file>` (`encounter.ts` — fled / surrendered /
+   mercy outcomes, hostile→neutral disposition, a resolution card; `planner.ts` — a desperate
+   NPC weighing surrender against flight; `tiers.ts` — cognition tiers; flight/surrender/mercy
+   added in `f1668f8`, 2026-08-02). It is dnd5e-bound (`dnd5e-rewards` XP and party-gear
+   forfeit) and is reference only.
+   **Direction (user, 2026-12-13):** after the basic roadmap ships, maybe a *system-agnostic,
+   rudimentary* NPC flee / surrender / mercy layer built on verbs that already exist (move a
+   token, change disposition, banter through `say`). **Perception / detection is not ours to
+   build** — the table runs mature community modules for it (Vision 5e, Perceptive, Stealthy);
+   their gap is that spotting does not start initiative, which an event-driven GM (item 5, step
+   5) could notice and act on. The two former salvage lists:
    - **For the verb layer (step 1, 4):** `src/core/movement.ts` (`TokenDocument#move` returns
      `false` silently on four paths; a move `=== true` is not proof of movement — verify
      `doc._source.x/y`; a Region-paused move never settles, race it against a timeout),
@@ -210,9 +223,7 @@ find in commit history, the changelog, or a backup of another module.
      weighted choice), per-creature perception sweep, awareness, flee / surrender / mercy, banter.
      Built on `MidiQOL.completeActivityUse` for execution, announce-only fallback without midi.
      **Not before Midi QoL declares dnd5e 6.x, and not inside this repo.**
-   - The hooks `AGENTS.md` carries the tombstone and the same two lists. Its body is a history
-     of dnd5e internals this module must not learn; read it only for a specific API fact you are
-     about to re-verify.
+   - The hooks `AGENTS.md` (with its tombstone and these lists) went with the repo.
 
 ### Standing "do not" list
 
@@ -304,9 +315,9 @@ item 4).
   verb against it. **The copy deliberately excludes the server's `Config/` (license key, admin
   key) and `worlds/` (world settings hold API keys); never copy those into this folder.** It is
   a snapshot: re-copy `app/` and `data/Data/modules/` after a Foundry or module update.
-- `noodlr-hooks-55e` — **archived read-only** on GitHub (2026-09-20); not checked out locally
-  (`gh repo clone gobsmacked1/noodlr-hooks-55e` when step 1 needs the salvage list in READ FIRST
-  item 8). Nothing here imports from it. Every other hooks-era artifact — the local
+- `noodlr-hooks-55e` — **deleted** (GitHub repo gone, no local clone; READ FIRST item 8 says
+  what survives in this repo's history). Nothing here imports from it. Every other hooks-era
+  artifact — the local
   `noodlr-rules-corpus` miner, capability caches, sheet censuses, `noodlrHooks.*` probes — was
   deleted on 2026-12-07 at the user's instruction. If you find a reference to one, it is stale.
 - `C:\Project\noodlr.code-workspace` — the editor workspace; its folder paths are relative to
@@ -695,7 +706,7 @@ ride alongside it.
    hatch). Perception is computed on the asking player's client (`token.isVisible` is authoritative
    there) and validated on the GM. The resolver reads Regions / Notes / Drawings by name. Since
    dnd5e 6.0.4 a token's sense-derived `sight` also carries the vision mode's own defaults; a
-   hand-built vision source (hooks salvage, `sight.ts`) must read the token's prepared `sight`,
+   hand-built vision source (as the deleted hooks module's `sight.ts` built) must read the token's prepared `sight`,
    never `_source.sight`.
 6. ~~Prompt defaults~~ — done 2026-12-07 (v0.8.4): every field has real default text, each image
    generator its own. The verb manifest is a *new* prompt block, not one of these fields.
@@ -741,8 +752,9 @@ ride alongside it.
 8. **1.0.0** at the definition above (steps 1–4 smoke-tested).
 9. **Steps 5–6 — event-driven GM, headless host process; 2.0.0.**
 10. **Step 7 — unattended combat**: Midi QoL 14.6.0 declares dnd5e 6.x (2026-10-04), so the
-    trigger has fired; it still follows steps 1–6. Then the tactics module (READ FIRST item 8),
-    built against Midi 14.6.x, which executes through the verb layer.
+    trigger has fired; it still follows steps 1–6. Then, if at all, a rudimentary
+    system-agnostic flee / surrender / mercy layer (READ FIRST item 8) executing through the verb
+    layer; perception stays with the community modules.
 
 Parked ideas live in `IDEAS.md`. Rules-automation ideas were removed from it on 2026-09-19.
 
