@@ -324,6 +324,13 @@ item 4).
   artifact — the local
   `noodlr-rules-corpus` miner, capability caches, sheet censuses, `noodlrHooks.*` probes — was
   deleted on 2026-12-07 at the user's instruction. If you find a reference to one, it is stale.
+- `C:\Project\noodlr-host\` — the headless-GM host service (READ FIRST item 5, step 6; created
+  2026-12-13, local git only, no GitHub remote yet). Today only `measure.mjs`: logs the bot user
+  in headless, reports role / permissions / canvas / WebGL, samples CPU and memory from `/proc`,
+  changes nothing. Credentials come from `/etc/noodlr/gm-host.env` (never committed). The bot
+  user on the test world is **Noodlr** (ASSISTANT, id `0qznnuEpCbddb6KL`); with the GM offline it
+  outranks the human ASSISTANT Bebe on the id tie-break, so autopilot must check for any human
+  GM-role user online, not trust the election alone.
 - `C:\Project\noodlr.code-workspace` — the editor workspace; its folder paths are relative to
   `C:\Project\` (`noodlr-main`, `noodlr-memory`, `noodlr-vtt`, `_research`).
 - Planned, not yet created: `noodlr-tools-dnd5e` — the first verb pack module (READ FIRST item 5,
