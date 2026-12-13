@@ -141,7 +141,10 @@ find in commit history, the changelog, or a backup of another module.
       connected, pause when the last leaves, one chat line on take-over / hand-back (flag
       `flags.noodlr.host`, not repeated when the newest such line already says it), each a world
       toggle (`host.unpause` / `host.repause` / `host.announce`, Text Generation window). A human GM
-      present decides the pause. Pausing is not a verb (no document, no ledger). Still to come:
+      present decides the pause. Pausing is not a verb (no document, no ledger). **Verified at
+      the table 2026-12-13 (user):** with no GM online a player joined, the world unpaused, the
+      player chatted with Polly (answered by the bot as primary GM) and two players' `/ic` lines
+      were spoken in their distinct voices. Still to come:
       step 5's event-driven initiative. Originally planned as a systemd unit that
       logs in as a dedicated bot User, unpauses, and stays. **Election fact (core source,
       `Users#getDesignatedUser`): `activeGM` is the active GM-role user with the highest role, ties
