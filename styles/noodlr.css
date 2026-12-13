@@ -149,11 +149,6 @@
   margin-top: 0.35rem;
   font-size: 0.9em;
 }
-.noodlr-map-scene {
-  width: auto;
-  margin-top: 0.35rem;
-}
-
 /* Actor editors (portrait / token / voice). */
 .noodlr-actor-editor .window-content {
   padding: 0.5rem 0.75rem;

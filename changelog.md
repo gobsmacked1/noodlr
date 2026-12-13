@@ -2,6 +2,27 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.11.0
+
+**The bot can run the table on its own while you are away.** With noodlr-host minding the table
+and the new switch on (Text Generation settings, "When no Gamemaster is online", off by default
+because every reaction is a paid model call), it narrates as the Gamemaster would when:
+
+- **a player joins**: a welcome and a short reminder of where things stand for their character;
+- **a character walks into a place you prepared**: add the new **"Noodlr: describe on entry"**
+  behaviour to a region and write a note about the place; the bot narrates what the character
+  notices, revealing only what they would;
+- **a player opens a door**: what the opening reveals, kept to atmosphere unless something is known;
+- **the table goes quiet**: one gentle prompt after a set number of minutes.
+
+It reads only what players may know, may only speak as a character, whisper, show a journal or
+picture, or switch a light (all recorded and undoable), stays out of combat, and is capped at 60
+model calls an hour by default. Each moment has its own toggle.
+
+**Maps are handouts.** The Map generator's "Create scene" button and the disabled "Upscale to 4x"
+option are gone: generated maps are pictures for players, and turning maps into walkable scenes
+is left to the dedicated tools that already do it well.
+
 ## 0.10.0
 
 **Noodlr can mind the table while you are away.** With [noodlr-host](https://github.com/gobsmacked1/noodlr-host)

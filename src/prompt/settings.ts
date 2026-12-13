@@ -70,6 +70,10 @@ export function registerPromptSettings(): void {
     SETTINGS.hostUnpause,
     SETTINGS.hostRepause,
     SETTINGS.hostAnnounce,
+    SETTINGS.autopilotArrival,
+    SETTINGS.autopilotRegion,
+    SETTINGS.autopilotIdle,
+    SETTINGS.autopilotDoor,
   ]) {
     game.settings.register(MODULE_ID, key, {
       scope: "world",
@@ -78,6 +82,26 @@ export function registerPromptSettings(): void {
       default: true,
     });
   }
+
+  // The unattended GM spends money on its own, so it starts switched off.
+  game.settings.register(MODULE_ID, SETTINGS.autopilotEnabled, {
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+  game.settings.register(MODULE_ID, SETTINGS.autopilotMaxPerHour, {
+    scope: "world",
+    config: false,
+    type: Number,
+    default: 60,
+  });
+  game.settings.register(MODULE_ID, SETTINGS.autopilotIdleMinutes, {
+    scope: "world",
+    config: false,
+    type: Number,
+    default: 10,
+  });
 
   // JSON stores (config:false).
   game.settings.register(MODULE_ID, SETTINGS.lorebook, {

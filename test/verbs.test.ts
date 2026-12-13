@@ -86,6 +86,31 @@ test("a permitted verb runs, other directive kinds are ignored, and a runaway re
   assert.ok(results.every((r) => r.ok));
 });
 
+test("an allow-list hides other verbs from the manifest and refuses them in the executor", async () => {
+  ran = 0;
+  const limited: VerbContext = {
+    ...ctx("gm"),
+    allow: ["test_gm_only"],
+    autonomous: true,
+  };
+  const results = await executeActs(
+    [
+      act({ verb: "move_token", token: "Ogre", to: "Hall" }),
+      act({ verb: "test_gm_only", who: "x" }),
+    ],
+    limited,
+  );
+  assert.equal(results[0].ok, false, "move_token is outside the allow-list");
+  assert.match(results[0].summary, /not available here/);
+  assert.equal(results[1].ok, true);
+  assert.equal(ran, 1);
+
+  const manifest = buildVerbManifest(limited) ?? "";
+  assert.match(manifest, /minding the table/);
+  assert.match(manifest, /test_gm_only/);
+  assert.doesNotMatch(manifest, /move_token/);
+});
+
 test("nothing executes on a client that is not a GM", async () => {
   ran = 0;
   g.game.user.isGM = false;

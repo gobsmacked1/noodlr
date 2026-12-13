@@ -26,6 +26,13 @@ export interface VerbContext {
   source: string;
   /** The tokens the asker had selected (`speakingTokens`), already checked as theirs. */
   speakers?: any[];
+  /**
+   * When set, only these verbs exist for this request: the manifest lists no others and the
+   * executor refuses any other, whatever the model writes.
+   */
+  allow?: readonly string[];
+  /** No human gave this order: the bot minding the table chose it (manifest rules differ). */
+  autonomous?: boolean;
 }
 
 /**

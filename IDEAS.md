@@ -7,16 +7,10 @@ action-economy gaps, spellcasting prerequisites, turn scripts, reinforcements) l
 `noodlr-hooks-55e`. Rules enforcement is the community modules' job; see the "READ FIRST" section of
 `AGENTS.md` before adding anything of that shape here.
 
-- **Map upscaling (4x, seam-free).** Generate the base map, then upscale to a large,
-  high-detail battle map. Blocked: needs a dedicated super-resolution model (e.g.
-  Real-ESRGAN). OpenRouter offers none today (verified 2026-07-25), and a local GPU
-  upscaler / Python sidecar is off the table (no capable GPU; keep install one-step).
-  Cleanest path once available: one whole-image 4x super-res call to a super-res endpoint
-  (no client slicing needed); client-side overlap+blend tiling only as a fallback. A
-  disabled "Upscale to 4x (coming soon)" checkbox is shown in the Map generator config as a
-  placeholder. Revisit when OpenRouter (or an easy hosted endpoint) exposes upscaling.
-  Re-checked 2026-12-13: still no upscaler among 67 image models, but 18 generate at 4K and one at
-  8K, and Foundry accepts a grid as small as 20 px — generating at the target size beats upscaling.
+Pruned 2026-12-13 (user): map-to-scene work in every form (upscaling to battle maps, a layout-first map
+painter, furnishing imported walled scenes). Mature projects already generate and import maps; noodlr's
+Map generator makes player handouts, not walkable scenes. Do not re-propose it.
+
 - **An environment snapshot for bug reports.** None of the diagnostics reports the world. One
   `api.surveyEnvironment()` returning Foundry / system / module versions, the active RAG backend and
   its reachability, the provider slugs in use (never keys), and a dump of our own settings would
@@ -48,17 +42,6 @@ action-economy gaps, spellcasting prerequisites, turn scripts, reinforcements) l
   User's direction 2026-12-13 (`AGENTS.md` READ FIRST item 8): built from verbs that exist (move a
   token, flip disposition, `say` banter); perception stays with the community modules. One gap they
   leave that an event-driven GM could fill: a spotted creature does not start initiative.
-- **Bring a walled scene to life.** For any scene that already has walls (Dungeon Flow imports, the
-  installed map packs, adventure scenes): ingest its room journals into `gm_*` silos; create a named
-  Region per room from its notes so `move the ogre to room 4` resolves; on a GM's order, place an
-  encounter's actors by name (fail-closed) with `place_token`; trap spots as a named Region + GM
-  note (pause or scrolling text, resolution stays with the GM / modules); ambient sound per room.
-  All verbs, all ledgered, system-agnostic. Preferred over building map geometry ourselves.
-- **Layout-first AI map painter (parked 2026-12-13).** Model designs rooms / doors / lights as data,
-  code builds exact walls, a blueprint image is painted over by a reference-taking image model.
-  Parked because Dungeon Flow covers dungeons; revisit only for what it cannot make (towns,
-  wilderness, set pieces), and measure blueprint fidelity first. Tracing walls out of a painted
-  image with a vision model is rejected — a misplaced wall leaks vision silently.
 - **Host-level world snapshots as the last-resort undo.** A systemd timer + `rsync` of
   `Data/worlds/<id>/` before each session, kept N deep. Ops, not module code; write it into
   `DEPLOYMENT.md` in the memory repo (same host) when the headless GM (step 6) lands, because that is

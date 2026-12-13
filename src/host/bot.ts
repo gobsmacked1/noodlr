@@ -96,6 +96,12 @@ async function announce(state: HostState, gmName?: string): Promise<void> {
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
+let inChargeSince: number | null = null;
+
+/** When the bot last took charge, or null while a human GM is online (or not the bot at all). */
+export function botInChargeSince(): number | null {
+  return inChargeSince;
+}
 
 async function evaluate(): Promise<void> {
   const others = otherGms();
@@ -106,6 +112,8 @@ async function evaluate(): Promise<void> {
     unpause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostUnpause)),
     repause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostRepause)),
   });
+  if (!decision.inCharge) inChargeSince = null;
+  else inChargeSince ??= Date.now();
   try {
     await announce(decision.inCharge ? "in-charge" : "handed-back", others[0]?.name);
     if (decision.pause !== null) {

@@ -65,7 +65,6 @@ export class NoodlrImageGenApp extends NoodlrConfigApp {
         without: game.i18n.localize(`${p}.Without`),
         icon: meta.icon,
         isScene: kind === "image",
-        isMap: kind === "map",
         subfolder: meta.subfolder,
         ext: meta.ext,
         // The three prompt fields render through the shared partial, which also gives each its own

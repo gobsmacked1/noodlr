@@ -45,6 +45,8 @@ import { PLAYER_KNOWLEDGE, answerCharacterKnowledge } from "./players/knowledge"
 import { initAmbientDirector } from "./media/ambient";
 import { initInCharacterSpeech } from "./media/ic-voice";
 import { initHostedBot } from "./host/bot";
+import { initAutopilot } from "./host/autopilot";
+import { registerDescribeBehavior } from "./host/region-describe";
 import { LITE_SILO_CHANGED, invalidateSilo } from "./rag/local/store";
 import { isSiloId } from "./rag/silos";
 import { ART_OP, ART_RESULT, handleArtOpSocket, handleArtResultSocket } from "./actors/relay";
@@ -161,6 +163,8 @@ Hooks.once("init", () => {
   if (mod) mod.api = api;
 
   registerCoreVerbs();
+  // "Noodlr: describe on entry" region behaviour; registered before Foundry localises data models.
+  registerDescribeBehavior();
 });
 
 Hooks.once("ready", () => {
@@ -243,8 +247,10 @@ Hooks.once("ready", () => {
   registerArtifactHooks();
   // In-character chat read aloud in the character's voice (self-gates: toggle, TTS, primary GM).
   initInCharacterSpeech();
-  // noodlr-host's always-on GM client: pause/unpause and hand-over lines (only in that browser).
+  // noodlr-host's always-on GM client: pause/unpause and hand-over lines (only in that browser),
+  // and the unattended GM reacting to table events (also only there, and only when switched on).
   initHostedBot();
+  initAutopilot();
 
   // Floating push-to-log button (bottom-center) — only when transcription is enabled.
   refreshPushToLogButton();

@@ -28,6 +28,9 @@ async function runOne(data: Record<string, unknown>, ctx: VerbContext): Promise<
     const who = ctx.audience === "player" ? "players" : "the GM co-pilot";
     return fail(name, `"${name}" is not available to ${who}.`, GENERIC_PLAYER_FAILURE);
   }
+  if (ctx.allow && !ctx.allow.includes(name)) {
+    return fail(name, `"${name}" is not available here.`, GENERIC_PLAYER_FAILURE);
+  }
   try {
     const args = validateArgs(def, data);
     const refusal = def.precondition?.(args, ctx);

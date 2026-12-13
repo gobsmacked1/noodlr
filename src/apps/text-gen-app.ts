@@ -118,6 +118,14 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
       hostUnpause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostUnpause)),
       hostRepause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostRepause)),
       hostAnnounce: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostAnnounce)),
+      autopilotEnabled: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotEnabled)),
+      autopilotArrival: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotArrival)),
+      autopilotRegion: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotRegion)),
+      autopilotDoor: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotDoor)),
+      autopilotIdle: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotIdle)),
+      autopilotIdleMinutes:
+        Number(game.settings.get(MODULE_ID, SETTINGS.autopilotIdleMinutes)) || 10,
+      autopilotMaxPerHour: Number(game.settings.get(MODULE_ID, SETTINGS.autopilotMaxPerHour)) || 60,
     };
   }
 
@@ -168,6 +176,15 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
     await set(SETTINGS.hostUnpause, Boolean(o.hostUnpause));
     await set(SETTINGS.hostRepause, Boolean(o.hostRepause));
     await set(SETTINGS.hostAnnounce, Boolean(o.hostAnnounce));
+    await set(SETTINGS.autopilotEnabled, Boolean(o.autopilotEnabled));
+    await set(SETTINGS.autopilotArrival, Boolean(o.autopilotArrival));
+    await set(SETTINGS.autopilotRegion, Boolean(o.autopilotRegion));
+    await set(SETTINGS.autopilotDoor, Boolean(o.autopilotDoor));
+    await set(SETTINGS.autopilotIdle, Boolean(o.autopilotIdle));
+    const idle = Math.round(Number(o.autopilotIdleMinutes));
+    await set(SETTINGS.autopilotIdleMinutes, idle >= 1 && idle <= 240 ? idle : 10);
+    const perHour = Math.round(Number(o.autopilotMaxPerHour));
+    await set(SETTINGS.autopilotMaxPerHour, perHour >= 1 && perHour <= 600 ? perHour : 60);
 
     ui.notifications?.info(game.i18n.localize("NOODLR.Settings.Saved"));
     this.render();

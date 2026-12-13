@@ -151,5 +151,39 @@
       {{localize "NOODLR.Host.Announce.Name"}}
     </label>
     <p class="notes">{{localize "NOODLR.Host.Announce.Hint"}}</p>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="autopilotEnabled" {{#if autopilotEnabled}}checked{{/if}} />
+      <strong>{{localize "NOODLR.Autopilot.Enabled.Name"}}</strong>
+    </label>
+    <p class="notes">{{localize "NOODLR.Autopilot.Enabled.Hint"}}</p>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="autopilotArrival" {{#if autopilotArrival}}checked{{/if}} />
+      {{localize "NOODLR.Autopilot.Arrival.Name"}}
+    </label>
+    <label class="noodlr-inline">
+      <input type="checkbox" name="autopilotRegion" {{#if autopilotRegion}}checked{{/if}} />
+      {{localize "NOODLR.Autopilot.Region.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Autopilot.Region.Hint"}}</p>
+    <label class="noodlr-inline">
+      <input type="checkbox" name="autopilotDoor" {{#if autopilotDoor}}checked{{/if}} />
+      {{localize "NOODLR.Autopilot.Door.Name"}}
+    </label>
+    <label class="noodlr-inline">
+      <input type="checkbox" name="autopilotIdle" {{#if autopilotIdle}}checked{{/if}} />
+      {{localize "NOODLR.Autopilot.Idle.Name"}}
+    </label>
+
+    <div class="noodlr-field">
+      <label>{{localize "NOODLR.Autopilot.IdleMinutes.Name"}}</label>
+      <input type="number" name="autopilotIdleMinutes" value="{{autopilotIdleMinutes}}" min="1" max="240" step="1" />
+    </div>
+    <div class="noodlr-field">
+      <label>{{localize "NOODLR.Autopilot.MaxPerHour.Name"}}</label>
+      <input type="number" name="autopilotMaxPerHour" value="{{autopilotMaxPerHour}}" min="1" max="600" step="1" />
+    </div>
+    <p class="notes">{{localize "NOODLR.Autopilot.MaxPerHour.Hint"}}</p>
   </fieldset>
 </section>

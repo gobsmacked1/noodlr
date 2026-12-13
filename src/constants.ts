@@ -68,6 +68,16 @@ export const SETTINGS = {
   hostRepause: "host.repause",
   /** Hosted bot: one chat line when it takes over and when a human GM returns. */
   hostAnnounce: "host.announce",
+  /** Hosted bot in charge: react to table events on its own (master switch, default off). */
+  autopilotEnabled: "autopilot.enabled",
+  /** Most model calls the unattended GM may make in any rolling hour. */
+  autopilotMaxPerHour: "autopilot.maxPerHour",
+  /** Minutes without player chat before a quiet-table prompt. */
+  autopilotIdleMinutes: "autopilot.idleMinutes",
+  autopilotArrival: "autopilot.arrival",
+  autopilotRegion: "autopilot.region",
+  autopilotIdle: "autopilot.idle",
+  autopilotDoor: "autopilot.door",
 } as const;
 
 /**

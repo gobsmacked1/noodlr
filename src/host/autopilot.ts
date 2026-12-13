@@ -1,0 +1,194 @@
+// The unattended GM's event loop (AGENTS.md READ FIRST item 5, step 5). Runs only in the hosted
+// bot's browser, and acts only while the bot is in charge (no other GM online), the master switch
+// is on, the event's own toggle is on, and no combat is running (combat stays hands-off).
+//
+// Events arriving within a few seconds are narrated together in one model call. Two brakes keep the
+// cost bounded: a cooldown per event (the same door does not get narrated twice in ten minutes) and
+// a cap on model calls in any rolling hour.
+
+import { MODULE_ID, SETTINGS, log } from "../constants";
+import { sceneTitle } from "../tipster/scene";
+import { botInChargeSince, isHostedBot } from "./bot";
+import {
+  COOLDOWN_MS,
+  Cooldowns,
+  HourlyCap,
+  eventKey,
+  type TableEvent,
+  type TableEventKind,
+} from "./events";
+import { narrateEvents } from "./narrate";
+
+const BATCH_MS = 3_000;
+/** Give an arriving player's browser time to finish loading, so they see and hear the welcome. */
+const ARRIVAL_DELAY_MS = 15_000;
+const IDLE_CHECK_MS = 60_000;
+
+const TOGGLES: Record<TableEventKind, string> = {
+  arrival: SETTINGS.autopilotArrival,
+  region: SETTINGS.autopilotRegion,
+  idle: SETTINGS.autopilotIdle,
+  door: SETTINGS.autopilotDoor,
+};
+
+const setting = (key: string): unknown => game.settings.get(MODULE_ID, key);
+
+const cap = new HourlyCap(() => Math.max(1, Number(setting(SETTINGS.autopilotMaxPerHour)) || 60));
+const cooldowns = new Cooldowns();
+let pending: { event: TableEvent; speakers: any[] }[] = [];
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let capNoticeAt = 0;
+let lastActivityAt = Date.now();
+let nudged = false;
+
+function combatRunning(): boolean {
+  return [...((game as any).combats ?? [])].some((c: any) => c.started);
+}
+
+/** Whether the bot reacts to this kind of event right now. */
+export function autopilotActive(kind: TableEventKind): boolean {
+  return (
+    isHostedBot() &&
+    botInChargeSince() !== null &&
+    Boolean(setting(SETTINGS.autopilotEnabled)) &&
+    Boolean(setting(TOGGLES[kind])) &&
+    !combatRunning()
+  );
+}
+
+/**
+ * Offer an event to the unattended GM. Returns true when it was taken (active, and not cooling
+ * down); the caller may then treat it as handled (a "once" region behaviour disables itself).
+ */
+export function offerTableEvent(
+  event: TableEvent,
+  speakers: any[] = [],
+  delayMs = BATCH_MS,
+): boolean {
+  if (!autopilotActive(event.kind)) return false;
+  if (!cooldowns.ready(eventKey(event), COOLDOWN_MS[event.kind])) return false;
+  pending.push({ event, speakers });
+  if (flushTimer) clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => void flush(), delayMs);
+  return true;
+}
+
+async function flush(): Promise<void> {
+  flushTimer = null;
+  const batch = pending;
+  pending = [];
+  if (!batch.length || !isHostedBot() || botInChargeSince() === null) return;
+  if (!cap.take()) {
+    if (Date.now() - capNoticeAt > 3_600_000) {
+      log("unattended GM: the hourly cap on model calls is reached; quiet until it frees up");
+      capNoticeAt = Date.now();
+    }
+    return;
+  }
+  await narrateEvents(
+    batch.map((b) => b.event),
+    batch.flatMap((b) => b.speakers),
+  );
+}
+
+function playersOnline(): any[] {
+  return [...((game.users as any) ?? [])].filter((u: any) => u.active && !u.isGM);
+}
+
+/** The characters a user plays: their assigned character, else what they own on their scene. */
+function charactersOf(user: any): string[] {
+  if (user?.character?.name) return [String(user.character.name)];
+  const scene = (game as any).scenes?.get?.(user?.viewedScene) ?? (game as any).scenes?.active;
+  const names = new Set<string>();
+  for (const t of scene?.tokens ?? []) {
+    if (!t.hidden && t.actor?.testUserPermission?.(user, "OWNER")) names.add(String(t.name));
+  }
+  return [...names].slice(0, 3);
+}
+
+function onUserConnected(user: any, active: boolean): void {
+  if (!active || user?.isGM) return;
+  lastActivityAt = Date.now();
+  offerTableEvent(
+    {
+      kind: "arrival",
+      userId: String(user.id),
+      userName: String(user.name),
+      characters: charactersOf(user),
+    },
+    [],
+    ARRIVAL_DELAY_MS,
+  );
+}
+
+/** The opener's token nearest the door: who walked through it. */
+function openerToken(wall: any, user: any): any {
+  const scene = wall?.parent;
+  const [x0, y0, x1, y1] = (wall?.c ?? [0, 0, 0, 0]).map(Number);
+  const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2;
+  let best: any = null;
+  let bestD = Infinity;
+  for (const t of scene?.tokens ?? []) {
+    if (t.hidden || !t.actor?.testUserPermission?.(user, "OWNER")) continue;
+    const size = Number(scene?.grid?.size) || 100;
+    const d = Math.hypot(t.x + (t.width * size) / 2 - mx, t.y + (t.height * size) / 2 - my);
+    if (d < bestD) {
+      best = t;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+function onUpdateWall(wall: any, changes: any, _options: unknown, userId: string): void {
+  const C = (globalThis as any).CONST;
+  if (!changes || !("ds" in changes) || changes.ds !== C?.WALL_DOOR_STATES?.OPEN) return;
+  if (!wall?.door || wall.door === C?.WALL_DOOR_TYPES?.NONE) return;
+  const user = (game.users as any)?.get(userId);
+  if (!user || user.isGM) return;
+  const token = openerToken(wall, user);
+  if (!token) return;
+  lastActivityAt = Date.now();
+  offerTableEvent(
+    {
+      kind: "door",
+      userId: String(user.id),
+      userName: String(user.name),
+      token: String(token.name),
+      wallId: String(wall.id),
+      sceneName: sceneTitle(wall.parent, false) || "this scene",
+    },
+    [token],
+  );
+}
+
+function onChatMessage(message: any): void {
+  if (message?.author && !message.author.isGM) {
+    lastActivityAt = Date.now();
+    nudged = false;
+  }
+}
+
+function checkIdle(): void {
+  if (nudged || !autopilotActive("idle")) return;
+  const players = playersOnline();
+  if (!players.length) return;
+  const minutes = Math.max(1, Number(setting(SETTINGS.autopilotIdleMinutes)) || 10);
+  const since = Math.max(lastActivityAt, botInChargeSince() ?? 0);
+  if (Date.now() - since < minutes * 60_000) return;
+  const names = players.flatMap((u) => {
+    const chars = charactersOf(u);
+    return chars.length ? chars : [String(u.name)];
+  });
+  if (offerTableEvent({ kind: "idle", minutes, players: names })) nudged = true;
+}
+
+/** Call once at `ready`. Does nothing outside the hosted bot's browser. */
+export function initAutopilot(): void {
+  if (!isHostedBot()) return;
+  Hooks.on("userConnected", onUserConnected);
+  Hooks.on("updateWall", onUpdateWall);
+  Hooks.on("createChatMessage", onChatMessage);
+  setInterval(checkIdle, IDLE_CHECK_MS);
+}

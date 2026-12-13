@@ -132,6 +132,24 @@ find in commit history, the changelog, or a backup of another module.
       call, executes verbs, narrates. Mode is derived, not configured: **co-pilot** when a human GM
       is `activeGM` (bot narrates and executes on request, takes no initiative); **autopilot** when
       the bot's own client is `activeGM`.
+      **First version built 0.11.0 (2026-12-13), user's decisions:** `src/host/` — `events.ts`
+      (pure: event kinds, digest, `HourlyCap`, `Cooldowns`), `autopilot.ts` (hooks, 3 s batching,
+      gates), `narrate.ts` (one call per batch), `region-describe.ts`. Runs only on the hosted
+      bot while in charge (no other GM online), master switch `autopilot.enabled` **default off**,
+      cap `autopilot.maxPerHour` default 60, per-event toggles, and **never during a started
+      combat** (step 7 stays separate). Events: player arrival (`userConnected`, 15 s delay, 30 min
+      cooldown per player), a token moving into a region carrying the module's own behaviour type
+      **`noodlr.describe`** ("Noodlr: describe on entry"; `module.json` `documentTypes`; GM note
+      field, optional once; `TOKEN_MOVE_IN`, not `TOKEN_ENTER`, which also fires when the behaviour
+      is added under a standing token), a player opening a door (`updateWall` `ds` → OPEN by a
+      non-GM; 10 min per door), a quiet table (`autopilot.idleMinutes`, once per quiet stretch).
+      Narration is public, so it reads **player-visible memory only** and the player-perspective
+      Tipster; GM prep reaches it only as a region's note. It may act only through
+      `AUTONOMOUS_VERBS` (`say`, `whisper`, `show_journal`, `show_image`, `toggle_light`):
+      `VerbContext.allow` filters the manifest **and is enforced in the executor**;
+      `VerbContext.autonomous` swaps in the unattended rules block. Posted as the assistant and
+      spoken in her voice (automation row of the voice table). Not yet: chat-posted and
+      perception→initiative triggers, a co-pilot variant.
    6. **Headless GM host process. Built 2026-12-13:** the service is `noodlr-host` (own repo,
       GPU Chromium, see Workspace layout); the module side is `src/host/bot.ts` (0.10.0). The host
       marks its browser (`localStorage["noodlr.hostedBot"] = "1"`, plus `noodlr.rag.secret` /
@@ -616,9 +634,9 @@ item 4).
   `microsoft/mai-voice-2` does not) or to a custom endpoint when filled. `ambient.ts`: on scene
   activation (primary GM, toggle `music.ambientDirector`, default off) the chat model picks a
   track from the GM's playlists, else generates a looping one; stands aside for a scene with its
-  own playlist; ledgered. `map-scene.ts`: GM-only "Create scene" on Map cards — asks squares
-  across (default 20), 100 px per square, system grid distance/units, background via core's
-  `Scene#_preCreate` default-level path.
+  own playlist; ledgered. The Map generator makes **handouts for players, not scenes** (user,
+  2026-12-13): the 0.9.0 "Create scene" button and the disabled 4x-upscale placeholder were removed
+  in 0.11.0. Map-to-scene work in any form is out of scope (`IDEAS.md`, pruned).
 - `src/log/chat-sniffer.ts` — native chat log → `unfiltered_chat` silo, primary GM only.
 - `src/dice/roll-macros.ts`, `src/util/` (`gm.ts` `isPrimaryGM`, `speaker.ts`, `audit.ts`,
   `stats.ts`, `markdown.ts`, `tokens.ts`).
@@ -861,8 +879,8 @@ ride alongside it.
      grid) + Walls (doors, secret doors) + AmbientLights + JournalEntries + Notes, re-importable.
      No tokens, Regions, sounds or tiles — encounters / traps / treasure arrive as journal
      text. No public API or hooks; its endpoints are a private paired-account API — noodlr must
-     not drive it. Use it as a source of walled scenes, and build noodlr's part on top of *any*
-     walled scene (see `IDEAS.md`).
+     not drive it. It is the table's source of walled dungeon scenes; noodlr builds nothing on top
+     of imported scenes (map-to-scene work dropped 2026-12-13).
 10. **Step 7 — unattended combat**: Midi QoL 14.6.0 declares dnd5e 6.x (2026-10-04), so the
     trigger has fired; it still follows steps 1–6. Then, if at all, a rudimentary
     system-agnostic flee / surrender / mercy layer (READ FIRST item 8) executing through the verb
