@@ -327,8 +327,42 @@ item 4).
 - `C:\Project\noodlr-host\` — the headless-GM host service (READ FIRST item 5, step 6; created
   2026-12-13, local git only, no GitHub remote yet). Today only `measure.mjs`: logs the bot user
   in headless, reports role / permissions / canvas / WebGL, samples CPU and memory from `/proc`,
-  changes nothing. Credentials come from `/etc/noodlr/gm-host.env` (never committed). The bot
-  user on the test world is **Noodlr** (ASSISTANT, id `0qznnuEpCbddb6KL`); with the GM offline it
+  changes nothing. **Deploys to `/opt/noodlr-host`, mirroring noodlr-memory (user's decision
+  2026-12-13):** same `noodlr` system user, credentials in `/opt/noodlr-host/.env` (mode 600,
+  never committed), `PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers` (the user's home is
+  `/opt/noodlr-memory`), browser profile in `state/`, maintenance flag `MAINTENANCE` in the same
+  folder, unit `noodlr-gm.service`. There is **no `noodlr` system user on DEMIURGE** —
+  `noodlr-memory` and Foundry run as `superuser`, so `noodlr-host` does too (`/opt/noodlr-host`
+  is `superuser`-owned). Host facts (2026-12-13): Pop!_OS 26.04, 14 cores, 31 GB, Node 26.13,
+  npm 11; Foundry on `127.0.0.1:30000`, route prefix `vtt`, `options.json` already auto-launches
+  the test world. **Playwright Firefox (1.66.0 → Firefox 162, the lockfile's pin) gets no WebGL
+  headless**, even with `webgl.force-enabled` — and Foundry's canvas needs WebGL2. Run it
+  *headed* under `xvfb-run` (Xvfb is installed): WebGL2 from Mesa llvmpipe (software), 16384 px
+  max texture. No extra system libraries were needed. **Superseded the same night: the bot runs
+  Chromium, not Firefox.** `superuser` was added to group `render` (user, 2026-12-13); Firefox
+  still would not use the GPU in either mode, but **Chromium's new headless mode** (`channel:
+  "chromium"`, `--enable-gpu --ignore-gpu-blocklist --use-gl=angle --use-angle=gl-egl`) renders
+  WebGL2 on the Arc (ANGLE → Mesa ARL, GL ES 3.2; the Vulkan backend works too). Measured on
+  the test world, one minute logged in as Noodlr while the GM was primary (`measure.mjs`):
+
+  | Browser | fps | CPU (one core = 100 %) | RSS summed | ready |
+  | --- | --- | --- | --- | --- |
+  | Chromium, GPU, canvas on | 60 | avg 52 %, max 140 % | ~2.0–2.3 GB | 16 s |
+  | Chromium, GPU, `core.noCanvas` | — | avg 37 %, max 96 % | ~1.8–2.0 GB | 16 s |
+  | Chromium headless shell, SwiftShader | 20 | avg 822 % | ~1.9 GB | 61 s |
+  | Firefox headed under Xvfb, llvmpipe | 3 | avg 875 % | ~2.7–3.0 GB | 25 s |
+
+  So: GPU Chromium with the canvas **on** (the canvas costs ~15 points of one core and keeps
+  every canvas-dependent behaviour working). RSS is summed across processes and over-counts shared
+  pages. **Foundry on DEMIURGE listens only on a Unix socket** (`--socket=
+  /opt/foundryvtt/data/foundryvtt.sock`, nginx in front); the host's `/etc/hosts` maps
+  the public hostname to `127.0.0.1`, so `FOUNDRY_URL=https://<public host>/vtt` stays on the
+  machine. (Hostname and world id are kept out of this public file on purpose: with the
+  unauthenticated Data tree they would point at RAG Lite's `gm_*` files.) **Login must be same-origin:** Foundry's express layer answers any POST
+  whose `Sec-Fetch-Site` is not `same-origin` (or, without it, whose `Origin` does not match) with
+  400 "The request could not be processed." — so the bot logs in by `fetch` from inside the
+  `/join` page, never from a side-channel HTTP client. The bot
+  user on the test world is **Noodlr** (ASSISTANT); with the GM offline it
   outranks the human ASSISTANT Bebe on the id tie-break, so autopilot must check for any human
   GM-role user online, not trust the election alone.
 - `C:\Project\noodlr.code-workspace` — the editor workspace; its folder paths are relative to
