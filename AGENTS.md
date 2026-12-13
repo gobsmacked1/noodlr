@@ -370,6 +370,14 @@ item 4).
   With nobody else connected the bot became primary GM and stayed so for the minute, same cost,
   no console errors from noodlr; a fresh client also logs two load errors from the Heroes of the
   Borderlands adventure module (not ours) and two unidentified 404s.
+  **Render budget (noodlr-host 0.2.2, 2026-12-13):** at 60 fps the always-on bot averaged ~42–57 %
+  of a core with bursts above two cores, enough to cycle the mini PC's fan every few seconds. A V8
+  profile showed page JS ~91 % idle (no module at fault); the cost was the renderer and GPU process
+  compositing — chiefly CSS animations (a paused world's spinning "Game Paused" banner) plus the
+  canvas ticker. Now: canvas at **1 fps** (`core.maxFPS` floors at 10, so PIXI's ticker `minFPS` then
+  `maxFPS` are set directly after load and on every `canvasReady`), `core.performanceMode` 0 (Low),
+  and an injected `animation:none; transition:none` rule. Result ~13 % of a core steady, no bursts
+  after start-up. `core.noCanvas` measured *worse* (~35 %); `reducedMotion` alone changed nothing.
   So: GPU Chromium with the canvas **on** (the canvas costs ~15 points of one core and keeps
   every canvas-dependent behaviour working). RSS is summed across processes and over-counts shared
   pages. **Foundry on DEMIURGE listens only on a Unix socket** (`--socket=
