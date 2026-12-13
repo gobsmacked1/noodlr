@@ -751,6 +751,34 @@ ride alongside it.
      the platform binary).
 8. **1.0.0** at the definition above (steps 1–4 smoke-tested).
 9. **Steps 5–6 — event-driven GM, headless host process; 2.0.0.**
+   **Unattended-world facts, verified 2026-12-13 against 14.371 / dnd5e 6.1.2 / installed modules:**
+   - Without *any* GM client connected, players cannot: create a Combat (Combat create defaults
+     to ASSISTANT; players may add their own combatants, roll their own initiative and end their
+     own turn), cross scenes through a Teleport Token region (the jump runs on a designated user
+     with TOKEN_CREATE + TOKEN_DELETE — a GM client — which then `pullUsers`), receive dnd5e
+     awards (`Award` refuses non-GMs), unpause, or use anything routed through socketlib
+     `executeAsGM` (Midi, Item Piles, Lock & Key…), which fails "because no GM is connected".
+     Ask the Table needs the primary GM client too. **A connected GM client is the
+     precondition for an open world, before any autonomy.**
+   - Players *can* view any scene with `navigation: true` and at least LIMITED permission by
+     clicking it in the scene bar; one Scene is `active` (the default landing), each user views
+     their own (`viewedScene`), so two players on two scenes is normal.
+   - Token→Region membership is computed at document level (`TokenDocument#_identifyRegions` in
+     the update), so region events should fire on a client with `core.noCanvas`; behaviours
+     conditioned on light/darkness and wall-constrained movement use the canvas — measure.
+   - Server: unauthenticated `GET /api/status` → `{active, version, world, system,
+     systemVersion, users, uptime}` (`active:false` when no world is up). Login is `POST /join`
+     `{action: "join", userId, password}` (user **id**, not name) → session cookie. World
+     auto-launch is `options.json` `world`; it only fires when the world's verified core
+     version ≥ the running one (`World#canAutoLaunch`), so after a core update the world stays
+     down until a human launches (and migrates) it once.
+   - **Dungeon Flow** (`dungeon-flow-foundry` 0.4.0, closed source, needs a $6/mo Pro account,
+     procedural — no AI): imports a dungeon designed on dungeonflow.app as a Scene (background,
+     grid) + Walls (doors, secret doors) + AmbientLights + JournalEntries + Notes, re-importable.
+     No tokens, Regions, sounds or tiles — encounters / traps / treasure arrive as journal
+     text. No public API or hooks; its endpoints are a private paired-account API — noodlr must
+     not drive it. Use it as a source of walled scenes, and build noodlr's part on top of *any*
+     walled scene (see `IDEAS.md`).
 10. **Step 7 — unattended combat**: Midi QoL 14.6.0 declares dnd5e 6.x (2026-10-04), so the
     trigger has fired; it still follows steps 1–6. Then, if at all, a rudimentary
     system-agnostic flee / surrender / mercy layer (READ FIRST item 8) executing through the verb
