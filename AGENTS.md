@@ -138,8 +138,12 @@ find in commit history, the changelog, or a backup of another module.
       `Users#getDesignatedUser`): `activeGM` is the active GM-role user with the highest role, ties
       broken by lowest id.** Give the bot User the ASSISTANT role so a human GAMEMASTER is primary
       whenever online and the bot is primary only when alone — co-pilot/autopilot falls out of the
-      election with no switch. Verify the ASSISTANT permission set covers every core verb before
-      relying on it (world-setting writes are GAMEMASTER-only by default). The harness `/eval` port
+      election with no switch. ASSISTANT by default holds SETTINGS_MODIFY, FILES_UPLOAD,
+      TOKEN_CREATE/DELETE, ACTOR/ITEM/PLAYLIST_CREATE, and `isGM` (so document OWNER everywhere);
+      the only GAMEMASTER-only setting is `core.permissions` (`BaseSetting._GAMEMASTER_ONLY_KEYS`,
+      verified 2026-12-13) — a world can still lower ASSISTANT's permissions, so check the live
+      `core.permissions` before relying on it. The service lives in its own repo (user's choice
+      2026-12-13, `noodlr-host`, not yet created). The harness `/eval` port
       stays `127.0.0.1` diagnostics; the headless GM is a *Foundry client running noodlr*, not an
       external control API.
    7. **Unattended combat — unblocked (Midi QoL runs on dnd5e 6.x since 2026-10-04, item 7), still
@@ -677,7 +681,8 @@ ride alongside it.
    `Promise<boolean>` and resolves `false` silently on four paths (verify `_source.x/y` after);
    `action: "displace"` is core's teleport and ignores walls and cost by construction; `Document.create`
    / `createEmbeddedDocuments` accept `keepId: true` for restores; status names come from
-   `CONFIG.statusEffects` at runtime, never a list; `game.togglePause(paused, push)`;
+   `CONFIG.statusEffects` at runtime, never a list; `game.togglePause(paused, {broadcast: true})`
+   (the boolean second argument is deprecated since 13, removed in 15; a world launches paused);
    `foundry.documents.collections.Journal.show(doc, {force, users})` and `.showImage(src, {users,
    title})` (both take a user-id list; `[]` = everyone), `Scene#pullUsers(ids)`; a move's undo is
    `update({x, y, elevation, action: "displace"}, {animate: false})`, the same shape core's own
@@ -1084,8 +1089,8 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   wins the `activeGM` election. Known limit: the co-pilot's judgement of *when* to act is the
   model's — a player line quoted into the GM bot's context is defanged and labelled fiction in
   the manifest, but a model that chooses to act on it anyway is caught only by the GM's ledger and
-  Undo; that is the co-pilot contract until step 5. Open: whether an ASSISTANT can execute every core verb (world
-  settings are GAMEMASTER-only by default), and whether a headless Firefox renders the canvas
+  Undo; that is the co-pilot contract until step 5. Open: whether an ASSISTANT can execute every core verb on the
+  live world (defaults allow it — see item 5 step 6), and whether a headless Firefox renders the canvas
   well enough for Region containment tests — both to be measured at step 6, not assumed.
 - **The bot's verbs and the community mechanics modules will touch the same documents** (a
   `move_token` during a Midi workflow, a status applied while AC5e watches). Midi, DAE and AC5e
