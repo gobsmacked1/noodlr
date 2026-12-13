@@ -64,7 +64,13 @@ export function registerPromptSettings(): void {
     type: Boolean,
     default: true,
   });
-  for (const key of [SETTINGS.verbsGm, SETTINGS.verbsPlayers]) {
+  for (const key of [
+    SETTINGS.verbsGm,
+    SETTINGS.verbsPlayers,
+    SETTINGS.hostUnpause,
+    SETTINGS.hostRepause,
+    SETTINGS.hostAnnounce,
+  ]) {
     game.settings.register(MODULE_ID, key, {
       scope: "world",
       config: false,

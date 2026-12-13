@@ -115,6 +115,9 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
       tipsterPlayers: isTipsterEnabled("players"),
       verbsGm: areVerbsEnabled("gm"),
       verbsPlayers: areVerbsEnabled("players"),
+      hostUnpause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostUnpause)),
+      hostRepause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostRepause)),
+      hostAnnounce: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostAnnounce)),
     };
   }
 
@@ -162,6 +165,9 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
     await set(SETTINGS.tipsterPlayers, Boolean(o.tipsterPlayers));
     await set(SETTINGS.verbsGm, Boolean(o.verbsGm));
     await set(SETTINGS.verbsPlayers, Boolean(o.verbsPlayers));
+    await set(SETTINGS.hostUnpause, Boolean(o.hostUnpause));
+    await set(SETTINGS.hostRepause, Boolean(o.hostRepause));
+    await set(SETTINGS.hostAnnounce, Boolean(o.hostAnnounce));
 
     ui.notifications?.info(game.i18n.localize("NOODLR.Settings.Saved"));
     this.render();

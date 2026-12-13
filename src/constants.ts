@@ -62,6 +62,12 @@ export const SETTINGS = {
   verbsGm: "verbs.gm",
   /** Let the players' bot carry out the player verb subset for the asking player's character. */
   verbsPlayers: "verbs.players",
+  /** Hosted bot in charge: unpause while a player is connected. */
+  hostUnpause: "host.unpause",
+  /** Hosted bot in charge: pause again once the last player has left. */
+  hostRepause: "host.repause",
+  /** Hosted bot: one chat line when it takes over and when a human GM returns. */
+  hostAnnounce: "host.announce",
 } as const;
 
 /**

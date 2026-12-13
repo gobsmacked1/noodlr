@@ -132,8 +132,17 @@ find in commit history, the changelog, or a backup of another module.
       call, executes verbs, narrates. Mode is derived, not configured: **co-pilot** when a human GM
       is `activeGM` (bot narrates and executes on request, takes no initiative); **autopilot** when
       the bot's own client is `activeGM`.
-   6. **Headless GM host process.** Grows from `C:\Project\noodlr-vtt\harness\watch-gm.mjs`
-      (Playwright Firefox, persistent profile, auto-login): a systemd unit on the Foundry host that
+   6. **Headless GM host process. Built 2026-12-13:** the service is `noodlr-host` (own repo,
+      GPU Chromium, see Workspace layout); the module side is `src/host/bot.ts` (0.10.0). The host
+      marks its browser (`localStorage["noodlr.hostedBot"] = "1"`, plus `noodlr.rag.secret` /
+      `noodlr.tts.autoRead` from its `.env`, since each session is a fresh browser); a GM client
+      with the mark is the bot. **In charge = no *other* active GM-role user** (not the election:
+      Noodlr outranks a human Assistant on the id tie). In charge: unpause while a player is
+      connected, pause when the last leaves, one chat line on take-over / hand-back (flag
+      `flags.noodlr.host`, not repeated when the newest such line already says it), each a world
+      toggle (`host.unpause` / `host.repause` / `host.announce`, Text Generation window). A human GM
+      present decides the pause. Pausing is not a verb (no document, no ledger). Still to come:
+      step 5's event-driven initiative. Originally planned as a systemd unit that
       logs in as a dedicated bot User, unpauses, and stays. **Election fact (core source,
       `Users#getDesignatedUser`): `activeGM` is the active GM-role user with the highest role, ties
       broken by lowest id.** Give the bot User the ASSISTANT role so a human GAMEMASTER is primary

@@ -128,4 +128,28 @@
     </label>
     <p class="notes">{{localize "NOODLR.Prompt.VerbsPlayers.Hint"}}</p>
   </fieldset>
+
+  {{! ---- The hosted bot (noodlr-host), when no human GM is online ---- }}
+  <fieldset class="noodlr-settings__section">
+    <legend><i class="fa-solid fa-robot"></i> {{localize "NOODLR.Host.Legend"}}</legend>
+    <p class="notes">{{localize "NOODLR.Host.Intro"}}</p>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="hostUnpause" {{#if hostUnpause}}checked{{/if}} />
+      {{localize "NOODLR.Host.Unpause.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Host.Unpause.Hint"}}</p>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="hostRepause" {{#if hostRepause}}checked{{/if}} />
+      {{localize "NOODLR.Host.Repause.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Host.Repause.Hint"}}</p>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="hostAnnounce" {{#if hostAnnounce}}checked{{/if}} />
+      {{localize "NOODLR.Host.Announce.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Host.Announce.Hint"}}</p>
+  </fieldset>
 </section>

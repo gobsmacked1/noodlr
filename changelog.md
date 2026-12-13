@@ -2,6 +2,20 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.10.0
+
+**Noodlr can mind the table while you are away.** With [noodlr-host](https://github.com/gobsmacked1/noodlr-host)
+running on your server, an always-on GM client stays connected, so Ask the Table, teleporting between
+scenes and modules that need a GM keep working when you are offline. Noodlr now recognises that
+client as the bot. It takes charge only while no Gamemaster or Assistant is online, and then:
+
+- unpauses the world while a player is connected,
+- pauses it again when the last player leaves,
+- says so in chat when it takes over and when a Gamemaster comes back.
+
+Each is a toggle in Text Generation settings, under "When no Gamemaster is online". When you are
+online, the bot does none of this. Without noodlr-host nothing changes.
+
 ## 0.9.9
 
 **Your typed narration is now read aloud.** Foundry 14 files whatever a GM types without a token

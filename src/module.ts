@@ -44,6 +44,7 @@ import { announceVerbRegistry, registerCoreVerbs, verbApi, type VerbApi } from "
 import { PLAYER_KNOWLEDGE, answerCharacterKnowledge } from "./players/knowledge";
 import { initAmbientDirector } from "./media/ambient";
 import { initInCharacterSpeech } from "./media/ic-voice";
+import { initHostedBot } from "./host/bot";
 import { LITE_SILO_CHANGED, invalidateSilo } from "./rag/local/store";
 import { isSiloId } from "./rag/silos";
 import { ART_OP, ART_RESULT, handleArtOpSocket, handleArtResultSocket } from "./actors/relay";
@@ -242,6 +243,8 @@ Hooks.once("ready", () => {
   registerArtifactHooks();
   // In-character chat read aloud in the character's voice (self-gates: toggle, TTS, primary GM).
   initInCharacterSpeech();
+  // noodlr-host's always-on GM client: pause/unpause and hand-over lines (only in that browser).
+  initHostedBot();
 
   // Floating push-to-log button (bottom-center) — only when transcription is enabled.
   refreshPushToLogButton();
