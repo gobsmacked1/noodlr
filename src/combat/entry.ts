@@ -3,16 +3,18 @@
 // A *hostile* NPC that newly perceives a player character starts combat and rolls the NPCs'
 // initiative. Characters who notice an unaware hostile start nothing; the party's own actions decide
 // (an attack, see attack-relay.ts). Runs on the primary GM's client, human or the hosted bot, and
-// only on the scene that client's canvas shows, because line of sight needs the scene's walls.
+// only on the scene that client's canvas shows: perception needs the scene's walls and lighting.
 //
-// "Perceives" is deliberately simple, since the perception modules share no common verdict: line of
-// sight through walls, within the NPC's sight range when it has one, and the character carries no
-// hiding or invisibility status. Lighting is not considered. A hiding character is never found this
-// way; only its own actions or a human GM reveal it, which keeps stealthy crawls possible.
+// "Perceives" is Foundry's own detection pipeline run from the viewer's point of view: a vision
+// source built the way core builds a token's (never added to the canvas, so the GM's own view is
+// untouched) and the viewer's detection modes tested against the target, as core does for the
+// current user. That honours walls, levels, lighting and darkness, sight range, the system's senses
+// (Vision 5e adds dnd5e's) and stealth (Stealthy wraps each mode's `_canDetect`). A viewer whose
+// token has no vision gets ordinary eyesight: it sees what is lit, within line of sight.
 //
-// Combat starts on a *transition*: a hostile newly gaining sight of a character. Whoever is already
-// in view when a scene loads or a fight ends is the baseline, so a finished fight does not restart
-// itself.
+// Combat starts on a *transition*: a hostile newly perceiving a character. Whoever is already
+// perceived when a scene loads or a fight ends is the baseline, so a finished fight does not
+// restart itself.
 
 import { MODULE_ID, SETTINGS, debug, log, warn } from "../constants";
 import { getAssistantName } from "../chat/assistant";
@@ -30,21 +32,112 @@ const setting = (key: string): unknown => game.settings.get(MODULE_ID, key);
 export const isHostile = (t: any): boolean => t?.disposition === C()?.TOKEN_DISPOSITIONS?.HOSTILE;
 export const isCharacter = (t: any): boolean => Boolean(t?.actor?.hasPlayerOwner);
 
-/** The status ids that hide a creature from sight, read from the running system and core. */
-function concealment(): Set<string> {
-  const ids = new Set<string>();
-  const cfg = (globalThis as any).CONFIG;
-  const inv = cfg?.specialStatusEffects?.INVISIBLE;
-  if (inv) ids.add(String(inv));
-  for (const s of cfg?.statusEffects ?? []) {
-    if (/^(hid|invis)/i.test(String(s?.id ?? ""))) ids.add(String(s.id));
-  }
-  return ids;
+/** Ordinary eyesight, for a viewer whose token has no vision: what is lit, in line of sight. */
+export const ORDINARY_EYES = {
+  lightPerception: { id: "lightPerception", enabled: true, range: null },
+  basicSight: { id: "basicSight", enabled: true, range: 0 },
+};
+
+/** The detection modes a viewer perceives with: its own when its token has vision. */
+export function perceptionModes(hasSight: boolean, own: Record<string, any> | undefined) {
+  return hasSight && own && Object.keys(own).length ? own : ORDINARY_EYES;
 }
 
-function concealed(t: any, ids: Set<string>): boolean {
-  const statuses: Set<string> | undefined = t?.actor?.statuses;
-  return Boolean(statuses && [...ids].some((id) => statuses.has(id)));
+/** Core's basic modes first, as `CanvasVisibility#testVisibility` orders them. */
+const MODE_ORDER = (id: string): number =>
+  id === "basicSight" ? 0 : id === "lightPerception" ? 1 : 2;
+
+function visionSource(viewer: any): any {
+  const cfg = (globalThis as any).CONFIG;
+  const hasSight = Boolean(viewer.hasSight);
+  const source = new cfg.Canvas.visionSourceClass({
+    sourceId: `${viewer.sourceId}.noodlr`,
+    object: viewer,
+  });
+  const blinded = viewer._getVisionBlindedStates?.() ?? {};
+  for (const k of Object.keys(blinded)) source.blinded[k] = blinded[k];
+  const data = viewer._getVisionSourceData();
+  source.initialize(
+    hasSight
+      ? data
+      : {
+          ...data,
+          radius: 0,
+          lightRadius: (canvas as any).dimensions.maxR,
+          visionMode: "basic",
+          angle: 360,
+        },
+  );
+  return source;
+}
+
+/**
+ * Does `viewer` perceive `target` (both Token placeables on the canvas's scene)? Foundry's own
+ * answer from the viewer's point of view; false when it cannot be asked.
+ */
+export function detects(viewer: any, target: any, sources?: Map<string, any>): boolean {
+  try {
+    const cfg = (globalThis as any).CONFIG;
+    let source = sources?.get(viewer.id);
+    if (!source) {
+      source = visionSource(viewer);
+      sources?.set(viewer.id, source);
+    }
+    if (source.isBlinded) return false;
+    const test = (canvas as any).visibility._createVisibilityTestConfig([target.center], {
+      tolerance: Math.min(target.w, target.h) / 4,
+      object: target,
+    });
+    for (const light of (canvas as any).effects?.lightSources ?? []) {
+      if (light.active && light.data?.vision && light.testVisibility(test) === true) return true;
+    }
+    const modes = perceptionModes(Boolean(viewer.hasSight), viewer.document?.detectionModes);
+    const ordered = Object.entries(modes).sort(([a], [b]) => MODE_ORDER(a) - MODE_ORDER(b));
+    for (const [id, mode] of ordered) {
+      if (cfg.Canvas.detectionModes[id]?.testVisibility(source, mode, test) === true) return true;
+    }
+    return false;
+  } catch (err) {
+    debug("combat entry: perception test failed", { error: String(err) });
+    return false;
+  }
+}
+
+const deadId = (): string =>
+  String((globalThis as any).CONFIG?.specialStatusEffects?.DEFEATED ?? "dead");
+
+/** The scene's tokens that take part in perception, as canvas placeables. */
+function placeables(scene: any): { npcs: any[]; pcs: any[] } {
+  if ((canvas as any)?.scene?.id !== scene?.id) return { npcs: [], pcs: [] };
+  const all = [...((canvas as any).tokens?.placeables ?? [])].filter(
+    (t: any) => t.actor && !t.document.hidden && !t.actor.statuses?.has(deadId()),
+  );
+  return {
+    npcs: all.filter((t) => isHostile(t.document) && !isCharacter(t.document)),
+    pcs: all.filter((t) => isCharacter(t.document)),
+  };
+}
+
+/** Every (hostile NPC, character) pair where the NPC perceives the character, as documents. */
+export function sightings(scene: any): { npc: any; pc: any }[] {
+  const { npcs, pcs } = placeables(scene);
+  const sources = new Map<string, any>();
+  const out: { npc: any; pc: any }[] = [];
+  for (const npc of npcs) {
+    for (const pc of pcs) {
+      if (detects(npc, pc, sources)) out.push({ npc: npc.document, pc: pc.document });
+    }
+  }
+  return out;
+}
+
+/** Hostile NPC documents on the scene that no character perceives. */
+export function unperceivedHostiles(scene: any): Set<string> {
+  const { npcs, pcs } = placeables(scene);
+  const sources = new Map<string, any>();
+  return new Set(
+    npcs.filter((n) => !pcs.some((p) => detects(p, n, sources))).map((n) => n.document.id),
+  );
 }
 
 function centre(t: any): { x: number; y: number; elevation: number } {
@@ -65,42 +158,16 @@ function distance(a: any, b: any): number {
   }
 }
 
-/** Does this hostile NPC perceive this character? See the header for what "perceive" means here. */
-function perceives(npc: any, pc: any, hiding: Set<string>): boolean {
-  if (concealed(pc, hiding)) return false;
-  const range = npc?.sight?.enabled ? Number(npc.sight.range) || 0 : 0;
-  if (range > 0 && distance(npc, pc) > range) return false;
-  const backend = (globalThis as any).CONFIG?.Canvas?.polygonBackends?.sight;
-  if (!backend?.testCollision) return false;
-  return !backend.testCollision(centre(npc), centre(pc), { type: "sight", mode: "any" });
-}
-
-/** Every (hostile NPC, character) pair on the scene where the NPC perceives the character. */
-export function sightings(scene: any): { npc: any; pc: any }[] {
-  const tokens = [...(scene?.tokens ?? [])].filter((t: any) => !t.hidden && t.actor);
-  const npcs = tokens.filter(
-    (t) => isHostile(t) && !isCharacter(t) && !t.actor?.statuses?.has(deadId()),
-  );
-  const pcs = tokens.filter(isCharacter);
-  const hiding = concealment();
-  const out: { npc: any; pc: any }[] = [];
-  for (const npc of npcs)
-    for (const pc of pcs) if (perceives(npc, pc, hiding)) out.push({ npc, pc });
-  return out;
-}
-
-const deadId = (): string =>
-  String((globalThis as any).CONFIG?.specialStatusEffects?.DEFEATED ?? "dead");
 const pairKey = (p: { npc: any; pc: any }): string => `${p.npc.id}:${p.pc.id}`;
-
 const combatOn = (scene: any): any =>
   [...((game as any).combats ?? [])].find((c: any) => c.scene?.id === scene?.id);
 
 /**
- * Start combat on `scene` around `triggers`: they and the hostile NPCs within JOIN_SQUARES of them,
- * plus every character on the scene that is not hidden by the GM. Rolls only the NPCs' initiative;
- * players roll their own. Recorded in the action ledger: Undo deletes the combat (and reverts
- * `extraUndo`, such as a disposition flip).
+ * Start combat on `scene` around `triggers`: they, plus the hostile NPCs within JOIN_SQUARES of them
+ * that are in the fight (they perceive a character, or a character perceives them; an unaware,
+ * hidden one stays out), plus every character on the scene that is not hidden by the GM. Rolls only
+ * the NPCs' initiative; players roll their own. Recorded in the action ledger: Undo deletes the
+ * combat (and reverts `extraUndo`, such as a disposition flip).
  */
 export async function startCombatAround(
   scene: any,
@@ -111,11 +178,15 @@ export async function startCombatAround(
   if (!scene || !game.user?.isGM || combatOn(scene)) return;
   const reach = JOIN_SQUARES * (Number(scene.grid?.distance) || 5);
   const tokens = [...(scene.tokens ?? [])].filter((t: any) => !t.hidden && t.actor);
+  const aware = new Set(sightings(scene).map((p) => p.npc.id));
+  const unseen = unperceivedHostiles(scene);
+  const engaged = (t: any) => aware.has(t.id) || !unseen.has(t.id);
   const hostiles = tokens.filter(
     (t) =>
       isHostile(t) &&
       !isCharacter(t) &&
-      (triggers.some((x) => x.id === t.id) || triggers.some((x) => distance(x, t) <= reach)),
+      (triggers.some((x) => x.id === t.id) ||
+        (triggers.some((x) => distance(x, t) <= reach) && engaged(t))),
   );
   const pcs = tokens.filter(isCharacter);
   if (!hostiles.length || !pcs.length) return;

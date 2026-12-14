@@ -2,6 +2,23 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.12.1
+
+**Creatures see the way Foundry says they see.** 0.12.0 judged "a hostile creature spots a
+character" with a bare wall test that ignored darkness, so creatures started fights against
+characters they could not have seen. Noodlr now asks Foundry's own perception, from the creature's
+point of view, the same check Foundry makes for what a player can see: walls, levels, light and
+darkness, sight range, senses (with Vision 5e, darkvision and the rest), and stealth (with
+Stealthy, a hidden character is found only by a creature whose perception beats it).
+
+- **A creature whose token has no vision sees only what is lit.** In a dark dungeon, unlit
+  characters are safe from it. Turn on vision for a creature's token (dnd5e then gives it its
+  senses, such as a goblin's darkvision) and it sees accordingly.
+- **Only creatures in the fight join it:** those that see a character or are seen by one. A
+  hidden, unaware goblin nearby stays out.
+- **An unattended fight can always end.** A hostile creature no character can perceive leaves the
+  fight and stays where it is, still hidden; the fight ends once no undefeated hostile remains.
+
 ## 0.12.0
 
 **Combat starts the way it would at a table** (Text Generation settings, "How combat starts").

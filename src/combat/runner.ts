@@ -6,7 +6,7 @@
 import { MODULE_ID, SETTINGS, log, warn } from "../constants";
 import { getAssistantName } from "../chat/assistant";
 import { botInChargeSince, isHostedBot } from "../host/bot";
-import { isHostile } from "./entry";
+import { isHostile, unperceivedHostiles } from "./entry";
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -15,21 +15,45 @@ const unattended = (): boolean =>
   botInChargeSince() !== null &&
   Boolean(game.settings.get(MODULE_ID, SETTINGS.combatRunUnattended));
 
-/** Every hostile NPC in the combat is defeated (and there was at least one). */
-export function hostilesDefeated(combatants: any[]): boolean {
-  const hostiles = combatants.filter((c) => c?.isNPC && isHostile(c?.token));
-  return hostiles.length > 0 && hostiles.every((c) => c.isDefeated);
+/** No undefeated hostile NPC is left in the combat (all defeated, or none remain). */
+export function fightOver(combatants: any[]): boolean {
+  return combatants.filter((c) => c?.isNPC && isHostile(c?.token)).every((c) => c.isDefeated);
+}
+
+/**
+ * Unattended, a hostile NPC can only act by being there to fight: one that no character perceives
+ * (still hiding, or gone into the dark) drops out of the combat and stays where it is on the scene.
+ * Otherwise a fight with a hidden goblin could never end. Needs the combat's scene on this canvas.
+ */
+async function dropUnperceived(combat: any): Promise<void> {
+  const scene = combat?.scene;
+  if (!scene || (canvas as any)?.scene?.id !== scene.id) return;
+  const unseen = unperceivedHostiles(scene);
+  const gone = [...(combat.combatants ?? [])].filter(
+    (c: any) => c.isNPC && isHostile(c.token) && !c.isDefeated && unseen.has(c.tokenId),
+  );
+  if (!gone.length) return;
+  log(
+    `unattended combat: ${gone.map((c: any) => c.name).join(", ")} unperceived; leaving the fight`,
+  );
+  await combat.deleteEmbeddedDocuments(
+    "Combatant",
+    gone.map((c: any) => c.id),
+  );
 }
 
 async function endIfWon(combat: any): Promise<boolean> {
-  if (!combat?.started || !hostilesDefeated([...(combat.combatants ?? [])])) return false;
+  if (!combat?.started) return false;
+  await dropUnperceived(combat);
+  const live = (game as any).combats?.get(combat.id);
+  if (!live || !fightOver([...(live.combatants ?? [])])) return false;
   log("unattended combat: every hostile is defeated; ending the combat");
   await (globalThis as any).ChatMessage.create({
     content: `<p>${foundry.utils.escapeHTML(game.i18n.localize("NOODLR.Combat.Over"))}</p>`,
     speaker: { alias: getAssistantName() },
     flags: { [MODULE_ID]: { combatEntry: true } },
   });
-  await combat.delete();
+  await live.delete();
   return true;
 }
 
@@ -39,9 +63,10 @@ async function onTurn(combat: any): Promise<void> {
   if (!unattended() || !combat?.started) return;
   try {
     if (await endIfWon(combat)) return;
-    const current = combat.combatant;
-    if (!current?.isNPC) return;
-    const { round, turn } = combat;
+    const now = (game as any).combats?.get(combat.id);
+    const current = now?.combatant;
+    if (!now?.started || !current?.isNPC) return;
+    const { round, turn } = now;
     const seconds = Math.max(
       1,
       Number(game.settings.get(MODULE_ID, SETTINGS.combatNpcTurnSeconds)) || 6,

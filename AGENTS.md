@@ -195,22 +195,36 @@ find in commit history, the changelog, or a backup of another module.
       friendly/neutral NPC flips it hostile; AoE friendly fire never does. The NPC then defends,
       flees or yields (non-lethal subdual). Until NPC turns can be run, unattended hostile NPC
       turns **run down a timer and advance initiative** until the PCs defeat them.
-      **Built 0.12.0 (`src/combat/`):** `entry.ts` — on the *primary GM* (human or bot), only the
-      scene its canvas shows (LOS needs loaded walls): "perceives" = `polygonBackends.sight.
-      testCollision(…, {type:"sight", mode:"any"})` false, within `sight.range` when sight is
-      enabled (else unlimited; lighting ignored), and the PC has no status whose id starts
-      `hid`/`invis` (from `CONFIG.statusEffects`) or `specialStatusEffects.INVISIBLE`. Starts only
+      **Built 0.12.0, perception replaced in 0.12.1 (`src/combat/`):** `entry.ts` — on the
+      *primary GM* (human or bot), only the scene its canvas shows. 0.12.0's wall test plus status
+      names ignored darkness and started fights at the table (2026-12-13). **"Perceives" is now
+      Foundry's detection pipeline from the viewer's side**: a vision source built as core builds a
+      token's (`new CONFIG.Canvas.visionSourceClass({sourceId, object})`, blinded states,
+      `initialize(token._getVisionSourceData())`, never `add()`ed), then the viewer's
+      `document.detectionModes` tested with `CONFIG.Canvas.detectionModes[id].testVisibility(
+      source, mode, canvas.visibility._createVisibilityTestConfig([target.center], {tolerance:
+      min(w,h)/4, object}))`, basic modes first, vision-providing lights first of all, as
+      `CanvasVisibility#testVisibility` does. Honours walls, levels, lighting/darkness, range,
+      senses (Vision 5e's modes) and stealth (Stealthy wraps every mode's `_canDetect`; Perceptive
+      wraps only the current viewer's `Token#isVisible`, so its effects are not seen this way).
+      A token without vision gets **ordinary eyesight** (`lightPerception` + `basicSight` range 0,
+      source radius 0, light radius `maxR`): it sees only what is lit. Measured on the test scene:
+      NPC tokens there have sight off and no modes; goblins in a 0.5-darkness scene with one light
+      saw no unlit PC (with darkvision 60, the Boss saw Lily — the control); PCs did not detect the
+      three Stealthy-hidden goblins; the attacked Flumph *had* flipped hostile. Starts only
       on a *new* hostile→PC sighting; the baseline is re-taken on `canvasReady` and `deleteCombat`,
       so a finished fight does not restart; never while paused or with a combat on the scene.
-      Joiners: hostile non-hidden NPCs within 12 squares of a trigger + every non-hidden PC;
+      Joiners: the triggers + hostile non-hidden NPCs within 12 squares that perceive a PC or are
+      perceived by one (an unaware hidden NPC stays out) + every non-hidden PC;
       `rollNPC()` + `startCombat()`; ledgered (Undo deletes the combat and reverts a disposition
       flip). User chose: the NPC *fights* for now; flee/yield wait for the mercy layer.
       `attack-relay.ts` — Midi only; `midi-qol.RollComplete` on the attacker's client → socket
       `combat-attack` → primary GM re-checks sender ownership; single strike on a non-hostile →
       `disposition` HOSTILE + combat; any attack on a hostile outside combat → combat (ambush).
       `runner.ts` — hosted bot in charge only: an NPC turn passes after `combat.npcTurnSeconds`
-      (default 6, user's choice); combat is deleted once every hostile NPC combatant
-      `isDefeated`. With a human GM online the table's turn timer (Hurry Up, 120 s) runs turns.
+      (default 6, user's choice); a hostile combatant no PC perceives drops out of the combat
+      (stays on the scene) — otherwise a hidden goblin made the 0.12.0 test fight unending — and
+      the combat is deleted once no undefeated hostile combatant remains. With a human GM online the table's turn timer (Hurry Up, 120 s) runs turns.
       **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
