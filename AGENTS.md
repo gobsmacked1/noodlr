@@ -187,6 +187,42 @@ find in commit history, the changelog, or a backup of another module.
       everything up to initiative (exploration, social, travel, shopping, puzzles, rests) and hands
       combat to a human or narrates around it. Then the NPC tactics layer returns as its own small
       module (item 8), executing through the verb layer.
+      **Combat entry, decided 2026-12-13 (user):** a *hostile* NPC perceiving a PC starts combat
+      and rolls initiative, attended or not. PCs perceiving an unaware hostile trigger nothing:
+      the party chooses (ambush attack, or sneak past — rogue-like crawls must stay possible). A
+      PC's deliberate single-target attack (Midi `midi-qol.RollComplete`: one target, no
+      `templateUuid`, an attack activity; runs on the attacker's client, relayed to the bot) on a
+      friendly/neutral NPC flips it hostile; AoE friendly fire never does. The NPC then defends,
+      flees or yields (non-lethal subdual). Until NPC turns can be run, unattended hostile NPC
+      turns **run down a timer and advance initiative** until the PCs defeat them.
+      **Built 0.12.0 (`src/combat/`):** `entry.ts` — on the *primary GM* (human or bot), only the
+      scene its canvas shows (LOS needs loaded walls): "perceives" = `polygonBackends.sight.
+      testCollision(…, {type:"sight", mode:"any"})` false, within `sight.range` when sight is
+      enabled (else unlimited; lighting ignored), and the PC has no status whose id starts
+      `hid`/`invis` (from `CONFIG.statusEffects`) or `specialStatusEffects.INVISIBLE`. Starts only
+      on a *new* hostile→PC sighting; the baseline is re-taken on `canvasReady` and `deleteCombat`,
+      so a finished fight does not restart; never while paused or with a combat on the scene.
+      Joiners: hostile non-hidden NPCs within 12 squares of a trigger + every non-hidden PC;
+      `rollNPC()` + `startCombat()`; ledgered (Undo deletes the combat and reverts a disposition
+      flip). User chose: the NPC *fights* for now; flee/yield wait for the mercy layer.
+      `attack-relay.ts` — Midi only; `midi-qol.RollComplete` on the attacker's client → socket
+      `combat-attack` → primary GM re-checks sender ownership; single strike on a non-hostile →
+      `disposition` HOSTILE + combat; any attack on a hostile outside combat → combat (ambush).
+      `runner.ts` — hosted bot in charge only: an NPC turn passes after `combat.npcTurnSeconds`
+      (default 6, user's choice); combat is deleted once every hostile NPC combatant
+      `isDefeated`. With a human GM online the table's turn timer (Hurry Up, 120 s) runs turns.
+      **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
+      sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
+      (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
+      Skirmisher (mobile flankers), Lurker (hide / invisible / phase, then spike damage),
+      Controller (conditions, forced movement, hazards), Leader (a sub-role on top of another:
+      buffs, heals, grants actions) — and on its turn choose sensible actions, bonus actions and
+      movement. Doctrine: role and choice are judgement (the model's, or a deterministic planner
+      over the sheet); *legality and resolution are the system's and Midi's* (execute through
+      `MidiQOL.completeActivityUse`, never compute a hit or damage); actions / bonus actions /
+      reactions are dnd5e concepts, so this lives in a dnd5e module (`noodlr-tools-dnd5e` or its
+      own), never in noodlr's system-agnostic core. It must not become the rejected rules compiler
+      (item 6): no model-emitted rule descriptors executed by code.
 
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
@@ -890,7 +926,8 @@ ride alongside it.
 10. **Step 7 — unattended combat**: Midi QoL 14.6.0 declares dnd5e 6.x (2026-10-04), so the
     trigger has fired; it still follows steps 1–6. Then, if at all, a rudimentary
     system-agnostic flee / surrender / mercy layer (READ FIRST item 8) executing through the verb
-    layer; perception stays with the community modules.
+    layer; perception stays with the community modules. Combat entry rules and the NPC
+    tactics-by-role plan (seven roles) are in READ FIRST item 5, step 7.
 
 Parked ideas live in `IDEAS.md`. Rules-automation ideas were removed from it on 2026-09-19.
 

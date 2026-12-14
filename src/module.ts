@@ -47,6 +47,9 @@ import { initInCharacterSpeech } from "./media/ic-voice";
 import { initHostedBot } from "./host/bot";
 import { initAutopilot } from "./host/autopilot";
 import { registerDescribeBehavior } from "./host/region-describe";
+import { initCombatEntry } from "./combat/entry";
+import { COMBAT_ATTACK, handleAttackReport, initAttackRelay } from "./combat/attack-relay";
+import { initCombatRunner } from "./combat/runner";
 import { LITE_SILO_CHANGED, invalidateSilo } from "./rag/local/store";
 import { isSiloId } from "./rag/silos";
 import { ART_OP, ART_RESULT, handleArtOpSocket, handleArtResultSocket } from "./actors/relay";
@@ -209,6 +212,11 @@ Hooks.once("ready", () => {
         if (sender.isGM && isSiloId(silo)) invalidateSilo(silo);
         return;
       }
+      if (data?.type === COMBAT_ATTACK) {
+        // A character's attack, relayed from the attacker's client; the primary GM re-checks it.
+        void handleAttackReport(data, sender);
+        return;
+      }
       if (data?.type === PLAYER_KNOWLEDGE) {
         // Once for the table: every GM receives it, the primary answers.
         if (isPrimaryGM() && !sender.isGM) void answerCharacterKnowledge(sender, data.tokenIds);
@@ -251,6 +259,11 @@ Hooks.once("ready", () => {
   // and the unattended GM reacting to table events (also only there, and only when switched on).
   initHostedBot();
   initAutopilot();
+  // Combat entry: a hostile NPC spotting a character, or a character's attack (via Midi), starts
+  // combat (primary GM acts); unattended NPC turns run down a timer (hosted bot only).
+  initCombatEntry();
+  initAttackRelay();
+  initCombatRunner();
 
   // Floating push-to-log button (bottom-center) — only when transcription is enabled.
   refreshPushToLogButton();

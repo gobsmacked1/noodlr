@@ -186,4 +186,31 @@
     </div>
     <p class="notes">{{localize "NOODLR.Autopilot.MaxPerHour.Hint"}}</p>
   </fieldset>
+
+  {{! ---- How combat starts (attended or not) ---- }}
+  <fieldset class="noodlr-settings__section">
+    <legend><i class="fa-solid fa-swords"></i> {{localize "NOODLR.Combat.Legend"}}</legend>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="combatAutoStart" {{#if combatAutoStart}}checked{{/if}} />
+      {{localize "NOODLR.Combat.AutoStart.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Combat.AutoStart.Hint"}}</p>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="combatHostileOnAttack" {{#if combatHostileOnAttack}}checked{{/if}} />
+      {{localize "NOODLR.Combat.HostileOnAttack.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Combat.HostileOnAttack.Hint"}}</p>
+
+    <label class="noodlr-inline">
+      <input type="checkbox" name="combatRunUnattended" {{#if combatRunUnattended}}checked{{/if}} />
+      {{localize "NOODLR.Combat.RunUnattended.Name"}}
+    </label>
+    <div class="noodlr-field">
+      <label>{{localize "NOODLR.Combat.NpcTurnSeconds.Name"}}</label>
+      <input type="number" name="combatNpcTurnSeconds" value="{{combatNpcTurnSeconds}}" min="1" max="300" step="1" />
+    </div>
+    <p class="notes">{{localize "NOODLR.Combat.RunUnattended.Hint"}}</p>
+  </fieldset>
 </section>

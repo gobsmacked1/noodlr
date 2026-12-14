@@ -126,6 +126,11 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
       autopilotIdleMinutes:
         Number(game.settings.get(MODULE_ID, SETTINGS.autopilotIdleMinutes)) || 10,
       autopilotMaxPerHour: Number(game.settings.get(MODULE_ID, SETTINGS.autopilotMaxPerHour)) || 60,
+      combatAutoStart: Boolean(game.settings.get(MODULE_ID, SETTINGS.combatAutoStart)),
+      combatHostileOnAttack: Boolean(game.settings.get(MODULE_ID, SETTINGS.combatHostileOnAttack)),
+      combatRunUnattended: Boolean(game.settings.get(MODULE_ID, SETTINGS.combatRunUnattended)),
+      combatNpcTurnSeconds:
+        Number(game.settings.get(MODULE_ID, SETTINGS.combatNpcTurnSeconds)) || 6,
     };
   }
 
@@ -185,6 +190,14 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
     await set(SETTINGS.autopilotIdleMinutes, idle >= 1 && idle <= 240 ? idle : 10);
     const perHour = Math.round(Number(o.autopilotMaxPerHour));
     await set(SETTINGS.autopilotMaxPerHour, perHour >= 1 && perHour <= 600 ? perHour : 60);
+    await set(SETTINGS.combatAutoStart, Boolean(o.combatAutoStart));
+    await set(SETTINGS.combatHostileOnAttack, Boolean(o.combatHostileOnAttack));
+    await set(SETTINGS.combatRunUnattended, Boolean(o.combatRunUnattended));
+    const turnSeconds = Math.round(Number(o.combatNpcTurnSeconds));
+    await set(
+      SETTINGS.combatNpcTurnSeconds,
+      turnSeconds >= 1 && turnSeconds <= 300 ? turnSeconds : 6,
+    );
 
     ui.notifications?.info(game.i18n.localize("NOODLR.Settings.Saved"));
     this.render();

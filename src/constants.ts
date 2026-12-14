@@ -78,6 +78,14 @@ export const SETTINGS = {
   autopilotRegion: "autopilot.region",
   autopilotIdle: "autopilot.idle",
   autopilotDoor: "autopilot.door",
+  /** A hostile NPC newly perceiving a character (or an attack on one) starts combat. */
+  combatAutoStart: "combat.autoStart",
+  /** A character's single-target attack on a friendly or neutral NPC turns it hostile (Midi). */
+  combatHostileOnAttack: "combat.hostileOnAttack",
+  /** Unattended (hosted bot in charge): NPC turns run down a timer; won fights end. */
+  combatRunUnattended: "combat.runUnattended",
+  /** Seconds an unattended NPC turn lasts before initiative moves on. */
+  combatNpcTurnSeconds: "combat.npcTurnSeconds",
 } as const;
 
 /**

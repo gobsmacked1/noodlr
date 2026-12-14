@@ -2,6 +2,25 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.12.0
+
+**Combat starts the way it would at a table** (Text Generation settings, "How combat starts").
+
+- **A hostile creature that spots a character starts the fight.** It needs line of sight through
+  walls, the character within its sight range, and the character not hiding or invisible. The
+  hostiles within 60 feet and every character on the scene join; the creatures roll initiative,
+  players roll their own. A character who spots an *unaware* hostile starts nothing: attack it,
+  or sneak past. A fight that has ended does not restart just because everyone is still in view.
+- **Attacking starts a fight too** (needs Midi QoL). Any attack on a hostile creature outside
+  combat is an ambush. A deliberate single-target attack on a friendly or neutral creature turns
+  it hostile, and it fights back; area effects that catch it by accident never do.
+- **With no Gamemaster online** (noodlr-host), a hostile creature's turn passes after 6 seconds
+  and the fight ends once every hostile creature in it is defeated. Real creature tactics come
+  later. With a Gamemaster online, you run the fight.
+
+Each is a toggle, nothing starts while the game is paused, and every started combat can be
+undone from the action ledger.
+
 ## 0.11.1
 
 **A quiet bot says why.** When the bot is minding the table but ignores something because a switch is

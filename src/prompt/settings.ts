@@ -74,6 +74,9 @@ export function registerPromptSettings(): void {
     SETTINGS.autopilotRegion,
     SETTINGS.autopilotIdle,
     SETTINGS.autopilotDoor,
+    SETTINGS.combatAutoStart,
+    SETTINGS.combatHostileOnAttack,
+    SETTINGS.combatRunUnattended,
   ]) {
     game.settings.register(MODULE_ID, key, {
       scope: "world",
@@ -101,6 +104,13 @@ export function registerPromptSettings(): void {
     config: false,
     type: Number,
     default: 10,
+  });
+
+  game.settings.register(MODULE_ID, SETTINGS.combatNpcTurnSeconds, {
+    scope: "world",
+    config: false,
+    type: Number,
+    default: 6,
   });
 
   // JSON stores (config:false).
