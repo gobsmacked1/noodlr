@@ -56,6 +56,29 @@ export function autopilotActive(kind: TableEventKind): boolean {
   );
 }
 
+const ignoredNoticeAt = new Map<TableEventKind, number>();
+
+/**
+ * Leave a trace when the bot is in charge but a switch keeps it from reacting, so a quiet bot can be
+ * told apart from a broken one (`journalctl -u noodlr-gm` shows noodlr's log lines). Once an hour
+ * per kind of event at most.
+ */
+function noteIgnored(kind: TableEventKind): void {
+  if (!isHostedBot() || botInChargeSince() === null) return;
+  const why = !setting(SETTINGS.autopilotEnabled)
+    ? '"Let it run the table on its own" is off'
+    : !setting(TOGGLES[kind])
+      ? `its "${kind}" toggle is off`
+      : combatRunning()
+        ? "a combat is running"
+        : "";
+  if (!why) return;
+  const now = Date.now();
+  if (now - (ignoredNoticeAt.get(kind) ?? 0) < 3_600_000) return;
+  ignoredNoticeAt.set(kind, now);
+  log(`unattended GM: a ${kind} event was ignored because ${why}`);
+}
+
 /**
  * Offer an event to the unattended GM. Returns true when it was taken (active, and not cooling
  * down); the caller may then treat it as handled (a "once" region behaviour disables itself).
@@ -65,7 +88,10 @@ export function offerTableEvent(
   speakers: any[] = [],
   delayMs = BATCH_MS,
 ): boolean {
-  if (!autopilotActive(event.kind)) return false;
+  if (!autopilotActive(event.kind)) {
+    noteIgnored(event.kind);
+    return false;
+  }
   if (!cooldowns.ready(eventKey(event), COOLDOWN_MS[event.kind])) return false;
   pending.push({ event, speakers });
   if (flushTimer) clearTimeout(flushTimer);

@@ -148,8 +148,14 @@ find in commit history, the changelog, or a backup of another module.
       `AUTONOMOUS_VERBS` (`say`, `whisper`, `show_journal`, `show_image`, `toggle_light`):
       `VerbContext.allow` filters the manifest **and is enforced in the executor**;
       `VerbContext.autonomous` swaps in the unattended rules block. Posted as the assistant and
-      spoken in her voice (automation row of the voice table). Not yet: chat-posted and
-      perception→initiative triggers, a co-pilot variant.
+      spoken in her voice (automation row of the voice table). **Verified at the table
+      2026-12-13:** arrival welcome (recap drawn from earlier IC chat), a door (atmosphere only),
+      and The Shrine (narrated the note's obvious details, kept the hidden key hidden, behaviour
+      disabled itself with "once"). The first attempt was silent because the master switch was
+      off, so 0.11.1 logs ignored events (once an hour per kind) and noodlr-host 0.3.1 forwards
+      noodlr's `Noodlr |` log/warn lines to the journal. Known limit: a door is credited to the
+      opener's nearest owned token. Not yet: chat-posted and perception→initiative triggers, a
+      co-pilot variant.
    6. **Headless GM host process. Built 2026-12-13:** the service is `noodlr-host` (own repo,
       GPU Chromium, see Workspace layout); the module side is `src/host/bot.ts` (0.10.0). The host
       marks its browser (`localStorage["noodlr.hostedBot"] = "1"`, plus `noodlr.rag.secret` /

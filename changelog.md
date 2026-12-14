@@ -2,6 +2,13 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.11.1
+
+**A quiet bot says why.** When the bot is minding the table but ignores something because a switch is
+off (the master switch, that moment's own toggle) or a combat is running, it now notes it in its log,
+at most once an hour per kind of moment. With noodlr-host 0.3.1 those notes appear in
+`journalctl -u noodlr-gm`.
+
 ## 0.11.0
 
 **The bot can run the table on its own while you are away.** With noodlr-host minding the table
