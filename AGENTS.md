@@ -488,7 +488,15 @@ item 4).
   windows), never the model's words. First scenario: `scenarios/verbs.mjs`, all 21 verbs plus an
   undo check for each reversible one, on Staging Area (the user's call: the world is a dedicated
   test world), switching `combat.autoStart` off for the run and restoring it. Output: `runs/<ts>/`
-  report.md, results.json, events.jsonl, per-session console logs, screenshots of failures. Later:
+  report.md, results.json, events.jsonl, per-session console logs, screenshots of failures.
+  The GM user on the test world is **GMTest** (`PLAYTEST_GM_NAME`). `PLAYTEST_DEBUG=1` turns on
+  noodlr's debug logging in the GM's browser (every prompt block and raw reply lands in
+  `sessions/gm.log`); `node probe.mjs probes/<file>.js` runs one snippet as the GM and prints the
+  result — use it before guessing at a failure. Staging Area facts the scenario depends on: the
+  Goblin Boss stands **inside** The Shrine; a solid wall at x≈1813 separates the PCs' homes from
+  it, so setup teleports (`move` with a displace waypoint) rather than walks. Run 2026-12-16 on
+  0.13.1: 29/35, every player verb passing; the six failures were the bird steps (Polly inventing
+  a second bird, fixed in 0.13.2's manifest wording) and their undos. Later:
   exploratory sessions with model-driven players (`PLAYER_MODEL`, default
   `deepseek/deepseek-v4.1-flash-1214`; `google/lyria-4` is a music model, not usable) and a
   reviewer model over the merged timeline.
@@ -852,9 +860,16 @@ ride alongside it.
    `CONFIG.statusEffects` at runtime, never a list; `game.togglePause(paused, {broadcast: true})`
    (the boolean second argument is deprecated since 13, removed in 15; a world launches paused);
    `foundry.documents.collections.Journal.show(doc, {force, users})` and `.showImage(src, {users,
-   title})` (both take a user-id list; `[]` = everyone), `Scene#pullUsers(ids)`; a move's undo is
-   `update({x, y, elevation, action: "displace"}, {animate: false})`, the same shape core's own
-   `revertRecordedMovement` uses; a new token's `level` defaults to `scene.initialLevel`.
+ title})` (both take a user-id list; `[]` = everyone), `Scene#pullUsers(ids)`; **a token
+ `update({x, y})` is a walk, constrained by walls, and an `action` key in the update data does not
+ change that** — the inferred waypoint takes `displace` only from the *options* `isUndo` /
+ `isPaste` / (deprecated) `teleport` (`TokenDocument.#inferMovementWaypoints`, measured
+ 2026-12-16: a GM's `update({x, y, action: "displace"})` stopped at a wall). So the ledger replays
+ every update with `isUndo: true`, as core's `revertRecordedMovement` does (it also keeps the
+ change off the canvas Ctrl+Z stack and out of movement history); a scripted teleport is
+ `doc.move({x, y, action: "displace"})`. Core does not pathfind a scripted walk: a straight line
+ into a wall stops there, doors elsewhere notwithstanding. A new token's `level` defaults to
+ `scene.initialLevel`.
 3. **Step 2 — `noodlr-tools-dnd5e` verb pack** (new repo). `dnd5e.applications.Award.awardXP` /
    `.awardCurrency` are statics `(amount, destinations, {each, origin})`; `actor.initiateRest({type,
    dialog:false, chat})`; `actor.applyDamage(damages, options)`. All verified in the 6.0.3 corpus

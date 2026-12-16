@@ -149,7 +149,9 @@ async function applyUndo(op: UndoOp): Promise<void> {
     case "update": {
       const doc = await fromUuidAsync(op.uuid);
       if (!doc) throw new Error(`${op.uuid} no longer exists`);
-      await doc.update(op.data, op.options ?? {});
+      // isUndo is what makes Foundry 14 replay a token position as a displacement (no walls, no
+      // cost, not recorded as movement); an `action` key in the data alone is still a walk.
+      await doc.update(op.data, { ...(op.options ?? {}), isUndo: true });
       return;
     }
     case "delete": {

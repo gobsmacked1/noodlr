@@ -52,12 +52,18 @@ async function moveVerb(
   if (!r.moved && !r.arrived) {
     throw new VerbError(`${doc.name} did not move (the movement was prevented or paused).`);
   }
-  const verb = teleport ? "Teleported" : "Moved";
   const where = place.token ? `next to ${place.label}` : `to ${place.label}`;
+  if (!r.moved) {
+    return {
+      summary: `${doc.name} was already ${where.replace(/^to /, "at ")}; nothing moved`,
+      undo: [],
+    };
+  }
+  const verb = teleport ? "Teleported" : "Moved";
   const partial = r.arrived ? "" : " (stopped short; a region or wall halted it)";
   return {
     summary: `${verb} ${doc.name} ${where}${partial}`,
-    undo: r.moved ? [moveUndo(doc, r.before)] : [],
+    undo: [moveUndo(doc, r.before)],
   };
 }
 
@@ -197,7 +203,7 @@ const GM_VERBS: VerbDefinition[] = [
       if (!created) throw new VerbError(`Foundry did not create a token for ${actor.name}.`);
       const hidden = args.hidden ? " (hidden)" : "";
       return {
-        summary: `Placed ${created.name} at ${place.label}${hidden}`,
+        summary: `Placed ${created.name} ${place.token ? "next to" : "at"} ${place.label}${hidden}`,
         undo: [{ op: "delete", uuid: created.uuid }],
       };
     },

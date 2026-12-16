@@ -2,6 +2,21 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.13.2
+
+More fixes from the automated playtest:
+
+- **Undoing a token move works when walls stand in the way.** Undo put the token back by walking
+  it, so a creature moved through a wall stopped at the wall on its way back. Undo now puts it back
+  directly, as Foundry's own Ctrl+Z does.
+- **Moving a token to where it already stands says so.** The ledger used to say "Moved" (with
+  nothing to undo); it now says the token was already there.
+- **Polly stops asking "which one?" when there is only one.** After placing a creature she would
+  sometimes refuse to move it, insisting another of the same name was on the scene. Her list of
+  names now tells her that a name without a count is the only one of its kind.
+- "Placed … next to PT Fighter" rather than "at PT Fighter" when a creature is placed beside
+  someone.
+
 ## 0.13.1
 
 Fixes found by the first automated playtest:

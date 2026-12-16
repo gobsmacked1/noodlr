@@ -27,7 +27,7 @@ function namesBlock(ctx: VerbContext): string {
   const title = sceneTitle(ctx.scene, ctx.audience === "gm") || "this scene";
   return defangDirectives(
     parts.length
-      ? `\nNames on the scene "${title}" (use these exactly):\n${parts.join("\n")}`
+      ? `\nNames on the scene "${title}" right now (use these exactly; a name without "×N" is the only one of its kind here, so it is not ambiguous):\n${parts.join("\n")}`
       : `\nThe scene "${title}" has no named places; ask the GM to name regions or notes if you need one.`,
   );
 }
