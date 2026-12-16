@@ -16,6 +16,9 @@ import { isConfigured, type ChatMessage } from "../providers/types";
 import { retrieveContext } from "../rag/retrieval";
 import { PLAYER_QUERY_SILOS } from "../rag/silos";
 import { TABLE_ANSWER_RULES, getPlayersSystemPrompt } from "./prompts";
+import { recentTableChat } from "../util/table-chat";
+
+const RECENT_CHAT_LINES = 12;
 import { debug, debugPayload, warn } from "../constants";
 import { areVerbsEnabled, isTipsterEnabled } from "../prompt/settings";
 import { buildVerbManifest, type VerbContext } from "../verbs";
@@ -116,6 +119,14 @@ export async function generatePlayerAnswer(
   );
   const manifest = verbs ? buildVerbManifest(verbs) : null;
   if (manifest) messages.push({ role: "system", content: manifest });
+  // Public lines only: everyone at the table, the asker included, has already seen them.
+  const recent = recentTableChat(RECENT_CHAT_LINES);
+  if (recent.length) {
+    messages.push({
+      role: "system",
+      content: defangDirectives(`# Recent table chat (public, oldest first)\n${recent.join("\n")}`),
+    });
+  }
   messages.push({
     role: "user",
     content: clean,

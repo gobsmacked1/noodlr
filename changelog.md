@@ -2,6 +2,23 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.14.1
+
+- **One answer per roll.** With no Gamemaster online, a check Polly asked for through Ask the Table
+  could be answered twice, once by the check's result and once by her reply to the table, and
+  the two could disagree. A roll that answers a requested check is now left to that check.
+- **Ask the Table remembers what just happened.** "What did my roll show?" used to get "I don't
+  have a result for that, roll again", because each question reached Polly without the table's
+  recent chat. She now sees the last few public lines, her own answers and check results
+  included.
+- **"I walk to the door" works.** Asking Polly to walk your character to a door ("the door", "the
+  door to the west", "the far door", "the open door") now goes there instead of answering that no
+  place has that name. When two doors are about as near and nothing tells them apart, she asks
+  which.
+- **Fewer rolls, no premature outcomes.** Polly asks for a check only when the outcome is uncertain
+  and failure would matter (what is plainly in view is simply described), and she describes what
+  a character finds somewhere only once they are there, not "if you reach it".
+
 ## 0.14.0
 
 Found by the first sessions with AI-driven players:

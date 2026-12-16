@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { getVerb, registerVerb, validateArgs } from "../src/verbs/registry";
 import { executeActs, formatActResults } from "../src/verbs/executor";
 import { buildVerbManifest } from "../src/verbs/manifest";
-import { normName, resolveDoor, resolveToken, resolveUsers } from "../src/verbs/resolver";
+import {
+  normName,
+  pickDoorByWords,
+  resolveDoor,
+  resolveToken,
+  resolveUsers,
+} from "../src/verbs/resolver";
 import { registerCoreVerbs } from "../src/verbs";
 import { VerbError, type VerbContext, type VerbDefinition } from "../src/verbs/types";
 import { defangDirectives, parseDirectives } from "../src/players/directives";
@@ -84,6 +90,34 @@ test("a permitted verb runs, other directive kinds are ignored, and a runaway re
   assert.equal(results.length, 8);
   assert.equal(ran, 8);
   assert.ok(results.every((r) => r.ok));
+});
+
+test("a door to walk to is picked from the words used, and a tie is a question", () => {
+  const g = 100;
+  const from = { x: 0, y: 0 };
+  const doors = [
+    { id: "w", mid: { x: -300, y: 0 }, open: false },
+    { id: "n", mid: { x: 0, y: -310 }, open: true },
+    { id: "far", mid: { x: 900, y: 0 }, open: false },
+  ];
+  assert.equal(pickDoorByWords("the door to the west", doors, from, g).id, "w");
+  assert.equal(pickDoorByWords("the open door", doors, from, g).id, "n");
+  assert.equal(pickDoorByWords("the far door", doors, from, g).id, "far");
+  assert.equal(pickDoorByWords("the door to the east", doors, from, g).id, "far");
+  assert.throws(
+    () => pickDoorByWords("the door", doors, from, g),
+    (e: any) => /one to the west and one to the north/.test(e.playerMessage),
+  );
+  assert.throws(() => pickDoorByWords("the door to the south", doors, from, g), /No door matches/);
+  assert.equal(
+    pickDoorByWords(
+      "the north-west door",
+      [{ id: "nw", mid: { x: -200, y: -200 }, open: false }],
+      from,
+      g,
+    ).id,
+    "nw",
+  );
 });
 
 test("a model note rides in the bot's action history only", () => {

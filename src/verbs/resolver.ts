@@ -517,6 +517,98 @@ export function resolveDoor(
   );
 }
 
+const COMPASS = [
+  "east",
+  "south-east",
+  "south",
+  "south-west",
+  "west",
+  "north-west",
+  "north",
+  "north-east",
+];
+
+/** The compass word for the direction from `from` to `to` (screen y grows south). */
+export function compassFrom(from: { x: number; y: number }, to: { x: number; y: number }): string {
+  const a = ((Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 360) % 360;
+  return COMPASS[Math.round(a / 45) % 8];
+}
+
+export interface DoorSpot {
+  id: string;
+  mid: { x: number; y: number };
+  open: boolean;
+}
+
+/**
+ * Which door "the far door", "the open door to the west" or just "the door" means, from where the
+ * character stands: a compass word and open/closed narrow the choice; "far" / "other" take the
+ * farthest, anything else the nearest. Two doors about equally near with nothing to tell them
+ * apart is a question, never a guess. Throws a VerbError with a player-safe message.
+ */
+export function pickDoorByWords(
+  text: string,
+  doors: DoorSpot[],
+  from: { x: number; y: number },
+  g: number,
+): DoorSpot {
+  const t = text.toLowerCase().replace(/(north|south)\s*(east|west)/g, "$1-$2");
+  const dir = [...COMPASS]
+    .sort((a, b) => b.length - a.length)
+    .find((c) => new RegExp(`(?<!-)\\b${c}\\b(?!-)`).test(t));
+  let pool = doors.map((d) => ({ d, dist: Math.hypot(d.mid.x - from.x, d.mid.y - from.y) }));
+  if (dir) pool = pool.filter((p) => compassFrom(from, p.d.mid) === dir);
+  if (/\bopen\b/.test(t)) pool = pool.filter((p) => p.d.open);
+  else if (/\b(closed|shut)\b/.test(t)) pool = pool.filter((p) => !p.d.open);
+  if (!pool.length) {
+    throw new VerbError(`No door matches "${text}".`, "You don't see a door like that from here.");
+  }
+  const far = /\b(far|farthest|furthest|other|opposite)\b/.test(t);
+  pool.sort((a, b) => (far ? b.dist - a.dist : a.dist - b.dist));
+  if (pool.length > 1 && Math.abs(pool[1].dist - pool[0].dist) < g) {
+    const ways = [...new Set(pool.slice(0, 4).map((p) => compassFrom(from, p.d.mid)))];
+    throw new VerbError(
+      `"${text}" fits more than one door.`,
+      ways.length > 1
+        ? `Which door? There's one to the ${ways.join(" and one to the ")}.`
+        : "Which door? There's more than one that way.",
+    );
+  }
+  return pool[0].d;
+}
+
+/**
+ * A door as somewhere to walk to, for a player: a non-secret door within twelve squares, picked
+ * from the words used, and the spot just in front of it on the character's side.
+ */
+export function resolveDoorDestination(
+  text: string,
+  scene: any,
+  from: { x: number; y: number },
+): Place {
+  const s = requireScene(scene, true);
+  const g = gridSize(s);
+  const C = (globalThis as any).CONST;
+  const SECRET = C?.WALL_DOOR_TYPES?.SECRET ?? 2;
+  const OPEN = C?.WALL_DOOR_STATES?.OPEN ?? 1;
+  const spots: DoorSpot[] = [...(s.walls ?? [])]
+    .filter((w: any) => w.door > 0 && w.door !== SECRET)
+    .map((w: any) => ({
+      id: String(w.id),
+      mid: { x: (w.c[0] + w.c[2]) / 2, y: (w.c[1] + w.c[3]) / 2 },
+      open: Number(w.ds) === OPEN,
+    }))
+    .filter((d) => Math.hypot(d.mid.x - from.x, d.mid.y - from.y) <= g * 12);
+  const door = pickDoorByWords(text, spots, from, g);
+  const d = Math.hypot(door.mid.x - from.x, door.mid.y - from.y) || 1;
+  const back = Math.min(d, g * 0.75);
+  return {
+    x: door.mid.x - ((door.mid.x - from.x) / d) * back,
+    y: door.mid.y - ((door.mid.y - from.y) / d) * back,
+    label: `the door to the ${compassFrom(from, door.mid)}`,
+  };
+}
+
 /**
  * A light: by id, or the light nearest a named place (within three squares, else the clearly
  * nearest on the scene).

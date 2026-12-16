@@ -13,11 +13,13 @@ import {
   normName,
   requireScene,
   resolveDoor,
+  resolveDoorDestination,
   resolveEmbeddedItem,
   resolveJournal,
   resolvePlace,
   resolveToken,
   tokenNameKnownTo,
+  type Place,
 } from "./resolver";
 import { VerbError, type UndoOp, type VerbContext, type VerbDefinition } from "./types";
 
@@ -135,7 +137,8 @@ const PLAYER_VERBS: VerbDefinition[] = [
         name: "to",
         type: "string",
         required: true,
-        description: "a named place, or a token to walk up to",
+        description:
+          'a named place, a token to walk up to, or a door ("the door", "the door to the west", "the far door")',
       },
       {
         name: "character",
@@ -148,7 +151,14 @@ const PLAYER_VERBS: VerbDefinition[] = [
     async execute(args, ctx) {
       const tok = myToken(ctx, args.character ? str(args.character) : undefined);
       const scene = tok.parent;
-      const place = resolvePlace(str(args.to), scene, ctx.user);
+      const to = str(args.to);
+      let place: Place;
+      try {
+        place = resolvePlace(to, scene, ctx.user);
+      } catch (err) {
+        if (!/\b(door|doorway|gate)\b/i.test(to)) throw err;
+        place = resolveDoorDestination(to, scene, tok.getCenterPoint());
+      }
       if (place.token?.id === tok.id)
         throw new VerbError("Already there.", "You're already there.");
       const point = place.token ? besideToken(place.token, tok.getCenterPoint(), scene) : place;

@@ -22,6 +22,7 @@ import { PLAYER_QUERY_SILOS } from "../rag/silos";
 import { buildRulesetBlock } from "../system/ruleset";
 import { buildTipsterBlock } from "../tipster/scene";
 import { renderMarkdown } from "../util/markdown";
+import { recentTableChat } from "../util/table-chat";
 import { bumpStats } from "../util/stats";
 import { buildVerbManifest, executeActs, type VerbContext } from "../verbs";
 import { describeEvents, type TableEvent } from "./events";
@@ -55,22 +56,7 @@ const EARLIER_LINES = 12;
 function earlierChat(events: TableEvent[]): string {
   const ids = new Set(events.flatMap((e) => (e.kind === "chat" ? [e.messageId] : [])));
   if (!ids.size) return "";
-  const all = [...((game as any).messages?.contents ?? [])];
-  const first = all.findIndex((m: any) => ids.has(String(m.id)));
-  const before = (first < 0 ? all : all.slice(0, first))
-    .filter((m: any) => !(m.whisper ?? []).length && !m.blind)
-    .slice(-EARLIER_LINES);
-  const lines = before
-    .map((m: any) => {
-      const who = String(m.speaker?.alias || m.author?.name || "?");
-      const text = String(m.content ?? "")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 300);
-      return text ? `- ${who}: ${text}` : "";
-    })
-    .filter(Boolean);
+  const lines = recentTableChat(EARLIER_LINES, ids);
   return lines.length ? `Earlier at the table:\n${lines.join("\n")}\n\nJust now:\n` : "";
 }
 

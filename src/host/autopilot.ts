@@ -10,6 +10,7 @@ import { MODULE_ID, SETTINGS, log } from "../constants";
 import { sceneTitle } from "../tipster/scene";
 import { botInChargeSince, isHostedBot } from "./bot";
 import { inCommonTongue } from "../media/ic-voice";
+import { claimedByAdjudication } from "../players/adjudication";
 import {
   COOLDOWN_MS,
   Cooldowns,
@@ -106,7 +107,10 @@ export function offerTableEvent(
 
 async function flush(): Promise<void> {
   flushTimer = null;
-  const batch = pending;
+  // A roll that answered a check the players' bot asked for gets its result from the adjudicator.
+  const batch = pending.filter(
+    (b) => b.event.kind !== "chat" || !claimedByAdjudication(b.event.messageId),
+  );
   pending = [];
   if (!batch.length || !isHostedBot() || botInChargeSince() === null) return;
   if (!cap.take()) {

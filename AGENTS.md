@@ -161,7 +161,11 @@ find in commit history, the changelog, or a backup of another module.
  tongue); lines batch over an 8 s quiet spell; the model gets the 12 public lines before the batch
  and answers what is addressed to the GM or done in the world, or writes `[no reply]` (posted as
  nothing) when players only talk among themselves; it judges a roll it asked for and never quotes
- the number. Not yet: the perception→initiative trigger, a co-pilot variant.
+ the number. **A roll that answered a pending adjudication is the adjudicator's**
+ (`claimedByAdjudication(messageId)`, checked at flush; 0.14.1): before that, both answered the
+ same roll and contradicted each other. **Ask the Table sees the last 12 public chat lines**
+ (`util/table-chat.ts` `recentTableChat`, shared with the autopilot; 0.14.1): without them each
+ question arrived blind, and "what did my roll show?" looped into fresh roll requests. Not yet: the perception→initiative trigger, a co-pilot variant.
    6. **Headless GM host process. Built 2026-12-13:** the service is `noodlr-host` (own repo,
       GPU Chromium, see Workspace layout); the module side is `src/host/bot.ts` (0.10.0). The host
       marks its browser (`localStorage["noodlr.hostedBot"] = "1"`, plus `noodlr.rag.secret` /

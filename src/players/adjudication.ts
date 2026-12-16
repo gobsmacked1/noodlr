@@ -36,6 +36,13 @@ export interface PendingAdjudication {
 // Keyed by the asking user's id — at most one open check per player at a time (a new one supersedes).
 const pending = new Map<string, PendingAdjudication>();
 let captureHooked = false;
+/** Chat message ids of rolls that answered a pending check (newest last, capped). */
+const claimed: string[] = [];
+
+/** True when this roll answered a check the players' bot asked for: its result is posted here. */
+export function claimedByAdjudication(messageId: string): boolean {
+  return claimed.includes(messageId);
+}
 
 /** Register a pending check for a user (called when the players-bot emits an ADJUDICATE directive). */
 export function registerPendingAdjudication(p: Omit<PendingAdjudication, "expiresAt">): void {
@@ -57,6 +64,7 @@ export function initAdjudicationCapture(): void {
 }
 
 interface ChatMessageLike {
+  id?: string;
   author?: { id?: string } | null;
   user?: { id?: string } | null;
   rolls?: Array<{ total?: number | null; dice?: Array<{ faces?: number }> }>;
@@ -86,6 +94,10 @@ async function onChatMessage(message: ChatMessageLike): Promise<void> {
   const total = Number(first.total);
   if (!Number.isFinite(total)) return;
   pending.delete(userId);
+  if (message.id) {
+    claimed.push(String(message.id));
+    if (claimed.length > 50) claimed.shift();
+  }
 
   await adjudicateAndPost(p, total);
 }
