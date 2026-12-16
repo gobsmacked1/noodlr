@@ -2,6 +2,20 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.13.1
+
+Fixes found by the first automated playtest:
+
+- **"Open the door nearest the Goblin Boss" works when the door is not right beside him.** Doors
+  and lights were looked for only within three squares of the named place. Now, when nothing is
+  that close, the scene's nearest one is used, but only when it is clearly the nearest; when two
+  are about as near, Polly asks which.
+- **Polly no longer announces an action as done before it happens.** She describes what she is
+  attempting; whether it worked follows.
+- **Players can take an item from a creature whose name they cannot see.** "I take the lantern from
+  the goblin" failed when the goblin's nameplate was hidden from players; Noodlr now looks at what
+  is within the character's reach instead.
+
 ## 0.13.0
 
 **Ready for automated playtests.** `game.modules.get("noodlr").api.testing` gives a script the same

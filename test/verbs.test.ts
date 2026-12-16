@@ -155,6 +155,41 @@ function fakeScene() {
   };
 }
 
+test("a GM's 'door nearest X' reaches past three squares only to a clearly nearest door", () => {
+  const coll = <T extends { id: string }>(xs: T[]) =>
+    Object.assign([...xs], { get: (id: string) => xs.find((x) => x.id === id) });
+  const boss = {
+    id: "b1",
+    name: "Goblin Boss",
+    hidden: false,
+    documentName: "Token",
+    actor: { name: "Goblin Boss" },
+    getCenterPoint: () => ({ x: 0, y: 0 }),
+  };
+  const scene = (walls: any[]) => ({
+    name: "Keep",
+    grid: { size: 100 },
+    tokens: coll([boss]),
+    walls: coll(walls),
+    regions: [],
+    notes: [],
+    drawings: [],
+  });
+  const door = (id: string, x: number) => ({ id, door: 1, ds: 0, c: [x, -50, x, 50] });
+  assert.equal(
+    resolveDoor("Goblin Boss", scene([door("far", 900), door("farther", 2000)])).id,
+    "far",
+  );
+  assert.throws(
+    () => resolveDoor("Goblin Boss", scene([door("a", 900), door("b", 1000)])),
+    /more than one is about as near/,
+  );
+  assert.equal(
+    resolveDoor("Goblin Boss", scene([door("close", 200), door("far", 900)])).id,
+    "close",
+  );
+});
+
 test("resolution fails closed: two Guards is a question, an id always wins", () => {
   const scene = fakeScene();
   assert.throws(() => resolveToken("the guard", scene), /matches 2 tokens/);

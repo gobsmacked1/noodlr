@@ -198,12 +198,16 @@ const PLAYER_VERBS: VerbDefinition[] = [
       const otherPlayers = [...(game.users ?? [])].filter(
         (u: any) => !u.isGM && u.id !== ctx.user?.id,
       );
-      const from = args.from ? normName(args.from) : "";
+      // A container the player names but cannot identify (its nameplate is hidden from them) is
+      // no container to them at all: look at everything within reach instead, as they would.
+      const named = args.from ? normName(args.from) : "";
+      const known = (t: any) => tokenNameKnownTo(t, ctx.user) && normName(t.name).includes(named);
+      const from =
+        named && [...(scene.tokens ?? [])].some((t: any) => !t.hidden && known(t)) ? named : "";
       const containers = [...(scene.tokens ?? [])].filter((t: any) => {
         if (t.id === tok.id || t.hidden || !t.actor) return false;
         if (otherPlayers.some((u: any) => t.actor.testUserPermission?.(u, "OWNER"))) return false;
-        if (from && (!tokenNameKnownTo(t, ctx.user) || !normName(t.name).includes(from)))
-          return false;
+        if (from && !known(t)) return false;
         const c = t.getCenterPoint();
         return Math.hypot(c.x - mine.x, c.y - mine.y) <= reachPx(tok, scene) + radiusPx(t, scene);
       });

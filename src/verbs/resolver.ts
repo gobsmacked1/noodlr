@@ -429,8 +429,45 @@ function nearest<T>(
 const doorLabel = (w: any) => `door ${w.id} at (${Math.round(w.c[0])}, ${Math.round(w.c[1])})`;
 
 /**
- * A door: by wall id, or the door nearest a named place (within three squares). For a player, the
- * door must also be within `reachFrom` of their token, and secret doors do not exist.
+ * "The door nearest the Goblin Boss" when none is close by: the scene's nearest one, but only when
+ * it is clearly the nearest (the runner-up at least half as far again). Otherwise ask.
+ */
+function nearestOnScene<T>(
+  kind: string,
+  items: T[],
+  dist: (t: T) => number,
+  label: (t: T) => string,
+): T {
+  const ranked = items.map((t) => ({ t, d: dist(t) })).sort((a, b) => a.d - b.d);
+  if (!ranked.length) throw new VerbError(`There is no ${kind} on this scene.`);
+  if (ranked.length > 1 && ranked[1].d < ranked[0].d * 1.5) {
+    const list = ranked
+      .slice(0, 4)
+      .map((x) => label(x.t))
+      .join("; ");
+    throw new VerbError(
+      `No ${kind} is close by, and more than one is about as near (${list}). Ask which one.`,
+    );
+  }
+  return ranked[0].t;
+}
+
+/** Try within a few squares first; if nothing is that close, the clearly nearest on the scene. */
+function closeOrClearlyNearest<T>(
+  kind: string,
+  items: T[],
+  dist: (t: T) => number,
+  g: number,
+  label: (t: T) => string,
+): T {
+  if (!items.some((t) => dist(t) <= g * 3)) return nearestOnScene(kind, items, dist, label);
+  return nearest(kind, items, dist, g * 3, g * 0.25, label);
+}
+
+/**
+ * A door: by wall id, or the door nearest a named place (within three squares, else the clearly
+ * nearest on the scene). For a player, the door must also be within `reachFrom` of their token,
+ * and secret doors do not exist.
  */
 export function resolveDoor(
   ref: string | undefined,
@@ -471,29 +508,30 @@ export function resolveDoor(
   if (!ref)
     throw new VerbError("Which door? Name a place, note or token next to it, or give its id.");
   const anchor = resolvePlace(ref, s);
-  return nearest(
+  return closeOrClearlyNearest(
     "door",
     doors,
     (w: any) => segmentDistance(anchor, w.c),
-    g * 3,
-    g * 0.25,
+    g,
     doorLabel,
   );
 }
 
-/** A light: by id, or the light nearest a named place (within three squares). */
+/**
+ * A light: by id, or the light nearest a named place (within three squares, else the clearly
+ * nearest on the scene).
+ */
 export function resolveLight(ref: string, scene: any): any {
   const s = requireScene(scene);
   const byId = s.lights?.get?.(ref);
   if (byId) return byId;
   const anchor = resolvePlace(ref, s);
   const g = gridSize(s);
-  return nearest(
+  return closeOrClearlyNearest(
     "light",
     [...(s.lights ?? [])],
     (l: any) => Math.hypot(l.x - anchor.x, l.y - anchor.y),
-    g * 3,
-    g * 0.25,
+    g,
     (l: any) => `light ${l.id} at (${Math.round(l.x)}, ${Math.round(l.y)})`,
   );
 }
