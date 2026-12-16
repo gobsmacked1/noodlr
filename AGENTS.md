@@ -477,6 +477,21 @@ item 4).
   user on the test world is **Noodlr** (ASSISTANT); with the GM offline it
   outranks the human ASSISTANT Bebe on the id tie-break, so autopilot must check for any human
   GM-role user online, not trust the election alone.
+- `C:\Project\noodlr-playtest\` — **automated playtests** (user's decision 2026-12-15: own repo,
+  **private**, run on DEMIURGE on demand from `/opt/noodlr-playtest`, never a service). An emulated
+  GM (a dedicated GAMEMASTER user, "Playtest GM") and up to four emulated players (Guest1–4, each
+  owning one PC token on the scene) log in as separate contexts of one GPU Chromium, reusing
+  noodlr-host's `lib.mjs` (git dependency at a tag; Playwright pinned to the same version so the
+  Chromium in `/opt/noodlr-host/browsers` is shared). Participants act from a **fixed menu** —
+  `api.testing.copilot` / `ask` / `undo`, select a token — never by clicking (the verb doctrine
+  applied to testing). Checks read the world (documents, ledger, chat, the players' open
+  windows), never the model's words. First scenario: `scenarios/verbs.mjs`, all 21 verbs plus an
+  undo check for each reversible one, on Staging Area (the user's call: the world is a dedicated
+  test world), switching `combat.autoStart` off for the run and restoring it. Output: `runs/<ts>/`
+  report.md, results.json, events.jsonl, per-session console logs, screenshots of failures. Later:
+  exploratory sessions with model-driven players (`PLAYER_MODEL`, default
+  `deepseek/deepseek-v4.1-flash-1214`; `google/lyria-4` is a music model, not usable) and a
+  reviewer model over the merged timeline.
 - `C:\Project\noodlr.code-workspace` — the editor workspace; its folder paths are relative to
   `C:\Project\` (`noodlr-main`, `noodlr-memory`, `noodlr-vtt`, `_research`).
 - Planned, not yet created: `noodlr-tools-dnd5e` — the first verb pack module (READ FIRST item 5,

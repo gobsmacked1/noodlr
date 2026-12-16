@@ -2,6 +2,16 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.13.0
+
+**Ready for automated playtests.** `game.modules.get("noodlr").api.testing` gives a script the same
+paths a person uses: `copilot(text)` gives the GM co-pilot an order and returns Polly's reply and the
+actions she took (Gamemasters only, in its own conversation, separate from the chat panel's);
+`ask(text)` asks the Table and returns the answer once it appears in chat; `undo(ledgerUuid)`
+undoes an action as the ledger's button does (Gamemasters only). Nothing new is reachable from a
+player's browser that its own panel could not already do. Used by the private noodlr-playtest
+runner; nothing changes at the table.
+
 ## 0.12.1
 
 **Creatures see the way Foundry says they see.** 0.12.0 judged "a hostile creature spots a

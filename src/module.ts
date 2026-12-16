@@ -50,6 +50,14 @@ import { registerDescribeBehavior } from "./host/region-describe";
 import { initCombatEntry } from "./combat/entry";
 import { COMBAT_ATTACK, handleAttackReport, initAttackRelay } from "./combat/attack-relay";
 import { initCombatRunner } from "./combat/runner";
+import {
+  copilotReset,
+  copilotSend,
+  playersAsk,
+  undoAction,
+  type AskResult,
+  type CopilotResult,
+} from "./testing/api";
 import { LITE_SILO_CHANGED, invalidateSilo } from "./rag/local/store";
 import { isSiloId } from "./rag/silos";
 import { ART_OP, ART_RESULT, handleArtOpSocket, handleArtResultSocket } from "./actors/relay";
@@ -96,6 +104,13 @@ export interface NoodlrApi {
   verbs: VerbApi;
   /** The action ledger with Undo buttons (GM). */
   openLedger(): void;
+  /** Entry points for automated playtests: the same paths a person drives, on this client. */
+  testing: {
+    copilot(text: string): Promise<CopilotResult>;
+    resetCopilot(): void;
+    ask(text: string, timeoutMs?: number): Promise<AskResult>;
+    undo(ledgerUuid: string): Promise<void>;
+  };
 }
 
 const api: NoodlrApi = {
@@ -149,6 +164,12 @@ const api: NoodlrApi = {
   surveyPlayed: () => surveyPlayed(),
   verbs: verbApi,
   openLedger: () => NoodlrLedgerApp.open(),
+  testing: {
+    copilot: copilotSend,
+    resetCopilot: copilotReset,
+    ask: playersAsk,
+    undo: undoAction,
+  },
 };
 
 Hooks.once("init", () => {
