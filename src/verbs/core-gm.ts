@@ -209,6 +209,7 @@ const GM_VERBS: VerbDefinition[] = [
       const hidden = args.hidden ? " (hidden)" : "";
       return {
         summary: `Placed ${created.name} ${place.token ? "next to" : "at"} ${place.label}${hidden}`,
+        modelNote: `this is the only token it created; its id is ${created.id} if you need to tell it apart`,
         undo: [{ op: "delete", uuid: created.uuid }],
       };
     },

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getVerb, registerVerb, validateArgs } from "../src/verbs/registry";
-import { executeActs } from "../src/verbs/executor";
+import { executeActs, formatActResults } from "../src/verbs/executor";
 import { buildVerbManifest } from "../src/verbs/manifest";
 import { normName, resolveDoor, resolveToken, resolveUsers } from "../src/verbs/resolver";
 import { registerCoreVerbs } from "../src/verbs";
@@ -84,6 +84,23 @@ test("a permitted verb runs, other directive kinds are ignored, and a runaway re
   assert.equal(results.length, 8);
   assert.equal(ran, 8);
   assert.ok(results.every((r) => r.ok));
+});
+
+test("a model note rides in the bot's action history only", () => {
+  const text = formatActResults([
+    {
+      verb: "place_token",
+      ok: true,
+      summary: "Placed Bird next to Fighter",
+      reversible: true,
+      modelNote: "id abc",
+    },
+    { verb: "whisper", ok: false, summary: "No such user", reversible: false },
+  ]);
+  assert.equal(
+    text,
+    "- place_token: done — Placed Bird next to Fighter [id abc]\n- whisper: FAILED — No such user",
+  );
 });
 
 test("an allow-list hides other verbs from the manifest and refuses them in the executor", async () => {

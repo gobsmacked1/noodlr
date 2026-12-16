@@ -880,6 +880,12 @@ ride alongside it.
  reported "Placed … (it could not walk there: the way was blocked)". A walk still pending after
  the wait (a Region paused it) is never teleported over. Players' `move_my_token` gets no such
  fallback: their characters obey the system's movement rules.
+ **Model notes (0.13.4):** a `VerbOutcome.modelNote` rides only in the GM co-pilot's history
+ (`formatActResults`, `[…]` after the summary), never in the ledger, chat or a player's view.
+ `place_token` uses it for the new token's id: with the scene's name list placed *before* the
+ history, the model repeatedly read the listed token as one that existed before its own
+ placement and asked for an id, despite the list saying an unmarked name is unique (0.13.2's
+ wording fixed one run of three).
 3. **Step 2 — `noodlr-tools-dnd5e` verb pack** (new repo). `dnd5e.applications.Award.awardXP` /
    `.awardCurrency` are statics `(amount, destinations, {each, origin})`; `actor.initiateRest({type,
    dialog:false, chat})`; `actor.applyDamage(damages, options)`. All verified in the 6.0.3 corpus

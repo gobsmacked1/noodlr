@@ -54,6 +54,7 @@ async function runOne(data: Record<string, unknown>, ctx: VerbContext): Promise<
       playerMessage: outcome.playerSummary ?? outcome.summary,
       ledgerUuid: ledgerUuid ?? undefined,
       reversible: outcome.undo.length > 0 && Boolean(ledgerUuid),
+      modelNote: outcome.modelNote,
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -80,5 +81,10 @@ export async function executeActs(directives: Directive[], ctx: VerbContext): Pr
 
 /** One line per result, for the model's history and the roll/act continuation. */
 export function formatActResults(results: ActResult[]): string {
-  return results.map((r) => `- ${r.verb}: ${r.ok ? "done" : "FAILED"} — ${r.summary}`).join("\n");
+  return results
+    .map((r) => {
+      const note = r.modelNote ? ` [${r.modelNote}]` : "";
+      return `- ${r.verb}: ${r.ok ? "done" : "FAILED"} — ${r.summary}${note}`;
+    })
+    .join("\n");
 }

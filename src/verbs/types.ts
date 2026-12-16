@@ -58,6 +58,8 @@ export interface VerbOutcome {
   playerSummary?: string;
   /** Steps that undo this outcome; empty when the effect cannot be taken back (a shown handout). */
   undo: UndoOp[];
+  /** For the GM bot's history only, never shown: e.g. the id of a token it just created. */
+  modelNote?: string;
 }
 
 export interface VerbDefinition {
@@ -98,4 +100,6 @@ export interface ActResult {
   /** The ledger page recording this action, when one was written. */
   ledgerUuid?: string;
   reversible: boolean;
+  /** See `VerbOutcome.modelNote`. */
+  modelNote?: string;
 }

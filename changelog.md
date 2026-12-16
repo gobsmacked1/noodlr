@@ -2,6 +2,13 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.13.4
+
+- **Polly can always tell which creature she just placed.** She sometimes still believed a second
+  creature of the same name was on the scene and asked the GM for a token id before moving the one
+  she had placed. She now learns the new token's id along with the result of placing it (the GM
+  never sees it), so a follow-up order acts on the right token.
+
 ## 0.13.3
 
 - **"Move the goblin into the shrine" works when another creature stands in its path.** With the
