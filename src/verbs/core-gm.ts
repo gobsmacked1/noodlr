@@ -48,7 +48,11 @@ async function moveVerb(
   const place = resolvePlace(str(args.to), scene);
   if (place.token?.id === doc.id) throw new VerbError(`${doc.name} is already there.`);
   const point = place.token ? besideToken(place.token, doc.getCenterPoint(), scene) : place;
-  const r = await moveTokenTo(doc, point, { teleport, ignoreWalls: true });
+  let r = await moveTokenTo(doc, point, { teleport, ignoreWalls: true });
+  // A walk the system refused outright (e.g. a creature in the way under the system's movement
+  // rules) is the GM's order all the same: put the token there. A paused walk is left alone.
+  const blocked = !teleport && !r.moved && !r.arrived && r.settled;
+  if (blocked) r = await moveTokenTo(doc, point, { teleport: true });
   if (!r.moved && !r.arrived) {
     throw new VerbError(`${doc.name} did not move (the movement was prevented or paused).`);
   }
@@ -59,10 +63,11 @@ async function moveVerb(
       undo: [],
     };
   }
-  const verb = teleport ? "Teleported" : "Moved";
-  const partial = r.arrived ? "" : " (stopped short; a region or wall halted it)";
+  const verb = teleport ? "Teleported" : blocked ? "Placed" : "Moved";
+  const partial = r.arrived ? "" : " (stopped short; a region or a creature in the way halted it)";
+  const why = blocked ? " (it could not walk there: the way was blocked)" : "";
   return {
-    summary: `${verb} ${doc.name} ${where}${partial}`,
+    summary: `${verb} ${doc.name} ${blocked ? where.replace(/^to /, "at ") : where}${partial}${why}`,
     undo: [moveUndo(doc, r.before)],
   };
 }

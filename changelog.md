@@ -2,6 +2,15 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.13.3
+
+- **"Move the goblin into the shrine" works when another creature stands in its path.** With the
+  D&D 5e system's movement automation set to "full", a creature cannot walk through the space of
+  one on the other side, so the move silently did nothing and Polly reported a failure. The GM's
+  order now stands: when the system refuses the walk outright, the token is placed there directly,
+  and the action says so ("the way was blocked"). Players' characters still obey the system's
+  movement rules.
+
 ## 0.13.2
 
 More fixes from the automated playtest:

@@ -869,7 +869,17 @@ ride alongside it.
  change off the canvas Ctrl+Z stack and out of movement history); a scripted teleport is
  `doc.move({x, y, action: "displace"})`. Core does not pathfind a scripted walk: a straight line
  into a wall stops there, doors elsewhere notwithstanding. A new token's `level` defaults to
- `scene.initialLevel`.
+ `scene.initialLevel`. **dnd5e blocks walks through creatures** (measured 2026-12-16): with
+ `dnd5e.movementAutomation` = "full", `Token5e#constrainMovementPath` stops a creature at the
+ first space held by a creature of *different disposition* within one size step (hidden, SECRET,
+ controlled and Tiny-in-modern-rules tokens excepted), ignoring `ignoreWalls`; only its own
+ constrain option `ignoreTokens` (what the GM's unconstrained-movement tool adds) skips it — the
+ walk then resolves `false` within milliseconds with nothing moved. **Decision (user,
+ 2026-12-16):** noodlr stays system-agnostic and does not pass `ignoreTokens`; instead a GM's
+ `move_token` walk that Foundry *answers* with no movement at all is redone as a displacement and
+ reported "Placed … (it could not walk there: the way was blocked)". A walk still pending after
+ the wait (a Region paused it) is never teleported over. Players' `move_my_token` gets no such
+ fallback: their characters obey the system's movement rules.
 3. **Step 2 — `noodlr-tools-dnd5e` verb pack** (new repo). `dnd5e.applications.Award.awardXP` /
    `.awardCurrency` are statics `(amount, destinations, {each, origin})`; `actor.initiateRest({type,
    dialog:false, chat})`; `actor.applyDamage(damages, options)`. All verified in the 6.0.3 corpus

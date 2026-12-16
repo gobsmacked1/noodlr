@@ -10,6 +10,8 @@ export interface MoveReport {
   before: { x: number; y: number; elevation: number };
   arrived: boolean;
   moved: boolean;
+  /** Foundry answered within the wait (a paused movement never does). */
+  settled: boolean;
 }
 
 /** Move (or teleport) a token so its centre lands on `point`, snapped to the grid. */
@@ -27,7 +29,7 @@ export async function moveTokenTo(
   const src = doc._source;
   const before = { x: src.x, y: src.y, elevation: src.elevation };
   if (before.x === target.x && before.y === target.y)
-    return { before, arrived: true, moved: false };
+    return { before, arrived: true, moved: false, settled: true };
 
   const waypoint: Record<string, unknown> = { x: target.x, y: target.y };
   if (opts.teleport) waypoint.action = "displace";
@@ -35,8 +37,11 @@ export async function moveTokenTo(
   if (opts.ignoreWalls) options.constrainOptions = { ignoreWalls: true, ignoreCost: true };
 
   let timer = 0;
+  let settled = false;
   await Promise.race([
-    doc.move(waypoint, options),
+    Promise.resolve(doc.move(waypoint, options)).finally(() => {
+      settled = true;
+    }),
     new Promise((resolve) => {
       timer = window.setTimeout(resolve, SETTLE_MS);
     }),
@@ -47,6 +52,7 @@ export async function moveTokenTo(
     before,
     arrived: after.x === target.x && after.y === target.y,
     moved: after.x !== before.x || after.y !== before.y,
+    settled,
   };
 }
 
