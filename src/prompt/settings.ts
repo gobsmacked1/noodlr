@@ -74,6 +74,7 @@ export function registerPromptSettings(): void {
     SETTINGS.autopilotRegion,
     SETTINGS.autopilotIdle,
     SETTINGS.autopilotDoor,
+    SETTINGS.autopilotChat,
     SETTINGS.combatAutoStart,
     SETTINGS.combatHostileOnAttack,
     SETTINGS.combatRunUnattended,

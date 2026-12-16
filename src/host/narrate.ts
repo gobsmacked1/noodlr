@@ -47,6 +47,33 @@ function eventScene(user: any): any {
   return scenes?.get?.(user?.viewedScene) ?? scenes?.active ?? null;
 }
 
+/** What the model writes when nothing at the table calls for the Gamemaster. */
+const NO_REPLY = /^\[?\s*no reply\s*\]?\.?$/i;
+const EARLIER_LINES = 12;
+
+/** The public chat just before a batch of chat events: who said what, oldest first. */
+function earlierChat(events: TableEvent[]): string {
+  const ids = new Set(events.flatMap((e) => (e.kind === "chat" ? [e.messageId] : [])));
+  if (!ids.size) return "";
+  const all = [...((game as any).messages?.contents ?? [])];
+  const first = all.findIndex((m: any) => ids.has(String(m.id)));
+  const before = (first < 0 ? all : all.slice(0, first))
+    .filter((m: any) => !(m.whisper ?? []).length && !m.blind)
+    .slice(-EARLIER_LINES);
+  const lines = before
+    .map((m: any) => {
+      const who = String(m.speaker?.alias || m.author?.name || "?");
+      const text = String(m.content ?? "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 300);
+      return text ? `- ${who}: ${text}` : "";
+    })
+    .filter(Boolean);
+  return lines.length ? `Earlier at the table:\n${lines.join("\n")}\n\nJust now:\n` : "";
+}
+
 /** Narrate a batch and carry out what the reply asks for. Never throws. */
 export async function narrateEvents(events: TableEvent[], speakers: any[] = []): Promise<void> {
   if (!events.length) return;
@@ -57,7 +84,7 @@ export async function narrateEvents(events: TableEvent[], speakers: any[] = []):
   }
   const user = eventUser(events);
   const scene = eventScene(user);
-  const digest = defangDirectives(describeEvents(events));
+  const digest = defangDirectives(earlierChat(events) + describeEvents(events));
   const signal = AbortSignal.timeout(TIMEOUT_MS);
 
   try {
@@ -94,7 +121,8 @@ export async function narrateEvents(events: TableEvent[], speakers: any[] = []):
     const raw = (await chatCompletion(cfg, { messages, signal })).trim();
     bumpStats({ chatTurns: 1 });
     const parsed = parseDirectives(raw);
-    const text = parsed.text.trim();
+    let text = parsed.text.trim();
+    if (NO_REPLY.test(text)) text = "";
 
     if (text) {
       const assistant = getAssistantName();

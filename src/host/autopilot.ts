@@ -9,10 +9,12 @@
 import { MODULE_ID, SETTINGS, log } from "../constants";
 import { sceneTitle } from "../tipster/scene";
 import { botInChargeSince, isHostedBot } from "./bot";
+import { inCommonTongue } from "../media/ic-voice";
 import {
   COOLDOWN_MS,
   Cooldowns,
   HourlyCap,
+  chatLineOf,
   eventKey,
   type TableEvent,
   type TableEventKind,
@@ -23,12 +25,15 @@ const BATCH_MS = 3_000;
 /** Give an arriving player's browser time to finish loading, so they see and hear the welcome. */
 const ARRIVAL_DELAY_MS = 15_000;
 const IDLE_CHECK_MS = 60_000;
+/** A quiet spell after the last line before answering, so an exchange between players is one call. */
+const CHAT_BATCH_MS = 8_000;
 
 const TOGGLES: Record<TableEventKind, string> = {
   arrival: SETTINGS.autopilotArrival,
   region: SETTINGS.autopilotRegion,
   idle: SETTINGS.autopilotIdle,
   door: SETTINGS.autopilotDoor,
+  chat: SETTINGS.autopilotChat,
 };
 
 const setting = (key: string): unknown => game.settings.get(MODULE_ID, key);
@@ -190,10 +195,27 @@ function onUpdateWall(wall: any, changes: any, _options: unknown, userId: string
 }
 
 function onChatMessage(message: any): void {
-  if (message?.author && !message.author.isGM) {
-    lastActivityAt = Date.now();
-    nudged = false;
-  }
+  if (!message?.author || message.author.isGM) return;
+  lastActivityAt = Date.now();
+  nudged = false;
+  const styles = (globalThis as any).CONST?.CHAT_MESSAGE_STYLES ?? {};
+  const line = chatLineOf(message, styles, inCommonTongue(message));
+  if (!line) return;
+  const speaker = String(message.speaker?.alias || message.author.name);
+  const scene = (game as any).scenes?.get?.(message.speaker?.scene);
+  const token = scene?.tokens?.get?.(message.speaker?.token);
+  offerTableEvent(
+    {
+      kind: "chat",
+      userId: String(message.author.id),
+      userName: String(message.author.name),
+      messageId: String(message.id),
+      speaker,
+      ...line,
+    },
+    token ? [token] : [],
+    CHAT_BATCH_MS,
+  );
 }
 
 function checkIdle(): void {

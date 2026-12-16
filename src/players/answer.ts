@@ -15,7 +15,7 @@ import { ChatClientError, chatCompletion } from "../providers/chat-client";
 import { isConfigured, type ChatMessage } from "../providers/types";
 import { retrieveContext } from "../rag/retrieval";
 import { PLAYER_QUERY_SILOS } from "../rag/silos";
-import { getPlayersSystemPrompt } from "./prompts";
+import { TABLE_ANSWER_RULES, getPlayersSystemPrompt } from "./prompts";
 import { debug, debugPayload, warn } from "../constants";
 import { areVerbsEnabled, isTipsterEnabled } from "../prompt/settings";
 import { buildVerbManifest, type VerbContext } from "../verbs";
@@ -88,6 +88,7 @@ export async function generatePlayerAnswer(
   const messages: ChatMessage[] = [];
   const sys = getPlayersSystemPrompt();
   if (sys) messages.push({ role: "system", content: sys });
+  messages.push({ role: "system", content: TABLE_ANSWER_RULES });
   // Same authoritative system statement the GM bot gets: this bot talks about checks and DCs, so
   // guessing the system from an adventure's name misleads players directly.
   messages.push({ role: "system", content: buildRulesetBlock() });

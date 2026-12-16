@@ -12,7 +12,7 @@ import { chatCompletion } from "../providers/chat-client";
 import { isConfigured, type ChatMessage } from "../providers/types";
 import { retrieveContext } from "../rag/retrieval";
 import { GM_SECRET_SILOS } from "../rag/silos";
-import { getAdjudicationPrompt } from "./prompts";
+import { ADJUDICATION_RULES, getAdjudicationPrompt } from "./prompts";
 import { parseDirectives } from "./directives";
 import { applyMemoryDirective } from "../rag/memory-writes";
 import { postPlayerResult } from "./relay";
@@ -123,6 +123,7 @@ async function adjudicateAndPost(p: PendingAdjudication, playerTotal: number): P
   const adjudicatorPrompt = getAdjudicationPrompt();
   const messages: ChatMessage[] = [];
   if (adjudicatorPrompt) messages.push({ role: "system", content: adjudicatorPrompt });
+  messages.push({ role: "system", content: ADJUDICATION_RULES });
   // This call decides success against a DC, so the system it thinks it's in changes the answer.
   messages.push({ role: "system", content: buildRulesetBlock() });
   messages.push({ role: "user", content: facts });
@@ -158,7 +159,7 @@ async function adjudicateAndPost(p: PendingAdjudication, playerTotal: number): P
     requestId: p.requestId,
     askUserId: p.userId,
     askUserName: p.askUserName,
-    question: p.question,
+    question: game.i18n.format("NOODLR.Players.CheckResult", { skill: p.skill }),
     answer,
   });
 

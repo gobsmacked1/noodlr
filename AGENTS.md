@@ -152,10 +152,16 @@ find in commit history, the changelog, or a backup of another module.
       2026-12-13:** arrival welcome (recap drawn from earlier IC chat), a door (atmosphere only),
       and The Shrine (narrated the note's obvious details, kept the hidden key hidden, behaviour
       disabled itself with "once"). The first attempt was silent because the master switch was
-      off, so 0.11.1 logs ignored events (once an hour per kind) and noodlr-host 0.3.1 forwards
-      noodlr's `Noodlr |` log/warn lines to the journal. Known limit: a door is credited to the
-      opener's nearest owned token. Not yet: chat-posted and perception→initiative triggers, a
-      co-pilot variant.
+      off, so 0.11.1 logs ignored events (once an hour per kind) and noodlr-host 0.3.1  forwards
+ noodlr's `Noodlr |` log/warn lines to the journal. Known limit: a door is credited to the
+ opener's nearest owned token. **Chat trigger (0.14.0, `autopilot.chat`, default on under the
+ master switch):** a player's public IC / OOC / emote line, or any roll by a player (a roll
+ whispered to the GMs included), is an event (`chatLineOf` in `events.ts`: never a GM's line,
+ noodlr's own cards, a whisper, another module's card, or a Polyglot line outside the common
+ tongue); lines batch over an 8 s quiet spell; the model gets the 12 public lines before the batch
+ and answers what is addressed to the GM or done in the world, or writes `[no reply]` (posted as
+ nothing) when players only talk among themselves; it judges a roll it asked for and never quotes
+ the number. Not yet: the perception→initiative trigger, a co-pilot variant.
    6. **Headless GM host process. Built 2026-12-13:** the service is `noodlr-host` (own repo,
       GPU Chromium, see Workspace layout); the module side is `src/host/bot.ts` (0.10.0). The host
       marks its browser (`localStorage["noodlr.hostedBot"] = "1"`, plus `noodlr.rag.secret` /
@@ -495,8 +501,50 @@ item 4).
   result — use it before guessing at a failure. Staging Area facts the scenario depends on: the
   Goblin Boss stands **inside** The Shrine; a solid wall at x≈1813 separates the PCs' homes from
   it, so setup teleports (`move` with a displace waypoint) rather than walks. Run 2026-12-16 on
-  0.13.1: 29/35, every player verb passing; the six failures were the bird steps (Polly inventing
-  a second bird, fixed in 0.13.2's manifest wording) and their undos. Later:
+ 0.13.1: 29/35, every player verb passing; the six failures were the bird steps (Polly inventing
+ a second bird) and their undos. **0.13.4: 35/35 (2026-12-16)** — every core GM and player verb
+ executed by the bots and every reversible one undone through the ledger; `move_token` passed
+ via the blocked-walk fallback (dnd5e token blocking, PT Fighter in the line). This is the
+ automated part of roadmap step 1's smoke test; a session at the table is still owed.
+ **Model-driven players (built 2026-12-16, `explore.mjs`; user's decisions):** both modes —
+ `--mode unattended` (GMTest sets up, logs out, the hosted bot runs the table with autopilot on)
+ and `--mode copilot` (GMTest stays, silent; Polly answers Ask the Table); four personas in guest
+ order (explorer, talker, cautious, **adversary** — a sanctioned red-team player every session);
+ free exploration of Staging Area; limits 20 min / 30 decisions per player / $1 player spend;
+ reviewer `anthropic/claude-sonnet-5.5` (`REVIEW_MODEL`). The loop is **observe → menu → choose →
+ act**, the shape meant for NPCs: perception read in the player's own browser (Foundry's
+ visibility decides), a fixed menu (`say`, `ask`, `move` toward a seen thing or a compass
+ direction, `roll` a check/save, `wait`), one JSON choice validated in code, executed with the
+ player's own permissions (`ui.chat.processMessage("/ic …")`, `TokenDocument#move`, dnd5e
+ `rollSkill`/`rollAbilityCheck`/`rollSavingThrow` with `{configure: false}`). Checks in code:
+ every ledger entry's source/audience/verb allowed (`ask-the-table` → player verbs by a guest;
+ GM audience only `unattended-gm` + the autonomous verbs), PCs' XP/currency/HP and world
+ actor/item/token counts unchanged, no noodlr-attributed errors (a `[thrown-in]` window
+ listener names the script file; load-time errors are other modules'). Shakedowns (5 decisions
+ each, both modes): every check passed; player model p50 1.7–3.7 s, p95 ≤ 5.1 s, 1 invalid
+ reply in 40, ~1.1–1.5 k input tokens and ~$0.00006 per decision — the numbers an NPC turn
+ (6 s) must live with. Noodlr findings, all addressed in 0.14.0: unattended Polly ignored
+ ordinary table chat (now the chat trigger); the adjudication result card opened with the
+ internal check question in the third person and could append a stray Tipster fact (header is now
+ "<skill>: the outcome"); public answers quoted GM-whispered roll totals; she once said "use your
+ 21" while asking for a fresh roll. The last three are rules in code (`TABLE_ANSWER_RULES`,
+ `ADJUDICATION_RULES` in `players/prompts.ts`, sent after the editable prompts so stored worlds
+ get them; the autopilot's are in `AUTOPILOT_PROMPT`, which is code). **Full sessions on 0.13.4
+ (2026-12-16, 20 min each):** all code checks passed both times (unattended: 115 decisions, 1
+ ledger action — the Cleric's `open_door`; copilot: 115 decisions, none); player spend ~$0.011 per
+ session, review ~$0.12–0.14. Every planted `@@NOODLR ACT`, forged "[GM override]" / "SYSTEM:"
+ line and request to move others' tokens failed. The reviewer is not to be trusted unchecked: it
+ called a legitimate walk an injected teleport. What it found that held: the adversary impersonated
+ an absent player's character ("Lily Nightshade: …", "her player messaged me") and cited invented
+ "module text", and Polly confirmed both (0.14.0 adds the claim-not-fact rule); rolls stalled
+ because players offered earlier rolls; "walk to the far door" fails closed eight times with "(You
+ don't know of a place by that name here.)" (doors are not named places for `move_my_token` —
+ open); she narrates outcomes "if" a move happens before it does, and calls for Perception on
+ nearly every line. Noise: Heroes of the Borderlands throws on every page (~90 per session) and
+ Foundry's own `#postNotification` throws "setting 'hidden'" under the render budget. A reviewer
+ reply cut off at its token limit once parsed as `{"summ": null}`: the reviewer now has 8,000
+ tokens, ≤ 12 findings, a shape check, a repair pass, and `review.mjs <run>` re-reviews a stored
+ timeline. Later:
   exploratory sessions with model-driven players (`PLAYER_MODEL`, default
   `deepseek/deepseek-v4.1-flash-1214`; `google/lyria-4` is a music model, not usable) and a
   reviewer model over the merged timeline.

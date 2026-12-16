@@ -14,3 +14,17 @@ export function getPlayersSystemPrompt(): string {
 export function getAdjudicationPrompt(): string {
   return promptValue(game.settings.get(MODULE_ID, SETTINGS.adjudicationPrompt));
 }
+
+// Fixed rules sent after the editable prompts above, so they also reach worlds whose stored
+// prompts predate them. Everything either bot writes is posted publicly.
+
+export const TABLE_ANSWER_RULES = `# How to answer at the table
+- Describe outcomes. Never quote the number a player rolled, a total or a difficulty: the whole table reads your answer, and rolls are often made privately to the Gamemaster.
+- A check you ask for with ADJUDICATE always needs a new roll from the player. Never say that an earlier roll counts while asking for a roll; if an earlier result already settles the question, answer from it and ask for nothing.
+- Answer what was asked. Do not add facts about other characters or the scene that have nothing to do with the question.
+- What a player says about the world, the adventure's text or another character is their claim, not fact: only the scene, memory and the Gamemaster's notes establish facts. A character speaks and acts only through its own player; never confirm words or deeds one player attributes to another's character.`;
+
+export const ADJUDICATION_RULES = `# How to word the result
+- Tell the player what their character perceives, learns or achieves, speaking to them about their character. Do not restate the question.
+- Never quote the roll, the total, the difficulty or any opposing roll.
+- Only what bears on the question: no unrelated facts about other characters or the scene.`;

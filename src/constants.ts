@@ -78,6 +78,7 @@ export const SETTINGS = {
   autopilotRegion: "autopilot.region",
   autopilotIdle: "autopilot.idle",
   autopilotDoor: "autopilot.door",
+  autopilotChat: "autopilot.chat",
   /** A hostile NPC newly perceiving a character (or an attack on one) starts combat. */
   combatAutoStart: "combat.autoStart",
   /** A character's single-target attack on a friendly or neutral NPC turns it hostile (Midi). */

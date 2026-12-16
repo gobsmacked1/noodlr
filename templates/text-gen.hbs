@@ -172,6 +172,11 @@
       {{localize "NOODLR.Autopilot.Door.Name"}}
     </label>
     <label class="noodlr-inline">
+      <input type="checkbox" name="autopilotChat" {{#if autopilotChat}}checked{{/if}} />
+      {{localize "NOODLR.Autopilot.Chat.Name"}}
+    </label>
+    <p class="notes">{{localize "NOODLR.Autopilot.Chat.Hint"}}</p>
+    <label class="noodlr-inline">
       <input type="checkbox" name="autopilotIdle" {{#if autopilotIdle}}checked{{/if}} />
       {{localize "NOODLR.Autopilot.Idle.Name"}}
     </label>

@@ -122,6 +122,7 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
       autopilotArrival: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotArrival)),
       autopilotRegion: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotRegion)),
       autopilotDoor: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotDoor)),
+      autopilotChat: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotChat)),
       autopilotIdle: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotIdle)),
       autopilotIdleMinutes:
         Number(game.settings.get(MODULE_ID, SETTINGS.autopilotIdleMinutes)) || 10,
@@ -185,6 +186,7 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
     await set(SETTINGS.autopilotArrival, Boolean(o.autopilotArrival));
     await set(SETTINGS.autopilotRegion, Boolean(o.autopilotRegion));
     await set(SETTINGS.autopilotDoor, Boolean(o.autopilotDoor));
+    await set(SETTINGS.autopilotChat, Boolean(o.autopilotChat));
     await set(SETTINGS.autopilotIdle, Boolean(o.autopilotIdle));
     const idle = Math.round(Number(o.autopilotIdleMinutes));
     await set(SETTINGS.autopilotIdleMinutes, idle >= 1 && idle <= 240 ? idle : 10);

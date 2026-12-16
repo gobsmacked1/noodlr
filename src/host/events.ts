@@ -21,7 +21,16 @@ export type TableEvent =
       wallId: string;
       sceneName: string;
     }
-  | { kind: "idle"; minutes: number; players: string[] };
+  | { kind: "idle"; minutes: number; players: string[] }
+  | {
+      kind: "chat";
+      userId: string;
+      userName: string;
+      messageId: string;
+      speaker: string;
+      style: "in character" | "out of character" | "emote" | "roll";
+      text: string;
+    };
 
 export type TableEventKind = TableEvent["kind"];
 
@@ -31,6 +40,7 @@ export const COOLDOWN_MS: Record<TableEventKind, number> = {
   region: 10 * 60_000,
   door: 10 * 60_000,
   idle: 0,
+  chat: 0,
 };
 
 /** What makes two events "the same thing" for the cooldown and for de-duplication. */
@@ -44,6 +54,8 @@ export function eventKey(e: TableEvent): string {
       return `door:${e.wallId}`;
     case "idle":
       return "idle";
+    case "chat":
+      return `chat:${e.messageId}`;
   }
 }
 
@@ -66,7 +78,55 @@ export function describeEvent(e: TableEvent): string {
         `The table has been quiet for ${e.minutes} minutes.` +
         (e.players.length ? ` Present: ${e.players.join(", ")}.` : "")
       );
+    case "chat": {
+      const who = e.speaker === e.userName ? e.speaker : `${e.speaker} (${e.userName})`;
+      return e.style === "roll" ? `${who} rolled ${e.text}` : `${who}, ${e.style}: "${e.text}"`;
+    }
   }
+}
+
+/**
+ * A player's chat message as the unattended GM hears it, or null when it is not table talk for the
+ * GM: a Gamemaster's line, noodlr's own cards, a whisper between players, another module's card, or
+ * a line in a language the table does not share (`commonTongue` false). A player's roll counts: it
+ * answers a check the GM asked for. `styles` is Foundry's CHAT_MESSAGE_STYLES.
+ */
+export function chatLineOf(
+  message: any,
+  styles: { IC: number; OOC: number; EMOTE: number },
+  commonTongue: boolean,
+): { style: Extract<TableEvent, { kind: "chat" }>["style"]; text: string } | null {
+  const author = message?.author;
+  if (!author || author.isGM || message.flags?.noodlr) return null;
+  const toGm = (message.whisper ?? []).length > 0;
+  if (message.isRoll) {
+    const roll = message.rolls?.[0];
+    if (!roll || !Number.isFinite(Number(roll.total))) return null;
+    const what = plain(message.flavor) || String(roll.formula ?? "dice");
+    return { style: "roll", text: clip(`${what}: ${roll.total}`, 300) };
+  }
+  if (toGm || !commonTongue) return null;
+  const style =
+    message.style === styles.IC
+      ? "in character"
+      : message.style === styles.EMOTE
+        ? "emote"
+        : message.style === styles.OOC
+          ? "out of character"
+          : null;
+  const text = clip(plain(message.content), 500);
+  return style && text ? { style, text } : null;
+}
+
+function plain(html: unknown): string {
+  return String(html ?? "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function clip(s: string, n: number): string {
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 }
 
 /** The whole batch as the model's turn, duplicates dropped (the latest of each kept). */

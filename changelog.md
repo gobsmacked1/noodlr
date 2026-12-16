@@ -2,6 +2,27 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.14.0
+
+Found by the first sessions with AI-driven players:
+
+- **With no Gamemaster online, Polly now answers the table.** Before, she reacted only to arrivals,
+  places, doors and silence, so players talking in chat got no reply unless they used Ask the
+  Table. Now what players say in character, out of character or as an emote, and the checks they
+  roll, reach her: she answers what is said to the Gamemaster or done in the world, judges a roll
+  she asked for, and stays quiet while the players talk among themselves. Lines that come close
+  together are answered at once. Its own switch in the Text Generation window ("Answer the
+  table"), on by default, only active when "Let it run the table on its own" is on.
+- **Check results read better.** The result of a check is headed by the check ("Wisdom
+  (Perception): the outcome") instead of an internal restatement of the question, and it no
+  longer tacks on unrelated facts about the scene.
+- **Polly no longer quotes roll totals or difficulties** in answers the whole table reads; she
+  describes what happens. Players' rolls are often made privately to the Gamemaster.
+- **No more "use your earlier roll" followed by a request for a new one.**
+- **Players can't put words in other characters' mouths.** A player who wrote lines "as" an absent
+  player's character, or claimed what "the module says", had Polly confirming it. What a player
+  says about the world or another character is now treated as their claim, not established fact.
+
 ## 0.13.4
 
 - **Polly can always tell which creature she just placed.** She sometimes still believed a second

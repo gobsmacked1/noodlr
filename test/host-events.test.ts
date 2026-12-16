@@ -1,7 +1,63 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { Cooldowns, HourlyCap, describeEvents, eventKey } = await import("../src/host/events");
+const { Cooldowns, HourlyCap, chatLineOf, describeEvents, eventKey } =
+  await import("../src/host/events");
+
+const STYLES = { OTHER: 0, OOC: 1, IC: 2, EMOTE: 3 };
+const player = { id: "u1", name: "Bianca", isGM: false };
+
+test("table chat: players' lines and rolls count; GMs, whispers, cards and foreign tongues do not", () => {
+  const line = (m: object, common = true) => chatLineOf({ author: player, ...m }, STYLES, common);
+  assert.deepEqual(line({ style: STYLES.IC, content: "<p>Who goes there?</p>" }), {
+    style: "in character",
+    text: "Who goes there?",
+  });
+  assert.equal(
+    line({ style: STYLES.OOC, content: "Polly, can I see the altar?" })?.style,
+    "out of character",
+  );
+  assert.deepEqual(
+    line({ isRoll: true, flavor: "Perception Check", rolls: [{ total: 17 }], whisper: ["gm"] }),
+    {
+      style: "roll",
+      text: "Perception Check: 17",
+    },
+  );
+  assert.equal(line({ style: STYLES.IC, content: "psst", whisper: ["u2"] }), null, "a whisper");
+  assert.equal(line({ style: STYLES.OTHER, content: "<div>an item card</div>" }), null, "a card");
+  assert.equal(
+    line({ style: STYLES.IC, content: "Elvish words" }, false),
+    null,
+    "a foreign tongue",
+  );
+  assert.equal(
+    line({ style: STYLES.IC, content: "x", flags: { noodlr: { say: true } } }),
+    null,
+    "our own",
+  );
+  assert.equal(
+    chatLineOf({ author: { ...player, isGM: true }, style: STYLES.IC, content: "x" }, STYLES, true),
+    null,
+    "a Gamemaster",
+  );
+});
+
+test("each chat line is its own event, read as who said what", () => {
+  const e = (id: string, text: string) => ({
+    kind: "chat" as const,
+    userId: "u1",
+    userName: "Bianca",
+    messageId: id,
+    speaker: "Lily Nightshade",
+    style: "in character" as const,
+    text,
+  });
+  assert.equal(
+    describeEvents([e("m1", "Hello?"), e("m2", "Anyone?")]),
+    '- Lily Nightshade (Bianca), in character: "Hello?"\n- Lily Nightshade (Bianca), in character: "Anyone?"',
+  );
+});
 
 test("the hourly cap allows max calls in any rolling hour", () => {
   let now = 0;
