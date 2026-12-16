@@ -359,7 +359,7 @@ export function resolvePlace(ref: string, scene: any, user?: any): Place {
     "place",
     ref,
     placeCandidates(s, user),
-    "You don't know of a place by that name here.",
+    "You can be walked to a named place, a door or someone you can see; for anywhere else, move your token yourself.",
   );
 }
 

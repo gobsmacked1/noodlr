@@ -47,7 +47,9 @@ import { initInCharacterSpeech } from "./media/ic-voice";
 import { initHostedBot } from "./host/bot";
 import { initAutopilot } from "./host/autopilot";
 import { registerDescribeBehavior } from "./host/region-describe";
-import { initCombatEntry } from "./combat/entry";
+import { detects, initCombatEntry } from "./combat/entry";
+import { registerTurnController, type TurnController } from "./combat/controllers";
+import { llmComplete, type LlmRequest } from "./providers/llm-api";
 import { COMBAT_ATTACK, handleAttackReport, initAttackRelay } from "./combat/attack-relay";
 import { initCombatRunner } from "./combat/runner";
 import {
@@ -102,6 +104,12 @@ export interface NoodlrApi {
   surveyPlayed(): Record<string, unknown>;
   /** Register verbs from a verb pack; list what is registered. */
   verbs: VerbApi;
+  /** For a companion module that plays NPC turns while the hosted bot runs a combat unattended. */
+  combat: { registerTurnController(c: TurnController): boolean };
+  /** Whether `viewer` perceives `target` (token documents or canvas tokens) through Foundry's detection. */
+  perception: { detects(viewer: any, target: any): boolean };
+  /** A completion from noodlr's chat provider with the caller's model (Gamemaster clients). */
+  llm: { complete(req: LlmRequest): Promise<string> };
   /** The action ledger with Undo buttons (GM). */
   openLedger(): void;
   /** Entry points for automated playtests: the same paths a person drives, on this client. */
@@ -163,6 +171,15 @@ const api: NoodlrApi = {
   /** Which character each connected user is actually playing, versus the one Foundry falls back to. */
   surveyPlayed: () => surveyPlayed(),
   verbs: verbApi,
+  combat: { registerTurnController },
+  perception: {
+    detects: (viewer: any, target: any) => {
+      const v = viewer?.object ?? viewer;
+      const t = target?.object ?? target;
+      return Boolean(v && t && detects(v, t));
+    },
+  },
+  llm: { complete: llmComplete },
   openLedger: () => NoodlrLedgerApp.open(),
   testing: {
     copilot: copilotSend,

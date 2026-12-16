@@ -120,7 +120,7 @@ export async function generatePlayerAnswer(
   const manifest = verbs ? buildVerbManifest(verbs) : null;
   if (manifest) messages.push({ role: "system", content: manifest });
   // Public lines only: everyone at the table, the asker included, has already seen them.
-  const recent = recentTableChat(RECENT_CHAT_LINES);
+  const recent = recentTableChat(RECENT_CHAT_LINES).lines;
   if (recent.length) {
     messages.push({
       role: "system",

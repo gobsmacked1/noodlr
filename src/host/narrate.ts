@@ -50,14 +50,21 @@ function eventScene(user: any): any {
 
 /** What the model writes when nothing at the table calls for the Gamemaster. */
 const NO_REPLY = /^\[?\s*no reply\s*\]?\.?$/i;
-const EARLIER_LINES = 12;
+const TABLE_LINES = 16;
 
-/** The public chat just before a batch of chat events: who said what, oldest first. */
-function earlierChat(events: TableEvent[]): string {
+/**
+ * For a batch with chat in it: the table's public chat up to now, the batch's lines marked NEW.
+ * Up to now, not up to the batch, so a check result posted after a player's line is seen before
+ * answering it. Returns the ids shown, so those events are not listed twice.
+ */
+function tableTranscript(events: TableEvent[]): { text: string; shown: Set<string> } {
   const ids = new Set(events.flatMap((e) => (e.kind === "chat" ? [e.messageId] : [])));
-  if (!ids.size) return "";
-  const lines = recentTableChat(EARLIER_LINES, ids);
-  return lines.length ? `Earlier at the table:\n${lines.join("\n")}\n\nJust now:\n` : "";
+  if (!ids.size) return { text: "", shown: new Set() };
+  const { lines, ids: shown } = recentTableChat(TABLE_LINES, ids);
+  const text = lines.length
+    ? `At the table, oldest first (lines marked NEW just happened):\n${lines.join("\n")}\n\n`
+    : "";
+  return { text, shown };
 }
 
 /** Narrate a batch and carry out what the reply asks for. Never throws. */
@@ -70,7 +77,9 @@ export async function narrateEvents(events: TableEvent[], speakers: any[] = []):
   }
   const user = eventUser(events);
   const scene = eventScene(user);
-  const digest = defangDirectives(earlierChat(events) + describeEvents(events));
+  const transcript = tableTranscript(events);
+  const rest = events.filter((e) => e.kind !== "chat" || !transcript.shown.has(e.messageId));
+  const digest = defangDirectives(transcript.text + describeEvents(rest));
   const signal = AbortSignal.timeout(TIMEOUT_MS);
 
   try {

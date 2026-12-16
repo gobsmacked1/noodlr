@@ -1,11 +1,13 @@
-// Unattended combat turns (AGENTS.md READ FIRST item 5, step 7). Until NPC turns can be played,
-// while the hosted bot is in charge (no human GM online) a hostile NPC's turn runs down a short
-// timer and initiative moves on; when every hostile NPC in the fight is defeated, the combat ends.
+// Unattended combat turns (AGENTS.md READ FIRST item 5, step 7). While the hosted bot is in charge
+// (no human GM online) an NPC's turn is offered to a registered turn controller (controllers.ts);
+// without one, or when it declines, the turn runs down a short timer and initiative moves on.
+// When every hostile NPC in the fight is defeated, the combat ends.
 // With a human GM online none of this runs: they (or a turn-timer module) drive the combat.
 
 import { MODULE_ID, SETTINGS, log, warn } from "../constants";
 import { getAssistantName } from "../chat/assistant";
 import { botInChargeSince, isHostedBot } from "../host/bot";
+import { cancelOffer, offerTurn, turnController } from "./controllers";
 import { isHostile, unperceivedHostiles } from "./entry";
 
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -60,6 +62,7 @@ async function endIfWon(combat: any): Promise<boolean> {
 async function onTurn(combat: any): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
+  cancelOffer();
   if (!unattended() || !combat?.started) return;
   try {
     if (await endIfWon(combat)) return;
@@ -67,6 +70,19 @@ async function onTurn(combat: any): Promise<void> {
     const current = now?.combatant;
     if (!now?.started || !current?.isNPC) return;
     const { round, turn } = now;
+    const sameTurn = (c: any) => unattended() && c?.started && c.round === round && c.turn === turn;
+
+    // A registered controller (a system's tactics module) may play the turn; otherwise, or when it
+    // declines or runs out of time, the timer below runs it down.
+    if (turnController()) {
+      const played = await offerTurn(now, current);
+      const live = (game as any).combats?.get(combat.id);
+      if (!sameTurn(live)) return;
+      if (played) {
+        if (!(await endIfWon(live))) await live.nextTurn();
+        return;
+      }
+    }
     const seconds = Math.max(
       1,
       Number(game.settings.get(MODULE_ID, SETTINGS.combatNpcTurnSeconds)) || 6,
@@ -74,7 +90,7 @@ async function onTurn(combat: any): Promise<void> {
     timer = setTimeout(() => {
       timer = null;
       const live = (game as any).combats?.get(combat.id);
-      if (!unattended() || !live?.started || live.round !== round || live.turn !== turn) return;
+      if (!sameTurn(live)) return;
       void live.nextTurn();
     }, seconds * 1000);
   } catch (err) {

@@ -2,6 +2,20 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.15.0
+
+- **NPC turns can be played by a companion module.** When Noodlr's hosted bot runs a combat with
+  no Gamemaster online, it now offers each non-player character's turn to a companion module if
+  one is installed (the first is Noodlr Tools for D&D 5e). Without one, or if it declines or takes
+  longer than 30 seconds, the turn timer runs the turn as before, so a fight never stalls.
+  Companion modules can also use Noodlr's perception test and make model calls through Noodlr's
+  provider settings with a model of their own choosing.
+- **Polly's replies with no Gamemaster online see what happened after the line she answers.** A
+  check result posted a moment after a player spoke used to be missed, so she could ask for the
+  same roll again or contradict it.
+- **A clearer note when Polly can't walk you somewhere:** she can take your character to a named
+  place, a door or someone you can see; anywhere else, move your token yourself.
+
 ## 0.14.1
 
 - **One answer per roll.** With no Gamemaster online, a check Polly asked for through Ask the Table

@@ -235,7 +235,34 @@ find in commit history, the changelog, or a backup of another module.
       (default 6, user's choice); a hostile combatant no PC perceives drops out of the combat
       (stays on the scene) — otherwise a hidden goblin made the 0.12.0 test fight unending — and
       the combat is deleted once no undefeated hostile combatant remains. With a human GM online the table's turn timer (Hurry Up, 120 s) runs turns.
-      **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
+      **Model-driven NPC turns — decided 2026-12-16 (user), ahead of steps 2 and 4 at the user's
+ call:** the player agents' loop (observe → menu → choose → act) on an NPC's turn. Home:
+ **`noodlr-tools-dnd5e`, a separate public repo and an optional module** (never required; with it
+ absent noodlr behaves exactly as now); NPC turns first, step 2's verbs after. Scope of the first
+ milestone: **everything on the sheet** (attacks, spells, bonus actions, movement). **Without Midi
+ QoL active the turn timer stays** (model-driven turns only with Midi; principle 0). **Its own
+ model slug, separate from Polly's chat model**, default `deepseek/deepseek-v4.1-flash-1214`, with
+ a cost warning beside it (NPC calls are far more frequent). noodlr core gains only
+ system-agnostic plumbing: a turn-controller hook for the combat runner (default stays the
+ timer), and access to its perception test and its provider (shared key / custom endpoint) with
+ a caller-chosen model. Measured player-model latency (p50 ~2.5–3.4 s, p95 ~4–5.4 s) means a
+ turn needs a deadline and a deterministic fallback.
+ **Facts measured on the live world for it (2026-12-16, Goblin Boss):** a dnd5e attack activity's
+ prepared `range.value` is the weapon's **long** range (Shortbow 320) — use the item's
+ `system.range.value` (80) unless the activity overrides; melee reach is `item.system.range.reach`
+ (default 5). The world's NPCs carry extra **"Attack with Advantage"** activities beside "Midi
+ Attack" with no machine marker (`midiProperties.automationOnly` false) — an NPC menu must skip
+ activities that grant (dis)advantage or are automation-only, or the model awards itself
+ advantage. `actor.statuses` includes other modules' markers ("magical", "thinking"): filter to
+ `CONFIG.DND5E.conditionTypes` + `CONFIG.DND5E.statusEffects`. Descriptions contain enrichers
+ (`[[/item X]]`, `[[lookup @name]]`). Midi on this world: `autoApplyDamage: "yesCard"` (damage is
+ applied), `gmAutoAttack` false and `gmAutoFastForward` [] — so each NPC use passes
+ `workflowOptions {autoRollAttack, autoFastAttack, autoRollDamage: "onHit", fastForwardDamage,
+ targetConfirmation: "none"}`. The NPC model (deepseek v4.1 flash) chose legal, in-character turns
+ 3 of 4 times offline (the 4th malformed JSON, retried), **6–9 s per call** — slower than the
+ player agents. **Do not run a GM probe during an unattended playtest:** each GMTest login makes the
+ bot hand the table back and retake it (it contaminated the 0.14.1 unattended review).
+ **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
       Skirmisher (mobile flankers), Lurker (hide / invisible / phase, then spike damage),
@@ -554,8 +581,13 @@ item 4).
   reviewer model over the merged timeline.
 - `C:\Project\noodlr.code-workspace` — the editor workspace; its folder paths are relative to
   `C:\Project\` (`noodlr-main`, `noodlr-memory`, `noodlr-vtt`, `_research`).
-- Planned, not yet created: `noodlr-tools-dnd5e` — the first verb pack module (READ FIRST item 5,
-  step 2). Its own repo; depends on nothing; registers verbs when both it and noodlr are active.
+- `C:\Project\noodlr-tools-dnd5e\` — **optional companion module for dnd5e** (public
+  `github.com/gobsmacked1/noodlr-tools-dnd5e`, MIT, created 2026-12-16; README + license so far).
+  First job: model-driven NPC turns (READ FIRST item 5, step 7, decided 2026-12-16) through
+  noodlr's `api.combat.registerTurnController`, `api.perception.detects` and `api.llm.complete`
+  (noodlr 0.15.0, unreleased) and Midi's `MidiQOL.completeActivityUse(activity,
+  {midiOptions: {targetUuids}}, {configure: false})` (14.7.2: runs the whole workflow, waits up to
+  90 s). Then step 2's verbs, registered through `api.verbs.register`. Never required by noodlr.
 
 ## Provenance rules (clean-room — do not break)
 
