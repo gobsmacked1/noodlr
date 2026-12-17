@@ -2,6 +2,13 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.3
+
+- **Private answers only when there is something private.** Polly may answer a player privately
+  only when that player has a recent private result (a blind roll's outcome) to draw on; every
+  other answer goes to the whole table. In the first session with 0.17.2 she whispered a third of
+  her answers, including descriptions everyone should have heard.
+
 ## 0.17.2
 
 - **Polly can answer a player privately.** When a player asks about something only they know (what

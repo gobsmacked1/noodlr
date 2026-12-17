@@ -369,7 +369,12 @@ find in commit history, the changelog, or a backup of another module.
  answer needs the asker's private result — 0.17.1's refusals left players stuck; and a
  no-repeat-check rule (Ask the Table + autopilot) after a ten-minute Perception loop.
  `applyMemoryDirective` now ignores any verb but REMEMBER/UPDATE/FORGET (the adjudicator's loop
- passed ACT through, which the writer treated as a delete and rejected).
+ passed ACT through, which the writer treated as a delete and rejected). Measured on 0.17.2: 13
+ Perception checks (was ~7 by one player alone), "nothing new" 4×, responsiveness 4; but 17 of 50
+ answers whispered, the very first before any roll — so **0.17.3 honours PRIVATE only when the asker
+ has a private result among their last 3 checks** (`hasPrivateCheckResult`). Noise, not ours: when a
+ PC rolls Stealth, every *other* player's client throws "lacks permission to update Token <that
+ PC>" (no package in the stack; Stealthy/Perceptive refreshing on every client).
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),

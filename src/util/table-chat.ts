@@ -30,6 +30,17 @@ export function recentCheckResults(
     });
 }
 
+/** Whether any of a player's latest check outcomes was told to them alone (a blind or private roll). */
+export function hasPrivateCheckResult(userId: string, limit = 3): boolean {
+  return [...((game as any).messages?.contents ?? [])]
+    .filter((m: any) => {
+      const f = m.flags?.noodlr?.playerBot;
+      return f?.check && f.askUserId === userId && m.author?.isGM;
+    })
+    .slice(-limit)
+    .some((m: any) => (m.whisper ?? []).length > 0);
+}
+
 /**
  * The last `limit` public messages as "- Speaker: text" lines (each cut to 300 characters), those in
  * `mark` flagged "NEW", and the ids of the messages included.

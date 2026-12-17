@@ -21,6 +21,7 @@ import { applyMemoryDirectives } from "../rag/memory-writes";
 import { getTtsAutoRead } from "../media/config";
 import { speakShared } from "../media/tts";
 import { isPrimaryGM, userAndGms } from "../util/gm";
+import { hasPrivateCheckResult } from "../util/table-chat";
 import { sanitizeUserText } from "../util/sanitize";
 import { selectedTokenIds, speakerLabel, speakerNames, speakingTokens } from "../util/speaker";
 
@@ -244,7 +245,10 @@ export async function handlePlayerAsk(
       speakers,
     );
     answer = result.text;
-    privately = Boolean(firstDirective(result.directives, "PRIVATE"));
+    // Honoured only when the asker has a private result to draw on: anything else is the table's.
+    privately =
+      Boolean(firstDirective(result.directives, "PRIVATE")) &&
+      hasPrivateCheckResult(payload.userId);
 
     // If the bot escalated a privileged check, register it so the player's real roll (captured from
     // the chat log) resolves it against gm_* truth. The posted text is the "roll X" ask.
