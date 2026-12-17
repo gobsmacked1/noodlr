@@ -79,7 +79,12 @@ async function onTurn(combat: any): Promise<void> {
       const live = (game as any).combats?.get(combat.id);
       if (!sameTurn(live)) return;
       if (played) {
-        if (!(await endIfWon(live))) await live.nextTurn();
+        if (await endIfWon(live)) return;
+        const after = (game as any).combats?.get(combat.id);
+        // Dropped from the fight during its own turn (it hid, say): the next combatant already holds
+        // the turn, so play that one instead of advancing past it.
+        if (after?.combatant?.id === current.id) await after.nextTurn();
+        else if (after?.started) void onTurn(after);
         return;
       }
     }

@@ -260,7 +260,26 @@ find in commit history, the changelog, or a backup of another module.
  `workflowOptions {autoRollAttack, autoFastAttack, autoRollDamage: "onHit", fastForwardDamage,
  targetConfirmation: "none"}`. The NPC model (deepseek v4.1 flash) chose legal, in-character turns
  3 of 4 times offline (the 4th malformed JSON, retried), **6–9 s per call** — slower than the
- player agents. **Do not run a GM probe during an unattended playtest:** each GMTest login makes the
+ player agents. **First live turn (noodlr 0.15.0 + tools 0.1.0, 2026-12-17, `npc-live.mjs`):**
+ the hand-off worked end to end (offered → model chose → taunt posted → Midi usage card), but the
+ decision ate the whole 30 s deadline, so noodlr cancelled the turn as the attack began. OpenRouter
+ `reasoning` measured on the Boss's menu: default 2.6–9 s and 2/3 valid; **`{effort: "low"}` 1.6–2 s
+ and 3/3 valid**, taunts kept; `{enabled: false}` 0.9–1.4 s, 3/3, mostly no taunts. Fixed in noodlr
+ 0.15.1 (`api.llm.complete` passes `reasoning`, OpenRouter only) + tools 0.1.1 (low reasoning, a
+ 12 s decision budget with retry only if ≥ 5 s remain, step timing logged as `Noodlr | tools:` —
+ noodlr-host forwards only `Noodlr |` lines). 0.15.1 also fires `noodlr.hostTookCharge` and the
+ runner plays a turn already under way when the bot takes over. **Second live turn (tools 0.1.1):**
+ decision 1.8 s, but Midi stalled inside the attack: the Boss's Shortbow has **no ammunition**
+ (`item.system.ammunitionOptions` empty) and the world has Midi `gmRequireAmmunition: true`, so
+ Midi refuses the shot and leaves it waiting on a dialog nobody answers. The Scimitar through the
+ same call ran end to end (2d20adv from hiding via AC5e, hit, 6 damage applied). **Ammunition rule
+ (user, 2026-12-17, applies to NPCs and to model-driven PCs alike):** a ranged weapon with nothing
+ to load is not an option; the creature switches to a melee weapon it is proficient with, else a
+ natural attack or unarmed strike. tools 0.1.2: `canFireUnattended` (needs a loadable
+ `ammunitionOptions` entry and Midi's `gmConfirmAmmunition` off), weapons with
+ `proficiencyMultiplier` 0 marked "(not proficient)" and ranked last by the fallback. dnd5e 6.1.2
+ has no built-in unarmed strike: it is only offered when the sheet carries an Unarmed Strike item
+ (creating one would change the sheet). **Do not run a GM probe during an unattended playtest:** each GMTest login makes the
  bot hand the table back and retake it (it contaminated the 0.14.1 unattended review).
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute

@@ -2,6 +2,12 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.15.2
+
+- **No more skipped turns when a creature slips away.** When a non-player character hid during its
+  own turn and left the fight unseen, the next combatant was skipped. The next combatant now gets
+  its turn.
+
 ## 0.15.1
 
 - **A fight the last Gamemaster leaves mid-turn carries on.** When Noodlr's hosted bot takes over a
