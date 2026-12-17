@@ -1,0 +1,12 @@
+{
+  "name": "noodlr-lite-embed-check",
+  "private": true,
+  "type": "module",
+  "description": "Runs Memory Lite's in-browser embedder in headless Chromium. Use after any transformers.js or onnxruntime-web change.",
+  "scripts": {
+    "check": "node run.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

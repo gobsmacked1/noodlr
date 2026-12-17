@@ -12,7 +12,7 @@ find in commit history, the changelog, or a backup of another module.
    **Only the latest official dnd5e release is supported (decided 2026-09-26)** — a server operator
    who wants noodlr's dnd5e features runs the current dnd5e. No compatibility shims, no version
    branches, no older clones kept for reference; when dnd5e ships, diff the new tag against the
-   previous one in `_research/dnd5e`, fix what moved, and move the checkout forward. `module.json`
+   previous one (a temporary clone of `foundryvtt/dnd5e`), fix what moved. `module.json`
    compatibility is min 14 / verified 14.371 / max 14 (min raised from 13 on 2026-12-07: nothing
    is tested on 13 and dnd5e 6.x requires 14). We are **not** downgrading to Foundry 13 or
    dnd5e 5.3 to regain compatibility with community modules that have not caught up.
@@ -439,9 +439,15 @@ find in commit history, the changelog, or a backup of another module.
 - Do not propose rules automation, a rules compiler, macro generation, native tool calling, a
   knowledge pack, or a hooks revival before its trigger. If asked, point at items 6 and 8.
 - Do not depend on any third-party module (principle 0). Detect and enhance; never require.
-- `C:\Project\_research` is the Foundry / dnd5e **source corpus for verifying API signatures**
-  (`ftypes14/` types, `fvtt14/app/` Foundry source, `dnd5e/` 6.1.2). Use it to check a call before
-  coding a verb. Do not use it to learn rules into this module.
+- **Verify API signatures against the server, which is always current** (the local `_research`
+  copy was deleted 2026-12-17 at the user's call): `ssh demiurge` then `grep -n` in
+  `/opt/foundryvtt/app/{client,common}` (Foundry's readable source),
+  `/opt/foundryvtt/data/Data/systems/dnd5e/dnd5e.mjs` (readable bundle + `.map`) and
+  `/opt/foundryvtt/data/Data/modules/<id>/` (the installed builds the table runs). The server has
+  grep, not rg. Never read or copy `Config/` (license/admin keys) or `worlds/` (API keys). To
+  compare dnd5e releases, clone `foundryvtt/dnd5e` to a temp folder, `git diff release-A
+  release-B`, and delete the clone. Use the source to check a call before coding; do not learn
+  rules into this module from it.
 - Do not re-add: Chronicle (removed 2026-07-27); RAG-backed Tipster collections (rejected
   2026-07-31); `stored || DEFAULT` prompt accessors (see invariants); a second GM election (use
   `isPrimaryGM()` / `game.users.activeGM`).
@@ -495,20 +501,12 @@ item 4).
 - `C:\Project\noodlr-main\` — **this project.** Git repo `github.com/gobsmacked1/noodlr`.
 - `C:\Project\noodlr-memory\` — the standalone **vector/RAG memory service** (Node >= 22). Complete,
   MIT, own repo `github.com/gobsmacked1/noodlr-memory`.
-- `C:\Project\noodlr-vtt\` — **test-capture folder**, not a git repo, nothing ships from it: chat
-  exports, HARs, `prompt-backups/`, and `harness/` (the Playwright GM harness, below).
-- `C:\Project\_research\` — Foundry / dnd5e **source corpus**, read-only reference, and nothing
-  else (cleaned 2026-12-07): `ftypes14/` (v14 API types); `fvtt14/app/` — Foundry **14.371**
-  copied from the user's server (`client/`, `common/`, server `dist/`, built
-  `public/scripts/foundry.mjs`; v13 source deleted, Foundry 13 is not supported);
-  `fvtt14/data/Data/modules/` and `.../systems/` — the **installed** module and system builds,
-  i.e. the exact versions the table runs (use these, not a fresh clone, to read what Midi / DAE /
-  AC5e actually do); `dnd5e/` (a git clone, detached at `release-6.1.2`; `git fetch --tags` then
-  `git diff release-A release-B` compares releases, and `gh release view release-X -R
-  foundryvtt/dnd5e` gives the curated notes). Verify a call's signature here before writing a
-  verb against it. **The copy deliberately excludes the server's `Config/` (license key, admin
-  key) and `worlds/` (world settings hold API keys); never copy those into this folder.** It is
-  a snapshot: re-copy `app/` and `data/Data/modules/` after a Foundry or module update.
+- `noodlr-vtt` (test captures, the Playwright GM/player harness) and `_research` (a 15 GB local
+  snapshot of Foundry, dnd5e and the installed modules) were **deleted 2026-12-17 (user)**:
+  the playtest repo replaced the harness (probes run as GMTest via `node probe.mjs <file>`), the
+  server replaced the snapshot (see the "verify API signatures" rule). Kept: the Memory Lite
+  embedder check is `noodlr-main/tools/lite-embed-check/`, prompt backups are
+  `noodlr-playtest/prompt-backups/`.
 - `noodlr-hooks-55e` — **deleted** (GitHub repo gone, no local clone; READ FIRST item 8 says
   what survives in this repo's history). Nothing here imports from it. Every other hooks-era
   artifact — the local
@@ -647,7 +645,8 @@ item 4).
   `deepseek/deepseek-v4.1-flash-1214`; `google/lyria-4` is a music model, not usable) and a
   reviewer model over the merged timeline.
 - `C:\Project\noodlr.code-workspace` — the editor workspace; its folder paths are relative to
-  `C:\Project\` (`noodlr-main`, `noodlr-memory`, `noodlr-vtt`, `_research`).
+  `C:\Project\` (`noodlr-main`, `noodlr-memory`, `noodlr-host`, `noodlr-playtest`,
+  `noodlr-tools-dnd5e`).
 - `C:\Project\noodlr-tools-dnd5e\` — **optional companion module for dnd5e** (public
   `github.com/gobsmacked1/noodlr-tools-dnd5e`, MIT, created 2026-12-16; README + license so far).
   First job: model-driven NPC turns (READ FIRST item 5, step 7, decided 2026-12-16) through
@@ -1002,7 +1001,8 @@ ride alongside it.
 2. **Step 1 — verb kernel, core GM verbs, ledger + undo** (`src/verbs/`). **Built in 0.9.0;
    remaining: the table smoke test** (every GM verb once with Midi/DAE/AC5e active, each undone;
    one Retry over a turn that acted; two GMs online). Read-only live check 2026-12-07
-   (`harness/verb-check/run.mjs` bundles `src/verbs` into the GM session): every core API present,
+   (the since-deleted harness's verb check bundled `src/verbs` into the GM session; the playtest
+   checklist `scenarios/verbs.mjs` supersedes it): every core API present,
    resolver and manifests correct on Staging Area. Facts verified for it, so nobody re-derives
    them: `TokenDocument#move` returns
    `Promise<boolean>` and resolves `false` silently on four paths (verify `_source.x/y` after);
@@ -1168,8 +1168,8 @@ Parked ideas live in `IDEAS.md`. Rules-automation ideas were removed from it on 
   given an absolute URL (as it was from 2026-07-25 to 0.8.5) it reports the tokenizer missing and
   every embed throws `this.tokenizer is not a function` in any browser without a warm cache.
   `wasmPaths` stays absolute (ORT dynamic-imports its glue). **After any transformers.js or
-  onnxruntime-web change, run `node lite-embed-check/run.mjs` in the harness folder** (after `npm
-  run build`): it bundles `src/rag/local/embedder.ts` unchanged, serves the repo under
+  onnxruntime-web change, run `node run.mjs` in `tools/lite-embed-check/`** (after `npm run build`;
+  its own `npm install` + `npx playwright install chromium` once; passed 2026-12-17 in Chromium): it bundles `src/rag/local/embedder.ts` unchanged, serves the repo under
   `/modules/noodlr/`, and embeds in headless Firefox. Nothing else exercises the in-browser embedder.
 - **`models/` must be in the zip.** RAG Lite's embedder sets `allowRemoteModels = false`; an asset
   without the weights 404s for manifest installs. A correct zip is ~27 MB (25.6 MiB, 60 entries at
@@ -1197,43 +1197,15 @@ Parked ideas live in `IDEAS.md`. Rules-automation ideas were removed from it on 
   legacy read-through anywhere**: a world with an unreadable `game.world.id` reads and writes
   nothing rather than falling back.
 
-### The GM harness — `C:\Project\noodlr-vtt\harness\`
+### Diagnostics on the live world — `noodlr-playtest`
 
-`watch-gm.mjs` runs the GM session in a Playwright Firefox, writes every console record to a
-file, and exposes a localhost port an agent can run diagnostics through.
-
-```
-cd C:\Project\noodlr-vtt\harness
-npm install && npm run setup   # once
-npm run watch                  # GM; log in by hand the first time, the profile remembers you
-npm run watch-player           # second Firefox, port 3112, log in as a player once
-```
-
-- `logs/latest.log` is everything; `logs/latest.signal.log` is warnings/errors/failed requests/
-  `/noodlr/i`. Slices roll on combat start/end (a 2 s poll of `game.combat.started`), on an idle
-  hour or 16 MB; the finished fight is copied to `logs/latest.combat.log`. Archives older than
-  seven days are deleted.
-- `POST http://127.0.0.1:3111/eval` (body = JavaScript) answers with the value **and** the console
-  output the call produced. Also `GET /health`, `GET /tail?n=200&signal=1`, `POST /roll`,
-  `POST /screenshot`. Player client: same endpoints on 3112. Never log a player into the GM profile.
-- Foundry's deprecation warnings log an Error object; since 2026-10-04 the harness expands it to
-  message + stack (before that the log shows a bare `WARNING Error`). `npm run deprecations` groups
-  them by the calling module; `probes/module-availability.js` (via `/eval`) reports each module's
-  version, active state, stored config and declared system range.
-- **Binds 127.0.0.1 only and must stay that way** — `/eval` is arbitrary JS in a logged-in session.
-- Playwright cannot attach to an already-open stock browser; the persistent profile is the
-  mitigation. Set `$env:PLAYWRIGHT_BROWSERS_PATH = "$env:LOCALAPPDATA\ms-playwright"` before
-  `playwright install` or the browser lands in a sandbox cache. Target is `/vtt/join`, not `/vtt/`.
-  Downloads are saved to `C:\Install` (or `harness/downloads`).
-- **The harness browser is Playwright's pinned, Juggler-patched Firefox Nightly, never stock
-  Firefox** — the version is Playwright's choice per release (2026-12-08: playwright 1.65.2 →
-  build `firefox-1572` → Firefox 159.0, while stock Firefox is 161.0.1), and it always trails
-  current release by a version or two. Nothing we configured pins it.
-  `navigator.userAgent` over `/eval` reports the running one. Upgrade by bumping the `playwright`
-  dep and re-running `npm run setup` (then confirm the persistent profile still logs in). Exact
-  parity with the table's own browser is not obtainable from Playwright; if a rendering or codec
-  difference ever matters (MediaRecorder for push-to-log is the known candidate), verify that
-  feature in a stock browser by hand.
+The old local GM harness (`noodlr-vtt/harness`, deleted 2026-12-17) is replaced by the private
+playtest repo on DEMIURGE: `node probe.mjs probes/<file>.js` logs in as GMTest and prints what a
+snippet returns (its console lands in `runs/probe-gm.log`); `run.mjs`, `explore.mjs` and
+`npc-live.mjs` drive scenarios with emulated players. Probes run on the server, so they see the
+installed versions; **never run one during an unattended playtest** (each GMTest login hands the
+table back). A probe that moves tokens restores them in a `finally`. MediaRecorder (push-to-log)
+still needs checking in a stock browser by hand.
 
 ### What each diagnostic channel can see
 
@@ -1242,7 +1214,8 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
 - The **chat log** is server-side (messages are world documents) and carries any failure card the
   module posts.
 - `noodlr-memory`'s log is server-side by nature.
-- A file named `fvtt-log-<date>.txt` in `noodlr-vtt` is a chat export, not a server log.
+- The hosted bot's `Noodlr |` log lines and page errors are forwarded to `journalctl -u noodlr-gm`
+  (companion modules log as `Noodlr | tools:` so they are forwarded too).
 
 ## Durable facts by area
 
@@ -1382,7 +1355,8 @@ npm run watch-player           # second Firefox, port 3112, log in as a player o
   change. **Corollary:** improving a shipped default reaches only new worlds; before spending
   anything on a prompt change, compare the stored text against
   `game.settings.settings.get("noodlr.<key>").default`, diff, back up to
-  `C:\Project\noodlr-vtt\prompt-backups\`, and reset only if the diff is purely additive.
+  `C:\Project\noodlr-playtest\prompt-backups\` (private repo), and reset only if the diff is purely
+  additive.
 - **`"socket": true` must stay in `module.json`**, and a change to it needs a world restart.
   Without it every `game.socket.emit("module.noodlr", …)` is silently dropped and only the GM's
   own paths appear to work (cost several release cycles).

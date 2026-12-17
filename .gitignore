@@ -4,6 +4,7 @@ node_modules/
 # Build output
 dist/
 .test-build/
+tools/lite-embed-check/out/
 
 # Fetched offline embedding model (bundled into the release zip, not committed)
 models/
