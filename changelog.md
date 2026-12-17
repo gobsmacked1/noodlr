@@ -2,6 +2,13 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.15.3
+
+- **A walk that stops says why.** When Polly walks a character somewhere and it stops short, the
+  note now names what is in the way: a wall, a closed door, a locked door, or someone or
+  something (a creature). A secret door reads as a wall. Players used to retry the same walk over
+  and over.
+
 ## 0.15.2
 
 - **No more skipped turns when a creature slips away.** When a non-player character hid during its

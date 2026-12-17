@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getVerb, registerVerb, validateArgs } from "../src/verbs/registry";
 import { executeActs, formatActResults } from "../src/verbs/executor";
+import { whatBlocks } from "../src/verbs/movement";
 import { buildVerbManifest } from "../src/verbs/manifest";
 import {
   normName,
@@ -118,6 +119,25 @@ test("a door to walk to is picked from the words used, and a tie is a question",
     ).id,
     "nw",
   );
+});
+
+test("a stopped walk names what is in the way, and a secret door is only a wall", () => {
+  const from = { x: 0, y: 0 };
+  const to = { x: 1000, y: 0 };
+  const wall = (x: number, extra = {}) => ({
+    c: [x, -100, x, 100],
+    move: 20,
+    door: 0,
+    ds: 0,
+    ...extra,
+  });
+  assert.equal(whatBlocks([wall(500)], from, to), "a wall");
+  assert.equal(whatBlocks([wall(500, { door: 1 }), wall(800)], from, to), "a closed door");
+  assert.equal(whatBlocks([wall(500, { door: 1, ds: 2 })], from, to), "a locked door");
+  assert.equal(whatBlocks([wall(500, { door: 2, ds: 2 })], from, to), "a wall");
+  assert.equal(whatBlocks([wall(500, { door: 1, ds: 1 })], from, to), null, "an open door");
+  assert.equal(whatBlocks([wall(500, { move: 0 })], from, to), null, "an ethereal wall");
+  assert.equal(whatBlocks([wall(1500)], from, to), null, "beyond the destination");
 });
 
 test("a model note rides in the bot's action history only", () => {

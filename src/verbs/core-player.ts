@@ -5,7 +5,7 @@
 // socket sender, never from the model. Failure text for players reveals nothing their character
 // could not know (a secret door is simply "no door within reach").
 
-import { moveTokenTo, moveUndo } from "./movement";
+import { moveTokenTo, moveUndo, whatBlocks } from "./movement";
 import { registerVerb } from "./registry";
 import {
   besideToken,
@@ -170,11 +170,15 @@ const PLAYER_VERBS: VerbDefinition[] = [
         );
       }
       const where = place.token ? `up to ${place.label}` : `to ${place.label}`;
+      const blocker = r.arrived
+        ? ""
+        : (whatBlocks([...(scene.walls ?? [])], tok.getCenterPoint(), point) ??
+          "someone or something");
       return {
-        summary: `${tok.name} walked ${where}${r.arrived ? "" : " (stopped partway)"}`,
+        summary: `${tok.name} walked ${where}${r.arrived ? "" : ` (stopped partway: ${blocker} in the way)`}`,
         playerSummary: r.arrived
           ? `${tok.name} walks ${where}.`
-          : `${tok.name} heads ${where} but stops partway.`,
+          : `${tok.name} heads ${where} but stops partway: ${blocker} is in the way.`,
         undo: [moveUndo(tok, r.before)],
       };
     },

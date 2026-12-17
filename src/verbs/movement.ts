@@ -56,6 +56,45 @@ export async function moveTokenTo(
   };
 }
 
+export interface WallLike {
+  c: number[];
+  /** Foundry's wall movement restriction; 0 lets movement through. */
+  move: number;
+  /** 0 none, 1 door, 2 secret door. */
+  door: number;
+  /** 0 closed, 1 open, 2 locked. */
+  ds: number;
+}
+
+/**
+ * What stops a straight walk from `from` to `to`: the nearest wall crossing it, as a player may be
+ * told ("a locked door", "a closed door", "a wall"; a secret door is a wall), or null when no wall
+ * does (a creature in the way, say).
+ */
+export function whatBlocks(
+  walls: WallLike[],
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): string | null {
+  let best: { t: number; what: string } | null = null;
+  for (const w of walls) {
+    if (!w.move || (w.door > 0 && w.ds === 1)) continue;
+    const [x1, y1, x2, y2] = w.c;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const ex = x2 - x1;
+    const ey = y2 - y1;
+    const den = dx * ey - dy * ex;
+    if (!den) continue;
+    const t = ((x1 - from.x) * ey - (y1 - from.y) * ex) / den;
+    const u = ((x1 - from.x) * dy - (y1 - from.y) * dx) / den;
+    if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+    const what = w.door === 1 ? (w.ds === 2 ? "a locked door" : "a closed door") : "a wall";
+    if (!best || t < best.t) best = { t, what };
+  }
+  return best?.what ?? null;
+}
+
 /** Put a token back where it was, without animation (core's own revert uses the same shape). */
 export function moveUndo(doc: any, before: MoveReport["before"]): UndoOp {
   return {
