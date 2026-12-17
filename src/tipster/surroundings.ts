@@ -7,6 +7,7 @@
 
 import { detects } from "../combat/entry";
 import { whatBlocks } from "../verbs/movement";
+import { ago, lastMove, watchedFor } from "./moves";
 
 const COMPASS = [
   "east",
@@ -51,6 +52,17 @@ export function doorWords(d: DoorFact, forGm: boolean): string | null {
   if (!forGm) return open ? "an open door" : "a closed door";
   const kind = d.door === 2 ? "secret door" : "door";
   return `${open ? "an open" : d.ds === 2 ? "a locked" : "a closed"} ${kind}`;
+}
+
+/** No sight-blocking wall between two points (core's sight backend; true when it is unavailable). */
+function inSight(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
+  const backend = (globalThis as any).CONFIG?.Canvas?.polygonBackends?.sight;
+  if (!backend?.testCollision) return true;
+  try {
+    return !backend.testCollision(a, b, { type: "sight", mode: "any" });
+  } catch {
+    return true;
+  }
 }
 
 const MAX_CREATURES = 12;
@@ -126,6 +138,8 @@ export function describeSurroundings(
     // Test the way to a point just short of the door, or the door itself counts as the blocker.
     const k = d > g ? (d - g * 0.6) / d : 0;
     const before = { x: from.x + (mid.x - from.x) * k, y: from.y + (mid.y - from.y) * k };
+    // A player knows only the doors their character can see, not every door behind the walls.
+    if (!forGm && !inSight(from, before)) continue;
     if (words) {
       doors.push({
         d,
@@ -136,8 +150,16 @@ export function describeSurroundings(
   doors.sort((a, b) => a.d - b.d);
 
   const own = regionNames(speaker);
+  const moved = lastMove(speaker.id);
+  const movedWords = moved
+    ? moved.from.x === moved.to.x && moved.from.y === moved.to.y
+      ? `; it tried to move ${ago(moved.at)} but stayed put`
+      : `; it last moved ${relative(moved.from, moved.to, g, gridDistance, units)}, ${ago(moved.at)}${moved.stopped ? ", stopping short of where it was going" : ""}`
+    : watchedFor()
+      ? "; it has not moved in the last 10 minutes"
+      : "";
   const lines = [
-    `Around ${speaker.name}${own.length ? ` (in ${own.join(", ")})` : ""}${forGm ? "" : ", as this character perceives it"}:`,
+    `Around ${speaker.name}${own.length ? ` (in ${own.join(", ")})` : ""}${movedWords}${forGm ? "" : ", as this character perceives it"}:`,
   ];
   for (const x of creatures.slice(0, MAX_CREATURES)) lines.push(`  ${x.line}`);
   if (creatures.length > MAX_CREATURES)

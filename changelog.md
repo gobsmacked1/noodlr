@@ -2,6 +2,18 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.6
+
+- **Polly knows when a character has just moved.** Her briefing now says when the speaking
+  character last moved, how far and which way ("last moved 4 squares north-west, 20 seconds ago",
+  or that it stopped short). In 0.17.5 she told a player "you haven't moved" right after his token
+  walked across the room.
+- **Players only hear of doors their character can see.** A door behind a wall no longer appears in
+  a player's briefing, so Polly can't mention doors the party hasn't found.
+- **Moves are no longer narrated ahead of time.** When Polly moves a character, she says they head
+  off and lets the line under her answer say where they got to, instead of describing a walk that
+  then fails. She also no longer talks about "Foundry" or "map data".
+
 ## 0.17.5
 
 - **A good roll can reveal what a creature really is.** When a player makes a check about a creature

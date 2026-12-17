@@ -39,6 +39,7 @@ import { refreshPushToLogButton, pushToLog } from "./media/push-to-log";
 import { registerArtifactHooks, handleArtifactSocket } from "./output/artifacts";
 import { initChatSniffer } from "./log/chat-sniffer";
 import { initAdjudicationCapture } from "./players/adjudication";
+import { trackMoves } from "./tipster/moves";
 import { surveyPlayed } from "./util/played-survey";
 import { announceVerbRegistry, registerCoreVerbs, verbApi, type VerbApi } from "./verbs";
 import { PLAYER_KNOWLEDGE, answerCharacterKnowledge } from "./players/knowledge";
@@ -340,6 +341,8 @@ Hooks.once("ready", () => {
     initChatSniffer();
     // Players-bot adjudication: capture player rolls from chat to resolve pending checks.
     initAdjudicationCapture();
+    // Each token's latest move, for the briefings ("last moved 3 squares north, 20 seconds ago").
+    trackMoves();
     // Music for a newly activated scene (self-gates on its toggle and the primary GM).
     initAmbientDirector();
     // Pick up an ingest queue that a reload interrupted. Primary GM only, and only when memory is

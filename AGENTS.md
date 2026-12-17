@@ -391,6 +391,17 @@ find in commit history, the changelog, or a backup of another module.
  (`perceivedRef`: never hidden/secret, `detects`), else the check runs from the description as
  before; the adjudicator gets the token/actor name + `sheetNotes` (GM eyes) and searches memory by
  the real name; the audit shows `[actor name]`; `stripRefs` removes any ref from player-visible text.
+ Verified on 0.17.5: 12 of 15 checks named the real token ("[Archer]"), 0 refs reached a player.
+ But scores fell (3/2/3/5): the 0.17.4 "character is where its token is" rule made Polly tell the
+ Rogue "you haven't moved" right after a 2.8- and a 4.2-square walk — the briefing gave only
+ positions *relative* to others. **0.17.6:** `tipster/moves.ts` records each token's last move from
+ core's `moveToken` hook (`movement.origin` → last `passed.waypoints`, `constrained` = stopped
+ short; GM clients), and the briefing header says "it last moved …, N seconds ago" (or "has not
+ moved in the last 10 minutes" only once this client has watched that long); players' briefings
+ list only doors in sight (`polygonBackends.sight.testCollision` to a point just short of the door
+ — measured: the Rogue's briefing dropped a secret door and a door behind a wall); rules: say only
+ that a moved character heads off (the verb outcome says where they got to), never mention
+ Foundry/map data.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
