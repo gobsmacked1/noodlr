@@ -2,6 +2,17 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.2
+
+- **Polly can answer a player privately.** When a player asks about something only they know (what
+  they noticed on a blind roll), her answer now goes only to that player and the Gamemasters, and is
+  not read aloud. She used to refuse ("that was private, this chat is table-wide"), leaving the
+  player stuck.
+- **No more Perception loops.** Once a character has checked something, Polly no longer asks for the
+  same check on the same thing again unless the situation has changed; she says looking again turns
+  up nothing new and moves the scene on. With blind rolls, players kept re-rolling the same look
+  for ten minutes.
+
 ## 0.17.1
 
 - **A blind roll's outcome stays private.** When a player answers Polly's check with a blind or

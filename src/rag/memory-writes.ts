@@ -41,6 +41,8 @@ export async function applyMemoryDirective(
   audience: MemoryAudience,
   directive: Directive,
 ): Promise<WriteResult> {
+  if (!["REMEMBER", "UPDATE", "FORGET"].includes(directive.verb))
+    return { ok: false, message: "not a memory write" };
   if (!isRagEnabled()) return { ok: false, message: "memory disabled" };
 
   const data = directive.data ?? {};
@@ -117,7 +119,7 @@ export async function applyMemoryDirectives(
   directives: Directive[],
 ): Promise<void> {
   for (const d of directives) {
-    if (d.verb === "ADJUDICATE" || d.verb === "ACT") continue; // not a memory write
+    if (d.verb === "ADJUDICATE" || d.verb === "ACT" || d.verb === "PRIVATE") continue; // not a memory write
     await applyMemoryDirective(audience, d);
   }
 }

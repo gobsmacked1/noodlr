@@ -24,3 +24,11 @@ export function isPrimaryGM(): boolean {
   const active = (game.users as any)?.activeGM ?? null;
   return !active || active.id === game.user.id;
 }
+
+/** A user and every GM-role user: the recipients of something only that player may see. */
+export function userAndGms(userId: string): string[] {
+  const gms = ((game.users as any)?.contents ?? [])
+    .filter((u: any) => u.isGM)
+    .map((u: any) => String(u.id));
+  return [...new Set([userId, ...gms])];
+}

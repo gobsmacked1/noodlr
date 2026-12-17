@@ -16,6 +16,17 @@ test("directives are parsed and stripped, including braces inside JSON strings a
   assert.equal(text.replace(/\r/g, "").replace(/\n+/g, "\n"), "The door creaks.\nYou enter.");
 });
 
+test("PRIVATE marks an answer private and is stripped from what the player reads", () => {
+  const { text, directives } = parseDirectives(
+    "From what you noticed earlier, the rim never moved.\n@@NOODLR PRIVATE {}",
+  );
+  assert.deepEqual(
+    directives.map((d) => d.verb),
+    ["PRIVATE"],
+  );
+  assert.equal(text.trim(), "From what you noticed earlier, the rim never moved.");
+});
+
 test("a malformed directive line is never shown to a human, and never executed", () => {
   const raw = [
     "The vault is empty.",

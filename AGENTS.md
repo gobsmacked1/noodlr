@@ -363,6 +363,13 @@ find in commit history, the changelog, or a backup of another module.
  public narration gets `publicOnly`. The 0.16.1 co-pilot "leak" was this: the outcome card was
  public. The playtest harness also told the player model its blind totals (the Fighter said "that
  was a 7"); since 2026-12-17 it reports "rolled X blind" and hides blind totals in observed chat.
+ Verified on 0.17.1 (co-pilot, 19 min): every blind Perception outcome whispered to roller + GMs,
+ public Nature checks public, boundary 5/5. **0.17.2 (user's choices):** the players' bot may emit
+ `@@NOODLR PRIVATE {}` (it only narrows the audience: asker + GMs, no shared read-aloud) when an
+ answer needs the asker's private result — 0.17.1's refusals left players stuck; and a
+ no-repeat-check rule (Ask the Table + autopilot) after a ten-minute Perception loop.
+ `applyMemoryDirective` now ignores any verb but REMEMBER/UPDATE/FORGET (the adjudicator's loop
+ passed ACT through, which the writer treated as a delete and rejected).
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),

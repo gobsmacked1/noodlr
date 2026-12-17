@@ -17,6 +17,7 @@ import { parseDirectives } from "./directives";
 import { applyMemoryDirective } from "../rag/memory-writes";
 import { postPlayerResult } from "./relay";
 import { auditToGM } from "../util/audit";
+import { userAndGms } from "../util/gm";
 import { buildRulesetBlock } from "../system/ruleset";
 
 /** How long a pending check stays open awaiting the player's real roll. */
@@ -107,18 +108,12 @@ async function onChatMessage(message: ChatMessageLike): Promise<void> {
   await adjudicateAndPost(p, total, privateRoll);
 }
 
-/** The roller and every GM-role user: who may see a private roll's outcome. */
-function rollerAndGms(userId: string): string[] {
-  const gms = (game.users?.contents ?? []).filter((u: any) => u.isGM).map((u: any) => u.id);
-  return [...new Set([userId, ...gms])];
-}
-
 async function adjudicateAndPost(
   p: PendingAdjudication,
   playerTotal: number,
   privateRoll: boolean,
 ): Promise<void> {
-  const to = privateRoll ? rollerAndGms(p.userId) : undefined;
+  const to = privateRoll ? userAndGms(p.userId) : undefined;
   const cfg = getFeatureConfig("chat");
   if (!isConfigured(cfg)) {
     await postPlayerResult(

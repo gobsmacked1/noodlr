@@ -20,7 +20,7 @@ import { registerPendingAdjudication } from "./adjudication";
 import { applyMemoryDirectives } from "../rag/memory-writes";
 import { getTtsAutoRead } from "../media/config";
 import { speakShared } from "../media/tts";
-import { isPrimaryGM } from "../util/gm";
+import { isPrimaryGM, userAndGms } from "../util/gm";
 import { sanitizeUserText } from "../util/sanitize";
 import { selectedTokenIds, speakerLabel, speakerNames, speakingTokens } from "../util/speaker";
 
@@ -227,6 +227,8 @@ export async function handlePlayerAsk(
   });
 
   let answer: string;
+  // The bot marks an answer private when it draws on the asker's own private results.
+  let privately = false;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), GENERATION_TIMEOUT_MS);
   let timedOut = false;
@@ -242,6 +244,7 @@ export async function handlePlayerAsk(
       speakers,
     );
     answer = result.text;
+    privately = Boolean(firstDirective(result.directives, "PRIVATE"));
 
     // If the bot escalated a privileged check, register it so the player's real roll (captured from
     // the chat log) resolves it against gm_* truth. The posted text is the "roll X" ask.
@@ -294,18 +297,21 @@ export async function handlePlayerAsk(
     answer = game.i18n.localize("NOODLR.Players.GenFailed");
   }
 
-  await postPlayerResult({
-    requestId: payload.requestId,
-    askUserId: payload.userId,
-    askUserName: asker,
-    question: text,
-    answer,
-  });
+  await postPlayerResult(
+    {
+      requestId: payload.requestId,
+      askUserId: payload.userId,
+      askUserName: asker,
+      question: text,
+      answer,
+    },
+    privately ? userAndGms(payload.userId) : undefined,
+  );
 
   // Read the answer aloud, honouring the same auto-read toggle as the GM co-pilot. Synthesized here
   // (the GM's client holds the credentials) but played on every client, so the player who asked
-  // actually hears the reply.
-  if (getTtsAutoRead()) {
+  // actually hears the reply. A private answer is not read aloud: every client would hear it.
+  if (getTtsAutoRead() && !privately) {
     try {
       await speakShared(answer);
     } catch (err) {

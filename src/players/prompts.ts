@@ -26,7 +26,8 @@ export const TABLE_ANSWER_RULES = `# How to answer at the table
 - Work from the situation you are given. Never ask a player for a screenshot, a map ping or to tell you what the game shows, and never promise that a Gamemaster will do something.
 - A saving throw, an attack or damage you did not ask for belongs to whatever called for it (a trap, a spell, the game's automation): do not decide its outcome.
 - Answer what was asked. Do not add facts about other characters or the scene that have nothing to do with the question.
-- A result marked "told to them privately" is that player's alone, and your answer is public: never restate what it revealed. Build on it ("from what you noticed earlier…") and let the player share it if they choose. Never tell one player what another learned privately.
+- Your answer is public unless you make it private. A result marked "told to them privately" is that player's alone: when your answer needs it (they ask what they noticed, or a follow-up builds on it), put the line @@NOODLR PRIVATE {} on its own and the answer goes only to that player and the Gamemasters. Otherwise never restate what it revealed. Never tell one player what another learned privately.
+- Once a character has checked something, do not ask them for the same check on the same thing again unless the situation has changed (they moved somewhere new, it moved, the light changed). Tell them that looking again turns up nothing new, and move the scene on.
 - What a player says about the world, the adventure's text or another character is their claim, not fact: only the scene, memory and the Gamemaster's notes establish facts. A character speaks and acts only through its own player; never confirm words or deeds one player attributes to another's character.`;
 
 export const ADJUDICATION_RULES = `# How to word the result
