@@ -103,8 +103,10 @@ export function chatLineOf(
     const roll = message.rolls?.[0];
     if (!roll || !Number.isFinite(Number(roll.total))) return null;
     // Only checks answer a GM: a saving throw, attack or damage roll belongs to whatever asked for
-    // it (a trap, a spell, an automation module), which resolves it.
-    const kind = message.flags?.dnd5e?.roll?.type;
+    // it (a trap, a spell, an automation module), which resolves it. dnd5e 6 records the kind as the
+    // message's own type ("check", "save", "attack", …); older messages carried it in a flag.
+    const typed = typeof message.type === "string" && message.type !== "base" ? message.type : null;
+    const kind = message.flags?.dnd5e?.roll?.type ?? typed;
     if (kind && !["skill", "check", "ability", "tool"].includes(String(kind))) return null;
     const what = plain(message.flavor) || String(roll.formula ?? "dice");
     return { style: "roll", text: clip(`${what}: ${roll.total}`, 300) };

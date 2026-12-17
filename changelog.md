@@ -8,6 +8,10 @@ All notable changes to Noodlr, newest first. Written for GMs rather than develop
   `api.memory.recall(query, {silos, limit})` returns campaign memory texts from the collections a
   companion names (NPC state by default), on Gamemaster clients only. Noodlr Tools for dnd5e uses
   it so each NPC fights and hides in character. It never adds rules text.
+- **The unattended Gamemaster no longer answers saving throws, attacks or damage rolls.** dnd5e 6
+  records what a roll was in a new place, so since 0.14.0 every player roll woke her as if it were a
+  check she had asked for. Only checks (and plain dice rolls) do now; a save, attack or damage roll
+  belongs to the trap, spell or automation that asked for it.
 - The Memory Lite embedder check moved into the repository (`tools/lite-embed-check`).
 
 ## 0.16.1

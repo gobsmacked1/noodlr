@@ -329,6 +329,27 @@ find in commit history, the changelog, or a backup of another module.
  the harness now retries a login once (committed locally, not yet pushed or deployed).
  **Do not run a GM probe during an unattended playtest:** each GMTest login makes the
  bot hand the table back and retake it (it contaminated the 0.14.1 unattended review).
+ **NPC ambush + lore (user's decisions 2026-12-17; noodlr 0.17.0 + tools 0.2.0):** the user leaves
+ every NPC visible at the start; when a scene becomes active, the primary GM (human or bot) runs
+ `tools/src/ambush.ts`: each NPC no PC perceives, not already concealed, not an Item Piles
+ container, not defeated, decides with the NPC model (hostiles lean ambush, friendlies/neutrals
+ lean visible; one call each, 4 in parallel). Hiding = `actor.rollSkill({skill: "ste"},
+ {configure: false}, {rollMode: "gm"})` (card whispered to GM-role users); **Stealthy hooks
+ `dnd5e.rollSkill` and applies the system `hiding` status with `flags.stealthy.stealth` = the
+ total** for any Stealth roll; without Stealthy the module toggles `hiding` itself. Not ledgered
+ (a pack cannot write noodlr's ledger); undo = remove Hiding. Setting `npcAmbush` (default on).
+ Measured on Staging Area: 12 NPCs in 11.5 s; the three goblins hid (9 / 15 / 9), Hobgoblin
+ Captain (+2) and Worg (+1) chose to stay visible, friendlies stayed. Test without installing:
+ `node scripts/build-ambush-probe.mjs <out.js>` (restores unless `keep`). **Lore:** noodlr
+ `api.memory.recall(query, {silos = ["gm_npc_state"], limit})` → plain texts (GM only, never
+ adds `system_rules`); tools keeps only notes naming the token or actor, ≤ 3 × 400 chars, once
+ per creature per fight (`combat:<id>`, all NPC combatants prefetched on the first NPC turn,
+ ≤ 3 s wait), told never to say secrets aloud. **This world's `gm_npc_state` is empty** (no hits
+ for Goblin Boss / Hobgoblin Captain / Flumph, 2026-12-17), so lore does nothing until the GM
+ writes NPC notes. **dnd5e 6 roll messages carry no `flags.dnd5e.roll`**: the system migrates it
+ into the ChatMessage `type` (`check` with `system.skill`, `save`, `attack`, `damage`, `healing`,
+ `generic`, `hitDie`, `hitPoints`); `chatLineOf` read only the flag until 0.17.0, so every
+ save/attack/damage roll by a player woke the autopilot.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),

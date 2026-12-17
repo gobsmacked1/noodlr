@@ -43,6 +43,13 @@ test("table chat: players' lines and rolls count; GMs, whispers, cards and forei
     })?.style,
     "roll",
   );
+  const typed = (type: string, flavor: string) =>
+    line({ isRoll: true, type, flavor, rolls: [{ total: 9 }] });
+  assert.equal(typed("save", "Dexterity Saving Throw"), null, "dnd5e 6: a save by message type");
+  assert.equal(typed("attack", "Scimitar"), null, "dnd5e 6: an attack");
+  assert.equal(typed("damage", "Scimitar"), null, "dnd5e 6: damage");
+  assert.equal(typed("check", "Dexterity (Stealth) Check")?.style, "roll", "dnd5e 6: a check");
+  assert.equal(typed("base", "1d20")?.style, "roll", "a plain dice roll");
   assert.equal(line({ style: STYLES.IC, content: "psst", whisper: ["u2"] }), null, "a whisper");
   assert.equal(line({ style: STYLES.OTHER, content: "<div>an item card</div>" }), null, "a card");
   assert.equal(
