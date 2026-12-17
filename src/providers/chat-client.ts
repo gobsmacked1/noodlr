@@ -24,6 +24,8 @@ export interface ChatCompletionOptions {
   maxTokens?: number;
   /** Optional OpenRouter request plugins (e.g. the confidence-gated web-search fallback). */
   plugins?: unknown[];
+  /** OpenRouter's reasoning control (e.g. `{effort: "low"}`); never sent to custom endpoints. */
+  reasoning?: { effort?: "minimal" | "low" | "medium" | "high"; enabled?: boolean };
   /** Abort signal to cancel an in-flight stream. */
   signal?: AbortSignal;
 }
@@ -86,6 +88,7 @@ export async function* streamChatCompletion(
   };
   if (options.temperature !== undefined) body.temperature = options.temperature;
   if (options.maxTokens !== undefined) body.max_tokens = options.maxTokens;
+  if (options.reasoning && cfg.provider === "openrouter") body.reasoning = options.reasoning;
   // Web-plugin control (OpenRouter only). If the caller opted into a fallback search, send its
   // spec. Otherwise EXPLICITLY DISABLE the web plugin: OpenRouter's dashboard can't fully turn
   // off an account-level "default plugin" (min results is 1, not 0), but a per-request

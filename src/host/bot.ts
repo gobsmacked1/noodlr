@@ -98,6 +98,9 @@ async function announce(state: HostState, gmName?: string): Promise<void> {
 let timer: ReturnType<typeof setTimeout> | null = null;
 let inChargeSince: number | null = null;
 
+/** Fired on the hosted bot's client when it takes charge of the table. */
+export const HOST_TOOK_CHARGE = "noodlr.hostTookCharge";
+
 /** When the bot last took charge, or null while a human GM is online (or not the bot at all). */
 export function botInChargeSince(): number | null {
   return inChargeSince;
@@ -112,8 +115,10 @@ async function evaluate(): Promise<void> {
     unpause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostUnpause)),
     repause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostRepause)),
   });
+  const tookCharge = decision.inCharge && inChargeSince === null;
   if (!decision.inCharge) inChargeSince = null;
   else inChargeSince ??= Date.now();
+  if (tookCharge) Hooks.callAll(HOST_TOOK_CHARGE);
   try {
     await announce(decision.inCharge ? "in-charge" : "handed-back", others[0]?.name);
     if (decision.pause !== null) {

@@ -12,6 +12,8 @@ export interface LlmRequest {
   messages: ChatMessage[];
   maxTokens?: number;
   temperature?: number;
+  /** OpenRouter's reasoning control, e.g. `{effort: "low"}` for a fast decision. */
+  reasoning?: { effort?: "minimal" | "low" | "medium" | "high"; enabled?: boolean };
   signal?: AbortSignal;
 }
 
@@ -26,6 +28,7 @@ export async function llmComplete(req: LlmRequest): Promise<string> {
     messages: req.messages,
     maxTokens: req.maxTokens,
     temperature: req.temperature,
+    reasoning: req.reasoning,
     signal: req.signal,
   });
   bumpStats({ chatTurns: 1 });

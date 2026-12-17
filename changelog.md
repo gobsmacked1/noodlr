@@ -2,6 +2,14 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.15.1
+
+- **A fight the last Gamemaster leaves mid-turn carries on.** When Noodlr's hosted bot takes over a
+  combat during a non-player character's turn, it now plays (or times out) that turn instead of
+  waiting for someone to move initiative.
+- Companion modules can ask for short model reasoning on OpenRouter (`reasoning: {effort: "low"}`),
+  which keeps an NPC's choice to about two seconds.
+
 ## 0.15.0
 
 - **NPC turns can be played by a companion module.** When Noodlr's hosted bot runs a combat with

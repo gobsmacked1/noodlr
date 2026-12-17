@@ -6,7 +6,7 @@
 
 import { MODULE_ID, SETTINGS, log, warn } from "../constants";
 import { getAssistantName } from "../chat/assistant";
-import { botInChargeSince, isHostedBot } from "../host/bot";
+import { HOST_TOOK_CHARGE, botInChargeSince, isHostedBot } from "../host/bot";
 import { cancelOffer, offerTurn, turnController } from "./controllers";
 import { isHostile, unperceivedHostiles } from "./entry";
 
@@ -107,6 +107,10 @@ export function initCombatRunner(): void {
   if (!isHostedBot()) return;
   Hooks.on("combatStart", (combat: any) => void onTurn(combat));
   Hooks.on("combatTurnChange", (combat: any) => void onTurn(combat));
+  // The last human GM left mid-fight: play (or time out) the turn that is already under way.
+  Hooks.on(HOST_TOOK_CHARGE, () => {
+    for (const c of (game as any).combats ?? []) if (c.started) void onTurn(c);
+  });
   Hooks.on("updateCombatant", onCombatantChange);
   // A defeat is often only a status effect (core's "dead"), not a combatant update.
   Hooks.on("createActiveEffect", (effect: any) => {
