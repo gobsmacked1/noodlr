@@ -2,6 +2,14 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.0
+
+- **Companion modules can read the Gamemaster's notes about a creature.** A new
+  `api.memory.recall(query, {silos, limit})` returns campaign memory texts from the collections a
+  companion names (NPC state by default), on Gamemaster clients only. Noodlr Tools for dnd5e uses
+  it so each NPC fights and hides in character. It never adds rules text.
+- The Memory Lite embedder check moved into the repository (`tools/lite-embed-check`).
+
 ## 0.16.1
 
 - **Polly knows when the way is blocked.** For each creature and door near a character, she now

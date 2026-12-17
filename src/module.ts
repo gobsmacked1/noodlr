@@ -61,7 +61,8 @@ import {
   type CopilotResult,
 } from "./testing/api";
 import { LITE_SILO_CHANGED, invalidateSilo } from "./rag/local/store";
-import { isSiloId } from "./rag/silos";
+import { isSiloId, type SiloId } from "./rag/silos";
+import { recallTexts } from "./rag/retrieval";
 import { ART_OP, ART_RESULT, handleArtOpSocket, handleArtResultSocket } from "./actors/relay";
 import { playersAllowed, type EditKind } from "./actors/art";
 import { NoodlrActorEditorApp } from "./apps/actor-editor-app";
@@ -110,6 +111,16 @@ export interface NoodlrApi {
   perception: { detects(viewer: any, target: any): boolean };
   /** A completion from noodlr's chat provider with the caller's model (Gamemaster clients). */
   llm: { complete(req: LlmRequest): Promise<string> };
+  /**
+   * Campaign memory texts from the named silos (default `gm_npc_state`), best first (Gamemaster
+   * clients; an empty list when memory is off or nothing matched).
+   */
+  memory: {
+    recall(
+      query: string,
+      opts?: { silos?: string[]; limit?: number; signal?: AbortSignal },
+    ): Promise<string[]>;
+  };
   /** The action ledger with Undo buttons (GM). */
   openLedger(): void;
   /** Entry points for automated playtests: the same paths a person drives, on this client. */
@@ -180,6 +191,12 @@ const api: NoodlrApi = {
     },
   },
   llm: { complete: llmComplete },
+  memory: {
+    recall: (query, opts = {}) => {
+      const silos = (opts.silos ?? ["gm_npc_state"]).filter((s): s is SiloId => isSiloId(s));
+      return recallTexts(String(query ?? ""), silos, opts);
+    },
+  },
   openLedger: () => NoodlrLedgerApp.open(),
   testing: {
     copilot: copilotSend,

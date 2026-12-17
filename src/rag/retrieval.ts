@@ -119,6 +119,49 @@ export async function retrieveContext(
 }
 
 /**
+ * Plain memory texts for a companion module (`api.memory.recall`): only the named silos (no rules
+ * silo added in combat, no agent-mode decomposition), retracted rows dropped, best first. GM
+ * clients only; an empty list when memory is off, offline, or nothing matched.
+ */
+export async function recallTexts(
+  query: string,
+  silos: SiloId[],
+  opts: { limit?: number; signal?: AbortSignal } = {},
+): Promise<string[]> {
+  const trimmed = query.trim().slice(0, 500);
+  if (!isRagEnabled() || !game.user?.isGM || !trimmed || silos.length === 0) return [];
+  const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? 4)), 12);
+  const { hybrid } = getRagTuning();
+  try {
+    const result = await getRagClient().query(
+      {
+        collections: silos,
+        searchTexts: [trimmed],
+        entities: [],
+        topK: limit,
+        hybrid,
+        embed: getEmbedOverride(),
+      },
+      opts.signal,
+    );
+    const hits = (result.hits ?? []).filter((h) => !isRetracted(h));
+    bumpStats({ ragQueries: 1, ragHits: hits.length });
+    const seen = new Set<string>();
+    const texts: string[] = [];
+    for (const h of hits) {
+      const text = (h.text ?? "").trim();
+      if (!text || seen.has(text)) continue;
+      seen.add(text);
+      texts.push(text);
+    }
+    return texts.slice(0, limit);
+  } catch (err) {
+    log("memory recall failed:", err);
+    return [];
+  }
+}
+
+/**
  * Refine hit ordering with a cross-encoder rerank model (if enabled), keeping the top N. A
  * failed/absent rerank leaves the original hybrid ranking untouched.
  */
