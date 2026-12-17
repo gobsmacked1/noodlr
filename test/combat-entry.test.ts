@@ -40,7 +40,14 @@ g.canvas = {
 
 const { detects, perceptionModes, ORDINARY_EYES } = await import("../src/combat/entry");
 const { attackReport } = await import("../src/combat/attack-relay");
-const { fightOver } = await import("../src/combat/runner");
+const { fightOver, staysInFight } = await import("../src/combat/runner");
+
+test("a hidden NPC that acted lately is lurking, not gone; one idle and unseen a full round leaves", () => {
+  assert.equal(staysInFight(3, 3), true, "acted this round (it hid during its turn)");
+  assert.equal(staysInFight(2, 3), true, "acted last round");
+  assert.equal(staysInFight(1, 3), false, "idle and unseen since round 1");
+  assert.equal(staysInFight(undefined, 1), false, "never acted (hidden from the start)");
+});
 
 const placeable = (hasSight: boolean, modes?: Record<string, any>) => ({
   id: "viewer",

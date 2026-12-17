@@ -2,6 +2,14 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.15.4
+
+- **A creature that hides mid-fight stays in the fight.** With no Gamemaster online, an NPC that no
+  character could perceive used to drop out of the combat at once, so a goblin that hid as a tactic
+  ended the fight. Now only a hostile that has stayed unseen without acting for a full round
+  leaves; one that acted this round or the last is lurking, and keeps its turns.
+- The end of an unattended fight is announced once, not twice.
+
 ## 0.15.3
 
 - **A walk that stops says why.** When Polly walks a character somewhere and it stops short, the

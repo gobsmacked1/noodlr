@@ -231,9 +231,12 @@ find in commit history, the changelog, or a backup of another module.
       `attack-relay.ts` — Midi only; `midi-qol.RollComplete` on the attacker's client → socket
       `combat-attack` → primary GM re-checks sender ownership; single strike on a non-hostile →
       `disposition` HOSTILE + combat; any attack on a hostile outside combat → combat (ambush).
-      `runner.ts` — hosted bot in charge only: an NPC turn passes after `combat.npcTurnSeconds`
-      (default 6, user's choice); a hostile combatant no PC perceives drops out of the combat
-      (stays on the scene) — otherwise a hidden goblin made the 0.12.0 test fight unending — and
+ `runner.ts` — hosted bot in charge only: an NPC turn passes after `combat.npcTurnSeconds`
+ (default 6, user's choice); a hostile combatant no PC perceives drops out of the combat
+ (stays on the scene) — otherwise a hidden goblin made the 0.12.0 test fight unending — **but,
+ since 0.15.4 (user, 2026-12-17), not while it is lurking: one whose turn a turn controller played
+ this round or the last stays in (hiding is a tactic; marked before the turn so a creature that
+ hides mid-turn is kept); only one unseen and idle for a full round leaves** — and
       the combat is deleted once no undefeated hostile combatant remains. With a human GM online the table's turn timer (Hurry Up, 120 s) runs turns.
       **Model-driven NPC turns — decided 2026-12-16 (user), ahead of steps 2 and 4 at the user's
  call:** the player agents' loop (observe → menu → choose → act) on an NPC's turn. Home:

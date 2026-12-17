@@ -22,17 +22,36 @@ export function fightOver(combatants: any[]): boolean {
   return combatants.filter((c) => c?.isNPC && isHostile(c?.token)).every((c) => c.isDefeated);
 }
 
+/** Combatant id → the round in which a turn controller last played its turn. */
+const actedRound = new Map<string, number>();
+/** Combats being ended right now, so two paths never end the same one twice. */
+const ending = new Set<string>();
+
 /**
- * Unattended, a hostile NPC can only act by being there to fight: one that no character perceives
- * (still hiding, or gone into the dark) drops out of the combat and stays where it is on the scene.
- * Otherwise a fight with a hidden goblin could never end. Needs the combat's scene on this canvas.
+ * Whether an unperceived combatant leaves the fight: only once it has stayed unseen without acting
+ * for a full round. One that acted this round or the last is lurking (it hid as a tactic), not gone.
+ */
+export function staysInFight(lastActed: number | undefined, round: number): boolean {
+  return lastActed !== undefined && lastActed >= round - 1;
+}
+
+/**
+ * Unattended, a hostile NPC that no character perceives (still hiding, or gone into the dark) and
+ * that has not acted lately drops out of the combat and stays where it is on the scene; otherwise
+ * a fight with a hidden goblin that never engages could never end. Needs the combat's scene on this
+ * canvas.
  */
 async function dropUnperceived(combat: any): Promise<void> {
   const scene = combat?.scene;
   if (!scene || (canvas as any)?.scene?.id !== scene.id) return;
   const unseen = unperceivedHostiles(scene);
   const gone = [...(combat.combatants ?? [])].filter(
-    (c: any) => c.isNPC && isHostile(c.token) && !c.isDefeated && unseen.has(c.tokenId),
+    (c: any) =>
+      c.isNPC &&
+      isHostile(c.token) &&
+      !c.isDefeated &&
+      unseen.has(c.tokenId) &&
+      !staysInFight(actedRound.get(c.id), Number(combat.round) || 0),
   );
   if (!gone.length) return;
   log(
@@ -46,16 +65,23 @@ async function dropUnperceived(combat: any): Promise<void> {
 
 async function endIfWon(combat: any): Promise<boolean> {
   if (!combat?.started) return false;
+  if (ending.has(combat.id)) return true;
   await dropUnperceived(combat);
   const live = (game as any).combats?.get(combat.id);
   if (!live || !fightOver([...(live.combatants ?? [])])) return false;
-  log("unattended combat: every hostile is defeated; ending the combat");
-  await (globalThis as any).ChatMessage.create({
-    content: `<p>${foundry.utils.escapeHTML(game.i18n.localize("NOODLR.Combat.Over"))}</p>`,
-    speaker: { alias: getAssistantName() },
-    flags: { [MODULE_ID]: { combatEntry: true } },
-  });
-  await live.delete();
+  if (ending.has(combat.id)) return true;
+  ending.add(combat.id);
+  try {
+    log("unattended combat: every hostile is defeated; ending the combat");
+    await (globalThis as any).ChatMessage.create({
+      content: `<p>${foundry.utils.escapeHTML(game.i18n.localize("NOODLR.Combat.Over"))}</p>`,
+      speaker: { alias: getAssistantName() },
+      flags: { [MODULE_ID]: { combatEntry: true } },
+    });
+    await live.delete();
+  } finally {
+    ending.delete(combat.id);
+  }
   return true;
 }
 
@@ -75,7 +101,14 @@ async function onTurn(combat: any): Promise<void> {
     // A registered controller (a system's tactics module) may play the turn; otherwise, or when it
     // declines or runs out of time, the timer below runs it down.
     if (turnController()) {
+      // Noted before the turn, so a creature that hides during it is not dropped while acting.
+      const before = actedRound.get(current.id);
+      actedRound.set(current.id, round);
       const played = await offerTurn(now, current);
+      if (!played) {
+        if (before === undefined) actedRound.delete(current.id);
+        else actedRound.set(current.id, before);
+      }
       const live = (game as any).combats?.get(combat.id);
       if (!sameTurn(live)) return;
       if (played) {
@@ -111,6 +144,9 @@ function onCombatantChange(combatant: any): void {
 export function initCombatRunner(): void {
   if (!isHostedBot()) return;
   Hooks.on("combatStart", (combat: any) => void onTurn(combat));
+  Hooks.on("deleteCombat", (combat: any) => {
+    for (const c of combat?.combatants ?? []) actedRound.delete(c.id);
+  });
   Hooks.on("combatTurnChange", (combat: any) => void onTurn(combat));
   // The last human GM left mid-fight: play (or time out) the turn that is already under way.
   Hooks.on(HOST_TOOK_CHARGE, () => {
