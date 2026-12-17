@@ -2,6 +2,16 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.1
+
+- **A blind roll's outcome stays private.** When a player answers Polly's check with a blind or
+  whispered roll (your Blind Skill Rolls or Midi QoL settings decide which), her narrated outcome now
+  goes only to that player and the Gamemasters instead of the whole table. A public roll's outcome
+  stays public. Noodlr adds no roll-privacy rules of its own; it follows the roll.
+- Polly keeps such a private result in mind for that player's next questions, but never restates it
+  in a public answer or tells another player what was learned, and the unattended Gamemaster's
+  table-wide narration leaves private results out.
+
 ## 0.17.0
 
 - **Companion modules can read the Gamemaster's notes about a creature.** A new

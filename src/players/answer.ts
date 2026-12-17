@@ -119,7 +119,8 @@ export async function generatePlayerAnswer(
   );
   const manifest = verbs ? buildVerbManifest(verbs) : null;
   if (manifest) messages.push({ role: "system", content: manifest });
-  // Public lines only: everyone at the table, the asker included, has already seen them.
+  // The asker's own results; private ones are marked, and TABLE_ANSWER_RULES keeps them out of a
+  // public answer.
   const checks = askUserId ? recentCheckResults(askUserId) : [];
   if (checks.length) {
     messages.push({

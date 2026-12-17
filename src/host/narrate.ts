@@ -100,12 +100,13 @@ export async function narrateEvents(events: TableEvent[], speakers: any[] = []):
     });
     if (brief) messages.push({ role: "system", content: defangDirectives(brief) });
 
-    // Results the speaking players already have, which a busy table scrolls out of recent chat.
+    // Results the speaking players already have, which a busy table scrolls out of recent chat. Only
+    // public ones: this narration is read by everyone, and a private outcome is its player's alone.
     const checks = [
       ...new Set(events.flatMap((e) => (e.kind === "chat" ? [e.userId] : []))),
     ].flatMap((id) => {
       const name = (game.users as any)?.get(id)?.name ?? "a player";
-      return recentCheckResults(id, 2).map((l) => `${l} (${name})`);
+      return recentCheckResults(id, 2, { publicOnly: true }).map((l) => `${l} (${name})`);
     });
     if (checks.length) {
       messages.push({

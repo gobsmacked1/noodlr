@@ -69,6 +69,8 @@ interface ChatMessageLike {
   user?: { id?: string } | null;
   rolls?: Array<{ total?: number | null; dice?: Array<{ faces?: number }> }>;
   flags?: Record<string, unknown>;
+  whisper?: string[];
+  blind?: boolean;
 }
 
 async function onChatMessage(message: ChatMessageLike): Promise<void> {
@@ -99,19 +101,36 @@ async function onChatMessage(message: ChatMessageLike): Promise<void> {
     if (claimed.length > 50) claimed.shift();
   }
 
-  await adjudicateAndPost(p, total);
+  // The outcome is as private as the roll: a blind or whispered roll (the world's roll-privacy
+  // settings, e.g. Blind Skill Rolls or Midi QoL) gets an outcome only the roller and the GMs see.
+  const privateRoll = Boolean(message.blind) || (message.whisper ?? []).length > 0;
+  await adjudicateAndPost(p, total, privateRoll);
 }
 
-async function adjudicateAndPost(p: PendingAdjudication, playerTotal: number): Promise<void> {
+/** The roller and every GM-role user: who may see a private roll's outcome. */
+function rollerAndGms(userId: string): string[] {
+  const gms = (game.users?.contents ?? []).filter((u: any) => u.isGM).map((u: any) => u.id);
+  return [...new Set([userId, ...gms])];
+}
+
+async function adjudicateAndPost(
+  p: PendingAdjudication,
+  playerTotal: number,
+  privateRoll: boolean,
+): Promise<void> {
+  const to = privateRoll ? rollerAndGms(p.userId) : undefined;
   const cfg = getFeatureConfig("chat");
   if (!isConfigured(cfg)) {
-    await postPlayerResult({
-      requestId: p.requestId,
-      askUserId: p.userId,
-      askUserName: p.askUserName,
-      question: p.question,
-      answer: game.i18n.localize("NOODLR.Players.GenFailed"),
-    });
+    await postPlayerResult(
+      {
+        requestId: p.requestId,
+        askUserId: p.userId,
+        askUserName: p.askUserName,
+        question: p.question,
+        answer: game.i18n.localize("NOODLR.Players.GenFailed"),
+      },
+      to,
+    );
     return;
   }
 
@@ -145,13 +164,16 @@ async function adjudicateAndPost(p: PendingAdjudication, playerTotal: number): P
     raw = await chatCompletion(cfg, { messages });
   } catch (err) {
     log("adjudication generation failed:", err);
-    await postPlayerResult({
-      requestId: p.requestId,
-      askUserId: p.userId,
-      askUserName: p.askUserName,
-      question: p.question,
-      answer: game.i18n.localize("NOODLR.Players.GenFailed"),
-    });
+    await postPlayerResult(
+      {
+        requestId: p.requestId,
+        askUserId: p.userId,
+        askUserName: p.askUserName,
+        question: p.question,
+        answer: game.i18n.localize("NOODLR.Players.GenFailed"),
+      },
+      to,
+    );
     return;
   }
 
@@ -167,14 +189,17 @@ async function adjudicateAndPost(p: PendingAdjudication, playerTotal: number): P
   }
 
   const answer = text.trim() || game.i18n.localize("NOODLR.Players.GenFailed");
-  await postPlayerResult({
-    requestId: p.requestId,
-    askUserId: p.userId,
-    askUserName: p.askUserName,
-    question: game.i18n.format("NOODLR.Players.CheckResult", { skill: p.skill }),
-    answer,
-    check: p.skill,
-  });
+  await postPlayerResult(
+    {
+      requestId: p.requestId,
+      askUserId: p.userId,
+      askUserName: p.askUserName,
+      question: game.i18n.format("NOODLR.Players.CheckResult", { skill: p.skill }),
+      answer,
+      check: p.skill,
+    },
+    to,
+  );
 
   void auditToGM(
     `Adjudicated ${p.skill} for ${p.pc} vs ${p.target} — player ${playerTotal}, NPC d20 ${npcD20}.`,

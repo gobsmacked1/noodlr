@@ -3,13 +3,20 @@
 
 /**
  * A player's latest check results (newest last), as "- Skill: outcome" lines: on a busy table they
- * scroll out of the recent chat within minutes, and a follow-up question needs them.
+ * scroll out of the recent chat within minutes, and a follow-up question needs them. An outcome
+ * whispered to that player alone (a blind or private roll) is marked "(told to them privately)", or
+ * left out with `publicOnly`.
  */
-export function recentCheckResults(userId: string, limit = 3): string[] {
+export function recentCheckResults(
+  userId: string,
+  limit = 3,
+  opts: { publicOnly?: boolean } = {},
+): string[] {
   return [...((game as any).messages?.contents ?? [])]
     .filter((m: any) => {
       const f = m.flags?.noodlr?.playerBot;
-      return f?.check && f.askUserId === userId && m.author?.isGM;
+      if (!f?.check || f.askUserId !== userId || !m.author?.isGM) return false;
+      return !opts.publicOnly || !(m.whisper ?? []).length;
     })
     .slice(-limit)
     .map((m: any) => {
@@ -18,7 +25,8 @@ export function recentCheckResults(userId: string, limit = 3): string[] {
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 260);
-      return `- ${f.check}: ${outcome}`;
+      const told = (m.whisper ?? []).length ? " (told to them privately)" : "";
+      return `- ${f.check}${told}: ${outcome}`;
     });
 }
 

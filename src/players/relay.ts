@@ -314,8 +314,11 @@ export async function handlePlayerAsk(
   }
 }
 
-/** Post the player-bot result as a public ChatMessage (Foundry mirrors it to all clients). */
-export async function postPlayerResult(flag: PlayerBotFlag): Promise<void> {
+/**
+ * Post the player-bot result as a ChatMessage: public, or whispered to `whisperTo` (a private
+ * roll's outcome).
+ */
+export async function postPlayerResult(flag: PlayerBotFlag, whisperTo?: string[]): Promise<void> {
   const esc = (s: string): string =>
     (globalThis as any).Handlebars?.escapeExpression?.(s) ?? String(s);
   const content =
@@ -328,6 +331,7 @@ export async function postPlayerResult(flag: PlayerBotFlag): Promise<void> {
     await (globalThis as any).ChatMessage.create({
       content,
       speaker: { alias: getAssistantName() },
+      ...(whisperTo?.length ? { whisper: whisperTo } : {}),
       flags: { [MODULE_ID]: { playerBot: flag } },
     });
     debug("players/relay: result posted", { requestId: flag.requestId });

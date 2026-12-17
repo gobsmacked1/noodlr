@@ -353,6 +353,16 @@ find in commit history, the changelog, or a backup of another module.
  into the ChatMessage `type` (`check` with `system.skill`, `save`, `attack`, `damage`, `healing`,
  `generic`, `hitDie`, `hitPoints`); `chatLineOf` read only the flag until 0.17.0, so every
  save/attack/damage roll by a player woke the autopilot.
+ **Blind rolls (user, 2026-12-17): roll privacy is the world's, never noodlr's.** This world's
+ Blind Skill Rolls + Midi `rollSkillsBlind` make Perception, Insight, Investigation, Intimidation,
+ Deception and Persuasion blind (`message.blind`, whispered to GM-role users; `isContentVisible`
+ false for the roller). A blind roll exists so the player cannot tell a low roll from an empty room.
+ Noodlr follows the roll (0.17.1): an adjudication answered by a blind/whispered roll posts its
+ outcome whispered to the roller + GMs; `recentCheckResults` marks those "(told to them privately)"
+ for Ask the Table (rule: never restate them publicly or tell another player) and the autopilot's
+ public narration gets `publicOnly`. The 0.16.1 co-pilot "leak" was this: the outcome card was
+ public. The playtest harness also told the player model its blind totals (the Fighter said "that
+ was a 7"); since 2026-12-17 it reports "rolled X blind" and hides blind totals in observed chat.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
