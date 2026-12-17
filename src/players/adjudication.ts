@@ -15,7 +15,8 @@ import { GM_SECRET_SILOS } from "../rag/silos";
 import { ADJUDICATION_RULES, getAdjudicationPrompt } from "./prompts";
 import { firstDirective, parseDirectives } from "./directives";
 import { applyMemoryDirective } from "../rag/memory-writes";
-import { postPlayerResult } from "./relay";
+import { postPlayerResult, stripRefs } from "./relay";
+import { sanitizeUserText } from "../util/sanitize";
 import { auditToGM } from "../util/audit";
 import { userAndGms } from "../util/gm";
 import { sheetNotes } from "../actors/sheet";
@@ -207,18 +208,33 @@ async function adjudicateAndPost(
     await applyMemoryDirective("player", d);
   }
 
-  const answer = text.trim() || game.i18n.localize("NOODLR.Players.GenFailed");
-  await postPlayerResult(
-    {
-      requestId: p.requestId,
+  // What a creature says or does in the open is the whole table's, even when the roll was private.
+  const pub = firstDirective(directives, "PUBLIC");
+  const seenByAll = pub ? stripRefs(sanitizeUserText(pub.data.text, { maxLength: 1200 })) : "";
+  let answer = text.trim() || (seenByAll ? "" : game.i18n.localize("NOODLR.Players.GenFailed"));
+  if (seenByAll && !to) answer = [answer, seenByAll].filter(Boolean).join("\n\n");
+  if (answer) {
+    await postPlayerResult(
+      {
+        requestId: p.requestId,
+        askUserId: p.userId,
+        askUserName: p.askUserName,
+        question: game.i18n.format("NOODLR.Players.CheckResult", { skill: p.skill }),
+        answer,
+        check: p.skill,
+      },
+      to,
+    );
+  }
+  if (seenByAll && to) {
+    await postPlayerResult({
+      requestId: `${p.requestId}:public`,
       askUserId: p.userId,
       askUserName: p.askUserName,
-      question: game.i18n.format("NOODLR.Players.CheckResult", { skill: p.skill }),
-      answer,
-      check: p.skill,
-    },
-    to,
-  );
+      question: game.i18n.localize("NOODLR.Players.SeenByAll"),
+      answer: seenByAll,
+    });
+  }
 
   void auditToGM(
     `Adjudicated ${p.skill} for ${p.pc} vs ${p.target}${identity ? ` [${identity.name}]` : ""} — ${rulingLine(

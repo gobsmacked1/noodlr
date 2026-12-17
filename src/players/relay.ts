@@ -229,8 +229,9 @@ export async function handlePlayerAsk(
   });
 
   let answer: string;
-  // The bot marks an answer private when it draws on the asker's own private results.
-  let privately = false;
+  // A recap of the asker's own private results, shown only to them and the GMs. The answer itself
+  // is always the table's: what creatures say and do must reach everyone.
+  let privateNote = "";
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), GENERATION_TIMEOUT_MS);
   let timedOut = false;
@@ -246,10 +247,10 @@ export async function handlePlayerAsk(
       speakers,
     );
     answer = stripRefs(result.text);
-    // Honoured only when the asker has a private result to draw on: anything else is the table's.
-    privately =
-      Boolean(firstDirective(result.directives, "PRIVATE")) &&
-      hasPrivateCheckResult(payload.userId);
+    // Honoured only when the asker has a private result to draw on.
+    const priv = firstDirective(result.directives, "PRIVATE");
+    if (priv && hasPrivateCheckResult(payload.userId))
+      privateNote = stripRefs(sanitizeUserText(priv.data.text, { maxLength: 1200 }));
 
     // If the bot escalated a privileged check, register it so the player's real roll (captured from
     // the chat log) resolves it against gm_* truth. The posted text is the "roll X" ask.
@@ -298,26 +299,37 @@ export async function handlePlayerAsk(
   } finally {
     clearTimeout(timer);
   }
-  if (!answer.trim()) {
+  if (!answer.trim() && !privateNote) {
     warn("player-bot produced an empty answer; posting the fallback notice");
     answer = game.i18n.localize("NOODLR.Players.GenFailed");
   }
 
-  await postPlayerResult(
-    {
+  if (answer.trim()) {
+    await postPlayerResult({
       requestId: payload.requestId,
       askUserId: payload.userId,
       askUserName: asker,
       question: text,
       answer,
-    },
-    privately ? userAndGms(payload.userId) : undefined,
-  );
+    });
+  }
+  if (privateNote) {
+    await postPlayerResult(
+      {
+        requestId: answer.trim() ? `${payload.requestId}:private` : payload.requestId,
+        askUserId: payload.userId,
+        askUserName: asker,
+        question: game.i18n.localize("NOODLR.Players.PrivateNote"),
+        answer: privateNote,
+      },
+      userAndGms(payload.userId),
+    );
+  }
 
   // Read the answer aloud, honouring the same auto-read toggle as the GM co-pilot. Synthesized here
   // (the GM's client holds the credentials) but played on every client, so the player who asked
-  // actually hears the reply. A private answer is not read aloud: every client would hear it.
-  if (getTtsAutoRead() && !privately) {
+  // actually hears the reply. The private recap is never read aloud: every client would hear it.
+  if (getTtsAutoRead() && answer.trim()) {
     try {
       await speakShared(answer);
     } catch (err) {

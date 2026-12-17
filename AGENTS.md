@@ -402,6 +402,16 @@ find in commit history, the changelog, or a backup of another module.
  — measured: the Rogue's briefing dropped a secret door and a door behind a wall); rules: say only
  that a moved character heads off (the verb outcome says where they got to), never mention
  Foundry/map data.
+ Verified on 0.17.6: 0 false "haven't moved", 0 Foundry/map talk, 0 refs leaked, 25/26 checks
+ named the real token; scores still 3/2/3/5. Cause: a PRIVATE answer whispered the *whole* reply,
+ world events included — the sentry's "I'm fine where I am" went to the Fighter alone and the
+ Cleric was told "no reply yet" 13 s later; an Insight result had the sentry speak privately.
+ **0.17.7: split by audience, never whisper a world event.** Ask the Table answers are always
+ public; `@@NOODLR PRIVATE {"text"}` carries only the recap (separate "Just for you" card, asker +
+ GMs, never read aloud; still gated by `hasPrivateCheckResult`). The adjudicator puts what everyone
+ present sees/hears in `@@NOODLR PUBLIC {"text"}` (a public "What everyone sees" card when the roll
+ was private, appended when it was public). Reviewer false alarm noted: "Cleric reported shallow
+ breathing" had been said aloud in IC chat.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),

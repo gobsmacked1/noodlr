@@ -30,6 +30,8 @@
   "NOODLR.Players.NoAck": "No Gamemaster's client picked this question up. A GM must be online with Noodlr enabled — Noodlr answers players through the GM's client. Ask your GM to check their console.",
   "NOODLR.Players.NoReply": "No answer came back. The GM's client may have disconnected or hit an error — ask your GM to check their console, then try again.",
   "NOODLR.Players.CheckResult": "{skill}: the outcome",
+  "NOODLR.Players.PrivateNote": "Just for you",
+  "NOODLR.Players.SeenByAll": "What everyone sees",
   "NOODLR.Players.RollPrompt": "Give me a {skill} check from your character sheet, and we'll see what you turn up.",
   "NOODLR.Provider.Provider.Name": "Where the AI comes from (provider)",
   "NOODLR.Provider.Provider.Hint": "Pick OpenRouter (one account, one key, hundreds of models) or a Custom endpoint you run/host yourself.",

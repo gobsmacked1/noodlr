@@ -2,6 +2,16 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.7
+
+- **What a creature says or does reaches the whole table.** Polly's answers are public again; when a
+  player needs a recap of something only they noticed, it arrives as a separate "Just for you" note
+  to them alone. Before, a whole answer could go private, and a sentry's spoken reply to one player
+  vanished for everyone else (the next player was told "no reply yet").
+- **A blind check's outcome stays private, but the world doesn't.** If a creature reacts to a check
+  in a way everyone present would see or hear (a social check, say), that part is posted to the whole
+  table as "What everyone sees", while what the roller alone learns stays with them.
+
 ## 0.17.6
 
 - **Polly knows when a character has just moved.** Her briefing now says when the speaking

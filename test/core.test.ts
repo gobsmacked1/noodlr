@@ -18,15 +18,16 @@ test("directives are parsed and stripped, including braces inside JSON strings a
   assert.equal(text.replace(/\r/g, "").replace(/\n+/g, "\n"), "The door creaks.\nYou enter.");
 });
 
-test("PRIVATE marks an answer private and is stripped from what the player reads", () => {
+test("PRIVATE and PUBLIC split a reply by audience and are stripped from the shared text", () => {
   const { text, directives } = parseDirectives(
-    "From what you noticed earlier, the rim never moved.\n@@NOODLR PRIVATE {}",
+    'The figure calls back: "I\'m fine where I am."\n@@NOODLR PRIVATE {"text":"Earlier you saw its chest rise and fall."}\n@@NOODLR PUBLIC {"text":"The sentry shrugs."}',
   );
   assert.deepEqual(
     directives.map((d) => d.verb),
-    ["PRIVATE"],
+    ["PRIVATE", "PUBLIC"],
   );
-  assert.equal(text.trim(), "From what you noticed earlier, the rim never moved.");
+  assert.equal(directives[0].data.text, "Earlier you saw its chest rise and fall.");
+  assert.equal(text.trim(), 'The figure calls back: "I\'m fine where I am."');
 });
 
 test("the adjudicator's RULING reaches the GM audit only", () => {

@@ -119,7 +119,7 @@ export async function applyMemoryDirectives(
   directives: Directive[],
 ): Promise<void> {
   for (const d of directives) {
-    if (d.verb === "ADJUDICATE" || d.verb === "ACT" || d.verb === "PRIVATE") continue; // not a memory write
+    if (!["REMEMBER", "UPDATE", "FORGET"].includes(d.verb)) continue; // not a memory write
     await applyMemoryDirective(audience, d);
   }
 }
