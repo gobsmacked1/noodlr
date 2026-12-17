@@ -382,6 +382,15 @@ find in commit history, the changelog, or a backup of another module.
  excludes the NPC's modifier/passive score, so nobody could check a ruling; and a "character is
  where its token is" rule for Ask the Table. Still open: distances to the same creature drift
  (70 / 80 / 75 ft, north vs north-east) and a roll is asked for inconsistently.
+ 0.17.4 rulings were all plain DCs ("player 25 against DC 15: strong success"), but strong
+ successes revealed nothing: the ADJUDICATE target was the player's words ("the unidentified figure
+ five feet north"), so the adjudicator's memory search found nothing and it honestly ruled "nothing
+ concealed". **0.17.5 (user approved):** Ask the Table's briefing (`buildTipsterBlock({refs: true})`,
+ never the autopilot's public one) tags each perceived non-party creature `[ref <token id>]`; the
+ bot adds `"ref"` to ADJUDICATE; the relay keeps it only if a speaking token perceives that token
+ (`perceivedRef`: never hidden/secret, `detects`), else the check runs from the description as
+ before; the adjudicator gets the token/actor name + `sheetNotes` (GM eyes) and searches memory by
+ the real name; the audit shows `[actor name]`; `stripRefs` removes any ref from player-visible text.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),

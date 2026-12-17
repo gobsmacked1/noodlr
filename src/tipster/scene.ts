@@ -40,6 +40,11 @@ export interface TipsterInput {
    * never the one the GM's own canvas happens to show (the GM may be prepping another scene).
    */
   askUser?: any;
+  /**
+   * Tag each creature a player perceives with `[ref <token id>]`, so a check the players' bot calls
+   * for can name the token it is about (the adjudicator learns what it really is). Ask the Table only.
+   */
+  refs?: boolean;
 }
 
 /** Round a number to at most one decimal place, without trailing ".0". */
@@ -355,7 +360,11 @@ export function buildTipsterBlock(input: TipsterInput): string | null {
     // Around the speaking character: positions, places, doors. For a player this replaces the
     // scene-wide roster, which would name creatures the character cannot perceive.
     const speaker = (input.speakers ?? []).find((t: any) => t?.parent?.id === scene.id);
-    const around = speaker ? describeSurroundings(scene, speaker, forGm, nameShownToPlayers) : [];
+    const around = speaker
+      ? describeSurroundings(scene, speaker, forGm, nameShownToPlayers, {
+          refs: Boolean(input.refs),
+        })
+      : [];
     if (around.length) lines.push(...around);
 
     // Who is present. The GM sees hidden/secret tokens and HP; a player sees neither.

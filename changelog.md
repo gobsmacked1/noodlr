@@ -2,6 +2,16 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.5
+
+- **A good roll can reveal what a creature really is.** When a player makes a check about a creature
+  or object their character can see, Polly now tells the adjudicator which token it is. The
+  adjudicator then looks it up by its real name (your notes, the rules) and reads its sheet, so a
+  strong success on "what is that shelled thing?" can answer the question instead of finding
+  nothing. Players still see only what the result earns; the token is checked to be one their
+  character perceives, so a hidden creature can never be named this way. The Gamemaster's audit line
+  shows the real name.
+
 ## 0.17.4
 
 - **Every ruling can be checked.** The Gamemaster-only audit line for a player's check now says what

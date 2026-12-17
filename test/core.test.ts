@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseDirectives } from "../src/players/directives";
 import { rulingLine } from "../src/players/adjudication";
+import { stripRefs } from "../src/players/relay";
 import { SILO_IDS, canWrite } from "../src/rag/silos";
 import { matchesWords } from "../src/rag/memory-writes";
 import { hpTier, readHp } from "../src/combat/tracker";
@@ -38,6 +39,13 @@ test("the adjudicator's RULING reaches the GM audit only", () => {
     "player 13 against passive Perception 15 (NPC d20 7): failure",
   );
   assert.equal(rulingLine(13, 7), "player 13, NPC d20 7");
+});
+
+test("briefing refs never reach a player", () => {
+  assert.equal(
+    stripRefs("The unidentified creature [ref 2PEcDKslYtuWXqxx] does not stir."),
+    "The unidentified creature does not stir.",
+  );
 });
 
 test("a malformed directive line is never shown to a human, and never executed", () => {

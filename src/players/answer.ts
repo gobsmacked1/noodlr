@@ -107,6 +107,7 @@ export async function generatePlayerAnswer(
       userName: askUserName,
       speakers,
       askUser,
+      refs: true,
     });
     if (block) messages.push({ role: "system", content: defangDirectives(block) });
     else debug("players-bot: Tipster produced no block (no active scene?)");

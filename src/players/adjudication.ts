@@ -18,6 +18,7 @@ import { applyMemoryDirective } from "../rag/memory-writes";
 import { postPlayerResult } from "./relay";
 import { auditToGM } from "../util/audit";
 import { userAndGms } from "../util/gm";
+import { sheetNotes } from "../actors/sheet";
 import { buildRulesetBlock } from "../system/ruleset";
 
 /** How long a pending check stays open awaiting the player's real roll. */
@@ -31,7 +32,25 @@ export interface PendingAdjudication {
   target: string;
   skill: string;
   question: string;
+  /** The token the check is about, when the players' bot named one the asker perceives. */
+  targetUuid?: string;
   expiresAt: number;
+}
+
+const SHEET_CHARS = 1500;
+
+/** What the target token really is, for the adjudicator's eyes only; null when unknown. */
+function targetIdentity(uuid?: string): { name: string; text: string } | null {
+  if (!uuid) return null;
+  const doc = (globalThis as any).fromUuidSync?.(uuid);
+  if (!doc?.actor) return null;
+  const actorName = String(doc.actor.name ?? "");
+  const name = String(doc.name ?? actorName);
+  const notes = sheetNotes(doc.actor)?.slice(0, SHEET_CHARS) ?? "";
+  const text =
+    `The target is the token "${name}"${actorName && actorName !== name ? `, a "${actorName}"` : ""}.` +
+    (notes ? `\nIts sheet says:\n${notes}` : "");
+  return { name: actorName || name, text };
 }
 
 // Keyed by the asking user's id — at most one open check per player at a time (a new one supersedes).
@@ -129,21 +148,26 @@ async function adjudicateAndPost(
     return;
   }
 
-  // GM-eyes-only ground truth (gm_* + system_rules). The players-bot can never query these.
-  const rag = await retrieveContext(`${p.target}: ${p.question}`, undefined, {
-    silos: [...GM_SECRET_SILOS],
-  });
+  // GM-eyes-only ground truth (gm_* + system_rules). The players-bot can never query these. When the
+  // check names a token, its real identity leads the search ("unidentified figure" finds nothing).
+  const identity = targetIdentity(p.targetUuid);
+  const rag = await retrieveContext(
+    `${identity ? `${identity.name}, ` : ""}${p.target}: ${p.question}`,
+    undefined,
+    { silos: [...GM_SECRET_SILOS] },
+  );
   const npcD20 = await rollD20();
 
+  const truth = [identity?.text, rag.block].filter(Boolean).join("\n\n");
   const facts =
     `Character: ${p.pc}\n` +
-    `Target: ${p.target}\n` +
+    `Target (as the player describes it): ${p.target}\n` +
     `Skill rolled: ${p.skill}\n` +
     `Question to resolve: ${p.question}\n` +
     `Player's REAL total (their roll + their modifiers): ${playerTotal}\n` +
     `Raw d20 for any NPC opposition (add the NPC's modifier from the ground truth/rules): ${npcD20}\n\n` +
-    (rag.block
-      ? `GM-EYES-ONLY GROUND TRUTH (secret — decide the outcome from this, never reveal it):\n${rag.block}`
+    (truth
+      ? `GM-EYES-ONLY GROUND TRUTH (secret — decide the outcome from this, never reveal it beyond what the result earns):\n${truth}`
       : `GM-EYES-ONLY GROUND TRUTH: (nothing relevant retrieved — treat as nothing concealed unless the established fiction plainly says otherwise)`);
 
   const adjudicatorPrompt = getAdjudicationPrompt();
@@ -197,7 +221,7 @@ async function adjudicateAndPost(
   );
 
   void auditToGM(
-    `Adjudicated ${p.skill} for ${p.pc} vs ${p.target} — ${rulingLine(
+    `Adjudicated ${p.skill} for ${p.pc} vs ${p.target}${identity ? ` [${identity.name}]` : ""} — ${rulingLine(
       playerTotal,
       npcD20,
       firstDirective(directives, "RULING")?.data,

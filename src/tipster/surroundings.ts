@@ -66,6 +66,7 @@ export function describeSurroundings(
   speaker: any,
   forGm: boolean,
   nameKnown: (t: any) => boolean,
+  opts: { refs?: boolean } = {},
 ): string[] {
   const c = (globalThis as any).canvas;
   if (!speaker?.object || c?.scene?.id !== scene?.id) return [];
@@ -106,9 +107,10 @@ export function describeSurroundings(
     const marks = forGm && doc.hidden ? ", hidden from players" : "";
     const regions = regionNames(doc);
     const where = relative(from, t.center, g, gridDistance, units);
+    const ref = opts.refs && !party ? ` [ref ${doc.id}]` : "";
     creatures.push({
       d: Math.hypot(t.center.x - from.x, t.center.y - from.y),
-      line: `${name} — ${who}${marks}, ${where}${regions.length ? `, in ${regions.join(", ")}` : ""}${way(t.center)}`,
+      line: `${name}${ref} — ${who}${marks}, ${where}${regions.length ? `, in ${regions.join(", ")}` : ""}${way(t.center)}`,
     });
   }
   creatures.sort((a, b) => a.d - b.d);

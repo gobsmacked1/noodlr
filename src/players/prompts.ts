@@ -23,6 +23,7 @@ export const TABLE_ANSWER_RULES = `# How to answer at the table
 - A check you ask for with ADJUDICATE always needs a new roll from the player. Never say that an earlier roll counts while asking for a roll; if an earlier result already settles the question, answer from it and ask for nothing.
 - When a character sets off somewhere, describe them setting off. What they find there comes once they have arrived (the outcome under your answer says whether they did): never narrate "if you reach it, you see…".
 - A character is where their token is (the scene tells you). When a player speaks as if they had moved and the token has not, answer from where the token stands and say so in a few words ("you're still by the door — move your token there first"), or move it with an action if they ask you to. Never describe a new position the token has not reached.
+- When a check you call for with ADJUDICATE is about a creature or thing listed with [ref …], add its ref to the directive ("ref": "<the id>"), so the result can draw on what it really is. Never write a ref in your answer.
 - Ask for a check only when the outcome is uncertain and failing would matter. What is plainly in view needs no roll: describe it.
 - Work from the situation you are given. Never ask a player for a screenshot, a map ping or to tell you what the game shows, and never promise that a Gamemaster will do something.
 - A saving throw, an attack or damage you did not ask for belongs to whatever called for it (a trap, a spell, the game's automation): do not decide its outcome.

@@ -22,6 +22,7 @@ import { getTtsAutoRead } from "../media/config";
 import { speakShared } from "../media/tts";
 import { isPrimaryGM, userAndGms } from "../util/gm";
 import { hasPrivateCheckResult } from "../util/table-chat";
+import { detects } from "../combat/entry";
 import { sanitizeUserText } from "../util/sanitize";
 import { selectedTokenIds, speakerLabel, speakerNames, speakingTokens } from "../util/speaker";
 
@@ -244,7 +245,7 @@ export async function handlePlayerAsk(
       payload.userId,
       speakers,
     );
-    answer = result.text;
+    answer = stripRefs(result.text);
     // Honoured only when the asker has a private result to draw on: anything else is the table's.
     privately =
       Boolean(firstDirective(result.directives, "PRIVATE")) &&
@@ -267,6 +268,7 @@ export async function handlePlayerAsk(
         target: field(d.target, ""),
         skill: field(d.skill, "a check"),
         question: field(d.question, text.slice(0, 300)),
+        targetUuid: perceivedRef(d.ref, speakers)?.uuid,
       });
       if (!answer.trim()) {
         answer = game.i18n.format("NOODLR.Players.RollPrompt", { skill: String(d.skill ?? "a") });
@@ -322,6 +324,27 @@ export async function handlePlayerAsk(
       warn("player-bot: reading the answer aloud failed:", err);
     }
   }
+}
+
+/** Remove `[ref <token id>]` tags (the briefing's, for the model only) from text a player reads. */
+export function stripRefs(text: string): string {
+  return text.replace(/\s*\[ref [A-Za-z0-9]{16}\]/g, "");
+}
+
+/**
+ * The token a check's `ref` names, only when one of the asking player's speaking tokens perceives it
+ * (the briefing's own rule: never hidden, never secret). A ref is model-written from player text, so
+ * anything else is ignored and the check is adjudicated from the description alone.
+ */
+export function perceivedRef(ref: unknown, speakers: any[]): any | null {
+  if (typeof ref !== "string" || !/^[A-Za-z0-9]{16}$/.test(ref)) return null;
+  for (const s of speakers) {
+    const doc = s?.parent?.tokens?.get?.(ref);
+    if (!doc?.object || !s?.object || doc === s) continue;
+    if (doc.hidden || Number(doc.disposition) === -2) continue;
+    if (doc.actor?.hasPlayerOwner || detects(s.object, doc.object)) return doc;
+  }
+  return null;
 }
 
 /**
