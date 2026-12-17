@@ -124,9 +124,17 @@ find in commit history, the changelog, or a backup of another module.
       its answer in player-safe words (`VerbError.playerMessage` — a secret door is "no door within
       reach"). Moving and picking up are refused during combat. Toggle `verbs.players`. Still
       open: player-initiated *media* as a verb.
-   4. **Naming the world + perception**: resolver over Regions / Notes / Drawings; Tipster T2–T5
-      (speaker, party, perceived others with the trust boundary, GM omniscient view). The bot's
-      eyes; step 6 depends on it.
+ 4. **Naming the world + perception**: resolver over Regions / Notes / Drawings; Tipster T2–T5
+ (speaker, party, perceived others with the trust boundary, GM omniscient view). The bot's
+ eyes; step 6 depends on it. **First slice built in 0.16.0 (2026-12-17, user's scope: all
+ four):** `tipster/surroundings.ts` — with a speaking token on the GM's canvas, a player's
+ briefing replaces the scene-wide roster with what that character perceives (`detects` from
+ combat entry; party always listed), each with distance/compass and its named region (players:
+ ALWAYS-visible regions only), plus doors within 10 squares (players: open/closed only, never
+ "locked", no secret doors); the GM view lists everything with hidden/locked/secret marked and
+ keeps the roster. Check results carry `PlayerBotFlag.check` and the asker's last 3
+ (`recentCheckResults`) go to Ask the Table, the last 2 per chatting player to the autopilot.
+ Measured on Staging Area: the Cleric perceives only the party and the (name-hidden) Archer.
    5. **Event-driven GM.** The GM bot wakes on hooks — player joined, chat posted, token entered a
       named Region, door opened, `updateCombat`, an idle timer — digests state, makes one model
       call, executes verbs, narrates. Mode is derived, not configured: **co-pilot** when a human GM

@@ -2,6 +2,26 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.16.0
+
+Polly knows where things stand.
+
+- **Positions.** With a character selected, Polly's view of the scene now says where everyone is
+  from that character: "PT Fighter — party, 3 squares (15 ft) east", which named place each
+  stands in, and the doors nearby ("a closed door, 9 squares north-west"). Players used to get
+  "the last confirmed spot I have for you".
+- **Only what the character perceives.** A player's Polly now knows only the creatures that
+  character can perceive (walls, light, senses and hiding, as Foundry judges them), instead of
+  everything on the map that wasn't hidden. A name the players' nameplates don't show stays "an
+  unidentified creature"; a locked door reads as closed (you find out by trying it); a secret
+  door does not exist for them.
+- **The GM's co-pilot** gets the same positions and doors for the selected token, with locked and
+  secret doors and hidden creatures marked.
+- **Check results are remembered.** Each player's last three check results go to Polly with their
+  questions (and to the unattended GM with their chat), so "what did my roll show?" is answered
+  even when the table has talked since.
+- The in-game date reads as words ("19 April, spring") instead of calendar keys.
+
 ## 0.15.4
 
 - **A creature that hides mid-fight stays in the fight.** With no Gamemaster online, an NPC that no

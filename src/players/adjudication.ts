@@ -173,6 +173,7 @@ async function adjudicateAndPost(p: PendingAdjudication, playerTotal: number): P
     askUserName: p.askUserName,
     question: game.i18n.format("NOODLR.Players.CheckResult", { skill: p.skill }),
     answer,
+    check: p.skill,
   });
 
   void auditToGM(

@@ -2,6 +2,27 @@
 // the table has already seen (whispers and blind rolls left out), oldest first.
 
 /**
+ * A player's latest check results (newest last), as "- Skill: outcome" lines: on a busy table they
+ * scroll out of the recent chat within minutes, and a follow-up question needs them.
+ */
+export function recentCheckResults(userId: string, limit = 3): string[] {
+  return [...((game as any).messages?.contents ?? [])]
+    .filter((m: any) => {
+      const f = m.flags?.noodlr?.playerBot;
+      return f?.check && f.askUserId === userId && m.author?.isGM;
+    })
+    .slice(-limit)
+    .map((m: any) => {
+      const f = m.flags.noodlr.playerBot;
+      const outcome = String(f.answer ?? "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 260);
+      return `- ${f.check}: ${outcome}`;
+    });
+}
+
+/**
  * The last `limit` public messages as "- Speaker: text" lines (each cut to 300 characters), those in
  * `mark` flagged "NEW", and the ids of the messages included.
  */

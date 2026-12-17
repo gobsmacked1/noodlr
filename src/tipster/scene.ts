@@ -15,12 +15,13 @@
 //   T2 — the roster of who is present, which IS privilege-bearing: the GM sees hidden tokens,
 //        secret-disposition tokens, and HP; a player sees none of the three (a hidden token is
 //        omitted entirely, not marked as concealed — its existence is the secret).
-// Still to come: per-token perception, so a player only learns about tokens their own token could
-// actually see (line of sight / senses) rather than everything unhidden on the map (T3).
+//   T3 — with a speaking token on the canvas, surroundings.ts replaces a player's roster with what
+//        that character perceives, plus distances, directions, places and nearby doors.
 
 import { log } from "../constants";
 import { speakerNames } from "../util/speaker";
 import { readHp, hpTier } from "../combat/tracker";
+import { describeSurroundings } from "./surroundings";
 
 /** Who requested the briefing. Drives the header line and (from T3) the visibility filter. */
 export type TipsterCaller = "player" | "gm" | "automation";
@@ -150,9 +151,11 @@ function describeTime(): string {
                   ? "evening"
                   : "night";
 
-      // Prefer the calendar's own formatting when available: it knows month/day names.
+      // Prefer the calendar's own formatting when available: it knows month/day names. Calendars
+      // store those names as translation keys ("CALENDAR.GREGORIAN.April").
+      const word = (s: unknown) => (s ? String(game.i18n?.localize?.(String(s)) ?? s) : "");
       let date = "";
-      const monthName = cal?.months?.values?.[Number(c.month ?? 0)]?.name;
+      const monthName = word(cal?.months?.values?.[Number(c.month ?? 0)]?.name);
       const dayOfMonth = c.dayOfMonth ?? c.day;
       if (monthName && dayOfMonth != null) {
         date = `${Number(dayOfMonth) + 1} ${monthName}`;
@@ -161,7 +164,7 @@ function describeTime(): string {
         date = `year ${c.year}, day ${Number(c.day ?? 0) + 1}`;
       }
 
-      const season = cal?.seasons?.values?.[Number(c.season ?? -1)]?.name;
+      const season = word(cal?.seasons?.values?.[Number(c.season ?? -1)]?.name);
       const seasonStr = season ? `, ${String(season).toLowerCase()}` : "";
       return date
         ? `${date}, ${clock} (${partOfDay}${seasonStr})`
@@ -349,9 +352,17 @@ export function buildTipsterBlock(input: TipsterInput): string | null {
     const regions = describeRegions(scene, forGm);
     if (regions) lines.push(`Regions: ${regions}`);
 
+    // Around the speaking character: positions, places, doors. For a player this replaces the
+    // scene-wide roster, which would name creatures the character cannot perceive.
+    const speaker = (input.speakers ?? []).find((t: any) => t?.parent?.id === scene.id);
+    const around = speaker ? describeSurroundings(scene, speaker, forGm, nameShownToPlayers) : [];
+    if (around.length) lines.push(...around);
+
     // Who is present. The GM sees hidden/secret tokens and HP; a player sees neither.
-    const roster = describeTokens(scene, forGm);
-    if (roster.length > 0) lines.push("Present in scene:", ...roster.map((l) => `  ${l}`));
+    if (forGm || !around.length) {
+      const roster = describeTokens(scene, forGm);
+      if (roster.length > 0) lines.push("Present in scene:", ...roster.map((l) => `  ${l}`));
+    }
 
     // Only the header line means we learned nothing about the scene; not worth the tokens.
     if (lines.length < 2) return null;

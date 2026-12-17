@@ -61,6 +61,8 @@ export interface PlayerBotFlag {
   askUserName: string;
   question: string;
   answer: string;
+  /** Set on a check's result: the skill or ability rolled, so the result can be found again. */
+  check?: string;
 }
 
 function randomId(): string {

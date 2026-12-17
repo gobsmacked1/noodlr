@@ -22,7 +22,7 @@ import { PLAYER_QUERY_SILOS } from "../rag/silos";
 import { buildRulesetBlock } from "../system/ruleset";
 import { buildTipsterBlock } from "../tipster/scene";
 import { renderMarkdown } from "../util/markdown";
-import { recentTableChat } from "../util/table-chat";
+import { recentCheckResults, recentTableChat } from "../util/table-chat";
 import { bumpStats } from "../util/stats";
 import { buildVerbManifest, executeActs, type VerbContext } from "../verbs";
 import { describeEvents, type TableEvent } from "./events";
@@ -99,6 +99,22 @@ export async function narrateEvents(events: TableEvent[], speakers: any[] = []):
       speakers,
     });
     if (brief) messages.push({ role: "system", content: defangDirectives(brief) });
+
+    // Results the speaking players already have, which a busy table scrolls out of recent chat.
+    const checks = [
+      ...new Set(events.flatMap((e) => (e.kind === "chat" ? [e.userId] : []))),
+    ].flatMap((id) => {
+      const name = (game.users as any)?.get(id)?.name ?? "a player";
+      return recentCheckResults(id, 2).map((l) => `${l} (${name})`);
+    });
+    if (checks.length) {
+      messages.push({
+        role: "system",
+        content: defangDirectives(
+          `# Check results already resolved for these players\n${checks.join("\n")}`,
+        ),
+      });
+    }
 
     const ctx: VerbContext = {
       audience: "gm",
