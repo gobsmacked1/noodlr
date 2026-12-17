@@ -365,7 +365,8 @@ find in commit history, the changelog, or a backup of another module.
    - **A knowledge-injecting child module registered in the "Game Rules System" picker.** Same
      rejection. A child module's job is *verbs* (item 4), not prose.
 
-7. **Community mechanics stack — verified 2026-12-07 on the live world** (harness
+7. **Community mechanics stack — verified 2026-12-07 on the live world** (now `node probe.mjs
+ probes/module-inventory.js` in noodlr-playtest; originally the harness's
    `probes/module-inventory.js`, which prints every active module's version and declared dnd5e
    range; trust each module's own `module.json`, never the foundryvtt.com package page).
    - **Midi QoL 14.7.2** (dnd5e 6.1.0–**6.1.999**), **DAE 14.6.11** (6.0.6–6.999), Automated
