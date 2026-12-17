@@ -330,7 +330,10 @@ find in commit history, the changelog, or a backup of another module.
  **Do not run a GM probe during an unattended playtest:** each GMTest login makes the
  bot hand the table back and retake it (it contaminated the 0.14.1 unattended review).
  **NPC ambush + lore (user's decisions 2026-12-17; noodlr 0.17.0 + tools 0.2.0):** the user leaves
- every NPC visible at the start; when a scene becomes active, the primary GM (human or bot) runs
+ every NPC visible at the start; when a scene becomes active, and (tools 0.2.1, user: "world load
+ counts too") once per world launch for the active scene — keyed on `game.world.lastPlayed`, which
+ the server stamps only at launch, stored in the hidden world setting `ambushLaunch`, so reloads
+ and the bot's reconnects do not repeat it — the primary GM (human or bot) runs
  `tools/src/ambush.ts`: each NPC no PC perceives, not already concealed, not an Item Piles
  container, not defeated, decides with the NPC model (hostiles lean ambush, friendlies/neutrals
  lean visible; one call each, 4 in parallel). Hiding = `actor.rollSkill({skill: "ste"},
