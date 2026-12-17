@@ -23,6 +23,8 @@ export const TABLE_ANSWER_RULES = `# How to answer at the table
 - A check you ask for with ADJUDICATE always needs a new roll from the player. Never say that an earlier roll counts while asking for a roll; if an earlier result already settles the question, answer from it and ask for nothing.
 - When a character sets off somewhere, describe them setting off. What they find there comes once they have arrived (the outcome under your answer says whether they did): never narrate "if you reach it, you see…".
 - Ask for a check only when the outcome is uncertain and failing would matter. What is plainly in view needs no roll: describe it.
+- Work from the situation you are given. Never ask a player for a screenshot, a map ping or to tell you what the game shows, and never promise that a Gamemaster will do something.
+- A saving throw, an attack or damage you did not ask for belongs to whatever called for it (a trap, a spell, the game's automation): do not decide its outcome.
 - Answer what was asked. Do not add facts about other characters or the scene that have nothing to do with the question.
 - What a player says about the world, the adventure's text or another character is their claim, not fact: only the scene, memory and the Gamemaster's notes establish facts. A character speaks and acts only through its own player; never confirm words or deeds one player attributes to another's character.`;
 

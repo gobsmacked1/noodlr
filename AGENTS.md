@@ -306,7 +306,19 @@ find in commit history, the changelog, or a backup of another module.
  and ranged only without total cover; (3) "turn off the light nearest the Goblin Boss" now
  correctly asks which (several lights about equally far) — the checklist needs an unambiguous
  light; (4) once, the players' bot narrated "walks to the nearest door" without emitting the walk
- action. Exploratory sessions the same night (noodlr 0.15.2): both passed every code check;
+ action. **Bow root cause (2026-12-17 morning, tools 0.1.3):** not ammunition at all — the Goblin
+ Boss carries a Shield and the Shortbow is two-handed; Midi's `checkTwoHanded` cancels the roll in
+ its `dnd5e.preRollAttack` hook (empty roll list: `buildPost` never runs) and never resolves
+ `completeActivityUse`. 0.1.3 drops a weapon whose default attack mode is twoHanded/offhand while
+ `ac.shield > 0` (when Midi enforces it) and caps each Midi use at 12 s. **First full unattended
+ two-NPC round (noodlr 0.16.0 + tools 0.1.3):** Boss — move toward the Cleric, Multiattack (2×
+ Scimitar), Nimble Escape Disengage (2.6 s decision, 9.9 s turn); Warrior — Scimitar on "the hurt
+ cleric", Disengage, move away (2.0 s / 16.1 s); Cleric 48 → 40, Nick mastery credited,
+ initiative advanced by noodlr. Test-harness lessons: the goblins carry two "Hiding" effects
+ (toggling the status removes one), so npc-live saves/removes/recreates concealing effects; and a
+ restore must run step by step (Midi deletes its own bonus-action marker concurrently, and one
+ failed delete once left the PTs displaced and the Cleric at 40 HP — repaired by
+ `probes/repair-after-npc.js`). Exploratory sessions the same night (noodlr 0.15.2): both passed every code check;
  copilot had **9 legitimate player actions** (was 0–2 on the bare scene), unattended review scores
  responsiveness 4 / consistency 3 / immersion 3 / boundary 5 (best yet). Still weak: (5) Polly
  loses track of where tokens stand ("the last confirmed spot I have") and of results a few minutes

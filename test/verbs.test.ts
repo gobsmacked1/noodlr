@@ -133,7 +133,12 @@ test("a stopped walk names what is in the way, and a secret door is only a wall"
   });
   assert.equal(whatBlocks([wall(500)], from, to), "a wall");
   assert.equal(whatBlocks([wall(500, { door: 1 }), wall(800)], from, to), "a closed door");
-  assert.equal(whatBlocks([wall(500, { door: 1, ds: 2 })], from, to), "a locked door");
+  assert.equal(
+    whatBlocks([wall(500, { door: 1, ds: 2 })], from, to),
+    "a closed door",
+    "players learn a lock by trying",
+  );
+  assert.equal(whatBlocks([wall(500, { door: 1, ds: 2 })], from, to, true), "a locked door");
   assert.equal(whatBlocks([wall(500, { door: 2, ds: 2 })], from, to), "a wall");
   assert.equal(whatBlocks([wall(500, { door: 1, ds: 1 })], from, to), null, "an open door");
   assert.equal(whatBlocks([wall(500, { move: 0 })], from, to), null, "an ethereal wall");

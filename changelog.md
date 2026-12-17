@@ -2,6 +2,21 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.16.1
+
+- **Polly knows when the way is blocked.** For each creature and door near a character, she now
+  knows whether a straight walk there is blocked, and by what ("a closed door, 9 squares
+  north-west, a straight walk is blocked by a wall"). She used to promise clear routes that
+  weren't, and players bumped into walls for minutes.
+- **A walk that can't even start says why**, like one that stops partway.
+- **No more requests for screenshots or map pings,** and no promises that a Gamemaster will do
+  something when none is online.
+- **Traps and spells resolve their own saving throws.** With no Gamemaster online, Polly answered
+  players' saving throws against a trap as if she had asked for them. She now responds only to
+  checks; saves, attacks and damage belong to whatever called for them.
+- A player's view of a blocked walk says "a closed door" even when it is locked: you find out a
+  door is locked by trying it.
+
 ## 0.16.0
 
 Polly knows where things stand.

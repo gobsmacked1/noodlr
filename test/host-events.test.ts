@@ -24,6 +24,25 @@ test("table chat: players' lines and rolls count; GMs, whispers, cards and forei
       text: "Perception Check: 17",
     },
   );
+  assert.equal(
+    line({
+      isRoll: true,
+      flavor: "Constitution Saving Throw",
+      rolls: [{ total: 4 }],
+      flags: { dnd5e: { roll: { type: "save" } } },
+    }),
+    null,
+    "a saving throw a trap asked for",
+  );
+  assert.equal(
+    line({
+      isRoll: true,
+      flavor: "Stealth",
+      rolls: [{ total: 12 }],
+      flags: { dnd5e: { roll: { type: "skill" } } },
+    })?.style,
+    "roll",
+  );
   assert.equal(line({ style: STYLES.IC, content: "psst", whisper: ["u2"] }), null, "a whisper");
   assert.equal(line({ style: STYLES.OTHER, content: "<div>an item card</div>" }), null, "a card");
   assert.equal(

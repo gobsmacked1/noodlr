@@ -75,6 +75,7 @@ export function whatBlocks(
   walls: WallLike[],
   from: { x: number; y: number },
   to: { x: number; y: number },
+  forGm = false,
 ): string | null {
   let best: { t: number; what: string } | null = null;
   for (const w of walls) {
@@ -89,7 +90,9 @@ export function whatBlocks(
     const t = ((x1 - from.x) * ey - (y1 - from.y) * ex) / den;
     const u = ((x1 - from.x) * dy - (y1 - from.y) * dx) / den;
     if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-    const what = w.door === 1 ? (w.ds === 2 ? "a locked door" : "a closed door") : "a wall";
+    // A player learns a door is locked by trying it; the GM's view says so.
+    const what =
+      w.door === 1 ? (w.ds === 2 && forGm ? "a locked door" : "a closed door") : "a wall";
     if (!best || t < best.t) best = { t, what };
   }
   return best?.what ?? null;

@@ -102,6 +102,10 @@ export function chatLineOf(
   if (message.isRoll) {
     const roll = message.rolls?.[0];
     if (!roll || !Number.isFinite(Number(roll.total))) return null;
+    // Only checks answer a GM: a saving throw, attack or damage roll belongs to whatever asked for
+    // it (a trap, a spell, an automation module), which resolves it.
+    const kind = message.flags?.dnd5e?.roll?.type;
+    if (kind && !["skill", "check", "ability", "tool"].includes(String(kind))) return null;
     const what = plain(message.flavor) || String(roll.formula ?? "dice");
     return { style: "roll", text: clip(`${what}: ${roll.total}`, 300) };
   }

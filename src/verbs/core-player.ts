@@ -164,9 +164,12 @@ const PLAYER_VERBS: VerbDefinition[] = [
       const point = place.token ? besideToken(place.token, tok.getCenterPoint(), scene) : place;
       const r = await moveTokenTo(tok, point, {});
       if (!r.moved) {
+        const blocker =
+          whatBlocks([...(scene.walls ?? [])], tok.getCenterPoint(), point) ??
+          "someone or something";
         throw new VerbError(
-          `${tok.name} could not move toward ${place.label}.`,
-          "Something blocks the way.",
+          `${tok.name} could not move toward ${place.label}: ${blocker} in the way.`,
+          `${tok.name} can't set off toward ${place.label}: ${blocker} is in the way.`,
         );
       }
       const where = place.token ? `up to ${place.label}` : `to ${place.label}`;

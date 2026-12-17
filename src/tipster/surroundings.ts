@@ -6,6 +6,7 @@
 // view lists everything, with what is concealed marked as such.
 
 import { detects } from "../combat/entry";
+import { whatBlocks } from "../verbs/movement";
 
 const COMPASS = [
   "east",
@@ -79,6 +80,12 @@ export function describeSurroundings(
       .map((r: any) => String(r.name ?? "").trim())
       .filter(Boolean);
   const sources = new Map<string, any>();
+  // Whether a straight walk is open: the model otherwise guesses at routes ("the way is clear").
+  const walls = [...(scene.walls ?? [])];
+  const way = (to: { x: number; y: number }) => {
+    const blocker = whatBlocks(walls, from, to, forGm);
+    return blocker ? `, a straight walk is blocked by ${blocker}` : "";
+  };
 
   const creatures: { d: number; line: string }[] = [];
   for (const t of c.tokens?.placeables ?? []) {
@@ -101,7 +108,7 @@ export function describeSurroundings(
     const where = relative(from, t.center, g, gridDistance, units);
     creatures.push({
       d: Math.hypot(t.center.x - from.x, t.center.y - from.y),
-      line: `${name} — ${who}${marks}, ${where}${regions.length ? `, in ${regions.join(", ")}` : ""}`,
+      line: `${name} — ${who}${marks}, ${where}${regions.length ? `, in ${regions.join(", ")}` : ""}${way(t.center)}`,
     });
   }
   creatures.sort((a, b) => a.d - b.d);
@@ -114,7 +121,15 @@ export function describeSurroundings(
     const d = Math.hypot(mid.x - from.x, mid.y - from.y);
     if (d > DOOR_RANGE_SQUARES * g) continue;
     const words = doorWords({ door: w.door, ds: w.ds, mid }, forGm);
-    if (words) doors.push({ d, line: `${words}, ${relative(from, mid, g, gridDistance, units)}` });
+    // Test the way to a point just short of the door, or the door itself counts as the blocker.
+    const k = d > g ? (d - g * 0.6) / d : 0;
+    const before = { x: from.x + (mid.x - from.x) * k, y: from.y + (mid.y - from.y) * k };
+    if (words) {
+      doors.push({
+        d,
+        line: `${words}, ${relative(from, mid, g, gridDistance, units)}${way(before)}`,
+      });
+    }
   }
   doors.sort((a, b) => a.d - b.d);
 
