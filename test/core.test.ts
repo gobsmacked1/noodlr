@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseDirectives } from "../src/players/directives";
+import { rulingLine } from "../src/players/adjudication";
 import { SILO_IDS, canWrite } from "../src/rag/silos";
 import { matchesWords } from "../src/rag/memory-writes";
 import { hpTier, readHp } from "../src/combat/tracker";
@@ -25,6 +26,18 @@ test("PRIVATE marks an answer private and is stripped from what the player reads
     ["PRIVATE"],
   );
   assert.equal(text.trim(), "From what you noticed earlier, the rim never moved.");
+});
+
+test("the adjudicator's RULING reaches the GM audit only", () => {
+  const { text, directives } = parseDirectives(
+    'You ease out; its head swings toward you.\n@@NOODLR RULING {"against":"passive Perception 15","result":"failure"}',
+  );
+  assert.equal(text.trim(), "You ease out; its head swings toward you.");
+  assert.equal(
+    rulingLine(13, 7, directives.find((d) => d.verb === "RULING")?.data),
+    "player 13 against passive Perception 15 (NPC d20 7): failure",
+  );
+  assert.equal(rulingLine(13, 7), "player 13, NPC d20 7");
 });
 
 test("a malformed directive line is never shown to a human, and never executed", () => {

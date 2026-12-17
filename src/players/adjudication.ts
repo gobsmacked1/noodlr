@@ -13,7 +13,7 @@ import { isConfigured, type ChatMessage } from "../providers/types";
 import { retrieveContext } from "../rag/retrieval";
 import { GM_SECRET_SILOS } from "../rag/silos";
 import { ADJUDICATION_RULES, getAdjudicationPrompt } from "./prompts";
-import { parseDirectives } from "./directives";
+import { firstDirective, parseDirectives } from "./directives";
 import { applyMemoryDirective } from "../rag/memory-writes";
 import { postPlayerResult } from "./relay";
 import { auditToGM } from "../util/audit";
@@ -197,8 +197,32 @@ async function adjudicateAndPost(
   );
 
   void auditToGM(
-    `Adjudicated ${p.skill} for ${p.pc} vs ${p.target} — player ${playerTotal}, NPC d20 ${npcD20}.`,
+    `Adjudicated ${p.skill} for ${p.pc} vs ${p.target} — ${rulingLine(
+      playerTotal,
+      npcD20,
+      firstDirective(directives, "RULING")?.data,
+    )}.`,
   );
+}
+
+/**
+ * The audit's verdict: the player's total, what the adjudicator compared it with and the tier it
+ * gave (its RULING line, model-written, GM eyes only), and the raw d20 it had for any opposition.
+ */
+export function rulingLine(
+  playerTotal: number,
+  npcD20: number,
+  ruling?: Record<string, unknown>,
+): string {
+  const clip = (v: unknown) =>
+    String(v ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
+  const against = clip(ruling?.against);
+  const result = clip(ruling?.result);
+  if (!against && !result) return `player ${playerTotal}, NPC d20 ${npcD20}`;
+  return `player ${playerTotal}${against ? ` against ${against}` : ""} (NPC d20 ${npcD20})${result ? `: ${result}` : ""}`;
 }
 
 /** A REAL Foundry d20 (never a model-invented number). Falls back to Math.random if Roll is absent. */

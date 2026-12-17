@@ -375,6 +375,13 @@ find in commit history, the changelog, or a backup of another module.
  has a private result among their last 3 checks** (`hasPrivateCheckResult`). Noise, not ours: when a
  PC rolls Stealth, every *other* player's client throws "lacks permission to update Token <that
  PC>" (no package in the stack; Stealthy/Perceptive refreshing on every client).
+ 0.17.3 co-pilot: 10/49 answers private (all with a private result behind them), 25/29 outcomes
+ private, scores 4/3/4/5 (best yet). **0.17.4:** the adjudicator ends with `@@NOODLR RULING
+ {"against", "result"}` (code rule in `ADJUDICATION_RULES`), shown only in the GM audit
+ (`rulingLine`) — the reviewer kept calling "13 vs NPC d20 7 → spotted" wrong, but the raw d20
+ excludes the NPC's modifier/passive score, so nobody could check a ruling; and a "character is
+ where its token is" rule for Ask the Table. Still open: distances to the same creature drift
+ (70 / 80 / 75 ft, north vs north-east) and a roll is asked for inconsistently.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),

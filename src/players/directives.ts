@@ -12,8 +12,10 @@
 //   @@NOODLR FORGET     {"silo":"player_quests","match":"..."}
 //   @@NOODLR ACT        {"verb":"move_token","token":"...","to":"..."}   (src/verbs/)
 //   @@NOODLR PRIVATE    {}   (players' bot: this answer goes only to the asker and the GMs)
+//   @@NOODLR RULING     {"against":"...","result":"..."}   (adjudicator: for the GM audit only)
 
-export type DirectiveVerb = "ADJUDICATE" | "REMEMBER" | "UPDATE" | "FORGET" | "ACT" | "PRIVATE";
+export type DirectiveVerb =
+  "ADJUDICATE" | "REMEMBER" | "UPDATE" | "FORGET" | "ACT" | "PRIVATE" | "RULING";
 
 const VERBS: ReadonlySet<string> = new Set<DirectiveVerb>([
   "ADJUDICATE",
@@ -22,6 +24,7 @@ const VERBS: ReadonlySet<string> = new Set<DirectiveVerb>([
   "FORGET",
   "ACT",
   "PRIVATE",
+  "RULING",
 ]);
 
 export interface Directive {

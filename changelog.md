@@ -2,6 +2,15 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.4
+
+- **Every ruling can be checked.** The Gamemaster-only audit line for a player's check now says what
+  the roll was compared with and the result tier ("player 13 against passive Perception 15 (NPC d20
+  7): failure"), not only the raw dice, so you can see why a good-looking roll still failed.
+- **A character is where its token is.** When a player talks as if their character had moved but
+  the token has not, Polly answers from where the token stands and says so, instead of describing a
+  position it never reached.
+
 ## 0.17.3
 
 - **Private answers only when there is something private.** Polly may answer a player privately

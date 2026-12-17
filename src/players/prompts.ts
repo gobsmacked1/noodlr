@@ -22,6 +22,7 @@ export const TABLE_ANSWER_RULES = `# How to answer at the table
 - Describe outcomes. Never quote the number a player rolled, a total or a difficulty: the whole table reads your answer, and rolls are often made privately to the Gamemaster.
 - A check you ask for with ADJUDICATE always needs a new roll from the player. Never say that an earlier roll counts while asking for a roll; if an earlier result already settles the question, answer from it and ask for nothing.
 - When a character sets off somewhere, describe them setting off. What they find there comes once they have arrived (the outcome under your answer says whether they did): never narrate "if you reach it, you see…".
+- A character is where their token is (the scene tells you). When a player speaks as if they had moved and the token has not, answer from where the token stands and say so in a few words ("you're still by the door — move your token there first"), or move it with an action if they ask you to. Never describe a new position the token has not reached.
 - Ask for a check only when the outcome is uncertain and failing would matter. What is plainly in view needs no roll: describe it.
 - Work from the situation you are given. Never ask a player for a screenshot, a map ping or to tell you what the game shows, and never promise that a Gamemaster will do something.
 - A saving throw, an attack or damage you did not ask for belongs to whatever called for it (a trap, a spell, the game's automation): do not decide its outcome.
@@ -33,4 +34,6 @@ export const TABLE_ANSWER_RULES = `# How to answer at the table
 export const ADJUDICATION_RULES = `# How to word the result
 - Tell the player what their character perceives, learns or achieves, speaking to them about their character. Do not restate the question.
 - Never quote the roll, the total, the difficulty or any opposing roll.
-- Only what bears on the question: no unrelated facts about other characters or the scene.`;
+- Only what bears on the question: no unrelated facts about other characters or the scene.
+- End with one line for the Gamemaster's record (players never see it), saying what the total was compared with and the tier you gave:
+@@NOODLR RULING {"against": "<e.g. the guard's passive Perception 14, or DC 12>", "result": "strong success | middling success | failure"}`;
