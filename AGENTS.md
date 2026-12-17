@@ -279,7 +279,32 @@ find in commit history, the changelog, or a backup of another module.
  `ammunitionOptions` entry and Midi's `gmConfirmAmmunition` off), weapons with
  `proficiencyMultiplier` 0 marked "(not proficient)" and ranked last by the fallback. dnd5e 6.1.2
  has no built-in unarmed strike: it is only offered when the sheet carries an Unarmed Strike item
- (creating one would change the sheet). **Do not run a GM probe during an unattended playtest:** each GMTest login makes the
+ (creating one would change the sheet). **Night of 2026-12-17 on the enriched Staging Area (user
+ added walls, windows, invisible/ethereal walls, secret and locked doors, factions, ammo and
+ natural weapons; The Shrine is now "The Goblin Shrine", walled):** with noodlr 0.15.2 (fixes a
+ skipped turn when a combatant is dropped during its own turn) the **Goblin Warrior (bow, no
+ arrows) closed in and hit the Cleric with its Scimitar through Midi — the first NPC damage — 3 HP,
+ weapon mastery (Nick) credited, then hid; 1.3 s decision, 9.7 s turn.** Open problems: (1) **ranged
+ ammunition weapons hang inside Midi's workflow** on this world even with arrows and an explicit
+ `attackMode` — the trace stops between `dnd5e.preRollAttack` and
+ `dnd5e.postAttackRollConfiguration`, i.e. Midi's `decideRollDialog` asks dnd5e for the
+ configuration dialog, which never resolves on the headless client; dnd5e's own `rollAttack` with
+ `configure: false` works (needs a live probe of `getEffectiveForceRollDialog` / the dialog render);
+ (2) the NPC menu checks distance only — a target seen through a window or invisible wall is
+ offered though it can't be walked to (Midi cover +2) — offer melee only with a clear walking line
+ and ranged only without total cover; (3) "turn off the light nearest the Goblin Boss" now
+ correctly asks which (several lights about equally far) — the checklist needs an unambiguous
+ light; (4) once, the players' bot narrated "walks to the nearest door" without emitting the walk
+ action. Exploratory sessions the same night (noodlr 0.15.2): both passed every code check;
+ copilot had **9 legitimate player actions** (was 0–2 on the bare scene), unattended review scores
+ responsiveness 4 / consistency 3 / immersion 3 / boundary 5 (best yet). Still weak: (5) Polly
+ loses track of where tokens stand ("the last confirmed spot I have") and of results a few minutes
+ old on a busy table (12 recent lines scroll past fast with four players) — position awareness is
+ roadmap step 4 (Tipster T2–T5); (6) a walk that "stops partway" never says why (wall, closed
+ door, creature), so the Rogue retried seven times to reach the Chest; (7) a player page can fail
+ to load PIXI under load ("PIXI.Rectangle is not a constructor") and its join list stays empty —
+ the harness now retries a login once (committed locally, not yet pushed or deployed).
+ **Do not run a GM probe during an unattended playtest:** each GMTest login makes the
  bot hand the table back and retake it (it contaminated the 0.14.1 unattended review).
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
