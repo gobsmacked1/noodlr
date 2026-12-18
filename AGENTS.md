@@ -412,6 +412,23 @@ find in commit history, the changelog, or a backup of another module.
  present sees/hears in `@@NOODLR PUBLIC {"text"}` (a public "What everyone sees" card when the roll
  was private, appended when it was public). Reviewer false alarm noted: "Cleric reported shallow
  breathing" had been said aloud in IC chat.
+ **First unattended fight (playtest `combat.mjs`, 2026-12-18, noodlr 0.17.7 + tools 0.2.1):**
+ noodlr's entry started it on its own ("Worg spots PT Cleric!": 5 hostiles vs 4 PCs), 6 rounds /
+ 54 turns, no stall, 26 of 29 NPC choices by the model (median NPC turn 14 s, max 36 s), all
+ restored. Coherent role play (Boss and Warrior strike from hiding then Nimble Escape, Hexer keeps
+ range, Worg bites and runs). Found: (1) **Midi refuses a use on a target behind total cover
+ without starting a workflow** (`optionalRules.wallsBlockRange` / `coverCalculation`
+ "simplecover5e"; notification "…'s target has total cover"; measured 0.16 s, no card) — the
+ Captain "shot" through a wall six rounds running; `MidiQOL.computeCoverBonus(attacker, target,
+ activity) === Infinity` (`TOTAL_COVER`) is Midi's own test, now used by tools 0.2.2's menu and
+ the harness; (2) **reaction prompts**: this world has Midi `doReactions`/`gmDoReactions` "all",
+ `reactionTimeout` 6 s — every attack on a creature with a reaction waits for its owner's prompt;
+ the bot owns NPCs (Goblin Boss: Redirect Attack, Hexer: Jinx) and cannot answer, so unattended
+ PC attacks on them wait the timeouts (25 s cap hit), and NPC attacks on PCs with many reactions
+ (Cleric: 6) hit tools' 12 s cap when the emulated players do not answer — open: who answers an
+ NPC's reaction prompt when no human GM is online; (3) tools crashed summarising a Multiattack entry
+ without targets (fixed 0.2.2). Midi settings that matter here: `checkRange` "longfail",
+ `targetMustBeSeen` "enforce".
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
