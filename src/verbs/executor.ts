@@ -61,11 +61,16 @@ async function runOne(data: Record<string, unknown>, ctx: VerbContext): Promise<
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    if (!(err instanceof VerbError)) warn(`verbs: ${name} failed: ${msg}`);
+    // A verb pack cannot import VerbError: any error carrying a playerMessage is a refusal too.
+    const said = (err as { playerMessage?: unknown })?.playerMessage;
+    const refusal = err instanceof VerbError || typeof said === "string";
+    if (!refusal) warn(`verbs: ${name} failed: ${msg}`);
     const player =
       err instanceof VerbError
         ? (err.playerMessage ?? GENERIC_PLAYER_FAILURE)
-        : GENERIC_PLAYER_FAILURE;
+        : typeof said === "string"
+          ? said
+          : GENERIC_PLAYER_FAILURE;
     return fail(name, msg, player);
   }
 }

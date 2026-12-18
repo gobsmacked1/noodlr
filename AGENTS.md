@@ -494,6 +494,31 @@ find in commit history, the changelog, or a backup of another module.
  Clean rerun on tools 0.3.2: 45 turns, no stall, **23/23 NPC choices by the model (0 fallbacks
  after maxTokens 900)**, no noodlr errors, restored; nobody fell to a quarter HP, so no outcome and
  no false mercy while the party kept attacking.
+ **Phase 3 built (tools 0.4.0 + noodlr 0.18.1, 2026-12-18):** player verbs `intimidate` (STR/CHA),
+ `persuade` (INT/CHA), `deceive` (WIS/CHA) in `tools/src/social.ts`, in the players' manifest only
+ on the asker's own turn in a started combat; code preconditions: proficient (≥ 1), allowed
+ ability, once per turn, target = a hostile, non-hidden, living combatant the acting token
+ perceives (ambiguous name → "Which one?"). The verb rolls `rollSkill({skill, ability},
+ {configure: false})` on the GM client and compares with `system.skills.ins.passive` — **the user's
+ sanctioned exception to "a verb never reads a die"** (a house contest no automation module runs).
+ `socialOutcome`: intimidate ≥ 0 → fear (Neutral + fleeing), ≤ −5 → rage (`enragedBy`, the NPC's
+ prompt says whom it wants); persuade/deceive need tier ≥ 3 and a language: margin ≥ 10 (≥ 5 when
+ badly hurt) → join (Friendly, fights for the party), ≥ 0 → flee (Neutral + fleeing); never-yield
+ creatures are immune. Ledgered with undo. tools clears its per-fight flags (fleeing, enragedBy,
+ joined, surrendered, merciful) at `deleteCombat` on the primary GM; dispositions stay. noodlr
+ 0.18.1: an error with a string `playerMessage` from a pack verb is a refusal (packs cannot import
+ `VerbError`). tools logs Midi's own notification text when Midi refuses a use. Harness:
+ `combat.mjs --wounded "A,B" --stand-down-after N --social`.
+ **Backlog — NPC Banter (user, 2026-12-18; after the open items):** re-implement the hooks-era
+ banter in noodlr-tools-dnd5e. Setting "Enable NPC Banter" (world, off by default is the user's
+ to choose — he asked for a true/false option, applies to all NPCs). Each hostile NPC combatant:
+ chance = clamp(INT mod + 2·CHA mod − 2·WIS mod, 0, 20) × 5 % (0 = never), rolled at the start of
+ its turn and, where possible, when it takes a reaction. Only NPCs that know at least one language
+ (`system.traits.languages`). Reads from the NPC: INT, WIS, CHA modifiers, creature type, language;
+ from a random PC it perceives: species, primary class, gender. One model call with the NPC's
+ model slug: ≤ one sentence, snarky but PG-13 curse/taunt/insult at that PC; posted to public chat
+ as the NPC (speaker = its token) and, with TTS on, spoken in the actor's voice → creature-type
+ voice → default voice (noodlr's `api.speak(text, actor)` already does that order).
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),

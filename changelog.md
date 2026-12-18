@@ -2,6 +2,11 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.1
+
+- A companion module's player action can now refuse with its own words for the player ("Which one?
+  Goblin 1, Goblin 2"), instead of a generic "That didn't work."
+
 ## 0.18.0
 
 - **Companion modules can take undoable actions.** A new `api.verbs.run(name, args, {source})` runs a
