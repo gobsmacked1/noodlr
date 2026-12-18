@@ -65,6 +65,7 @@ export function buildVerbManifest(ctx: VerbContext): string | null {
   const defs = listVerbs().filter(
     (d) =>
       d.audience === ctx.audience &&
+      !d.hidden &&
       (!ctx.allow || ctx.allow.includes(d.name)) &&
       (d.available?.(ctx) ?? true),
   );

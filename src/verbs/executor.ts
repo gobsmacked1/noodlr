@@ -31,6 +31,9 @@ async function runOne(data: Record<string, unknown>, ctx: VerbContext): Promise<
   if (ctx.allow && !ctx.allow.includes(name)) {
     return fail(name, `"${name}" is not available here.`, GENERIC_PLAYER_FAILURE);
   }
+  if (def.hidden && !ctx.internal) {
+    return fail(name, `Unknown action "${name}".`, GENERIC_PLAYER_FAILURE);
+  }
   try {
     const args = validateArgs(def, data);
     const refusal = def.precondition?.(args, ctx);
@@ -77,6 +80,31 @@ export async function executeActs(directives: Directive[], ctx: VerbContext): Pr
   const results: ActResult[] = [];
   for (const d of acts.slice(0, MAX_ACTS_PER_TURN)) results.push(await runOne(d.data, ctx));
   return results;
+}
+
+/**
+ * Run one GM verb from a companion module's own code (`api.verbs.run`): checked, executed and
+ * ledgered like any other, attributed to `source` ("pack:<module id>"). GM clients only.
+ */
+export async function runVerb(
+  name: string,
+  args: Record<string, unknown>,
+  opts: { source: string; scene?: any },
+): Promise<ActResult> {
+  if (!game.user?.isGM) return fail(name, "Only a Gamemaster's client runs actions.", "");
+  const def = getVerb(String(name ?? "").toLowerCase());
+  if (def && def.audience !== "gm")
+    return fail(name, `"${name}" is a player action; only GM actions run this way.`, "");
+  const source = `pack:${String(opts?.source ?? "unknown").slice(0, 60)}`;
+  const ctx: VerbContext = {
+    audience: "gm",
+    user: game.user,
+    scene: opts?.scene ?? (globalThis as any).canvas?.scene ?? null,
+    source,
+    autonomous: true,
+    internal: true,
+  };
+  return runOne({ ...(args ?? {}), verb: name }, ctx);
 }
 
 /** One line per result, for the model's history and the roll/act continuation. */

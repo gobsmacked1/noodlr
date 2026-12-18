@@ -439,6 +439,28 @@ find in commit history, the changelog, or a backup of another module.
  option's activity for the cover test, check reach before offering a melee option, and find what
  holds a player-client Midi workflow (reaction prompts or the players' own Midi roll settings).
  The roadmap portion "model-driven players + NPCs, Ask the Table consistency" closed here.
+ **Turn limits (user, 2026-12-18):** a controller-played NPC turn has 120 s (`TURN_DEADLINE_MS`,
+ the table's Hurry Up! limit; was 30 s), tools gives each Midi use 40 s (was 12 s) — reaction
+ prompts take 6 s each. The 6 s `combat.npcTurnSeconds` (the user's earlier directive) only runs
+ down NPC turns nobody plays and stays.
+ **NPC archetypes — decided 2026-12-18 (user), phases 1+2 together, home noodlr-tools-dnd5e:**
+ every tier decides with the model (no fixed-rule tiers); nine INT tiers (1 | 2–5 | 6–9 | 10–12 |
+ 13–15 | 16–18 | 19–20 | 21–22 | 23+) scale the options, facts and instructions (tiers as data);
+ the seven roles already classified by `roles.ts`; "sufficiently injured" = HP ≤ ¼ max; flee
+ (T1+), surrender (T3+), mercy (T4+, lawful-any or non-evil, only after the party ceased all
+ aggression for a full round). Rules memory: every tier recalls `system_rules` text for its own
+ sheet options; T4 also learns about one random enemy PC's sheet, +1 PC per tier above T4,
+ cached per fight. Outcomes: fled = half its XP to the party, then the token removed at the scene
+ edge, no loot; surrendered = Neutral, full XP, all loot; mercy = Neutral, the party's currency,
+ held weapons and donned armour **move to the merciful NPC** (recoverable in the story), no XP.
+ All through noodlr's ledger with Undo: noodlr 0.18.0 adds `api.verbs.run(name, args, {source})`
+ (GM clients; the pack's verb runs through the executor and is ledgered) and `hidden` verbs (in
+ no manifest, refused from a model's directive). Phase 3 (later): Intimidate / Persuade / Deceive in
+ combat as a deterministic contest in tools (the player's real roll with the chosen ability vs
+ the NPC's passive Insight; margin, tier and morale pick Fear/Join or Rage). Phase 4: Bribe,
+ Parley, Ambush, Distract. Never-flee rule as data, read as: non-good creatures of tier ≤ 2 whose
+ type is construct, elemental, fiend, ooze, plant or undead never flee, surrender, show mercy,
+ parley or take bribes.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),

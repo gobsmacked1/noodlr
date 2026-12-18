@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getVerb, registerVerb, validateArgs } from "../src/verbs/registry";
-import { executeActs, formatActResults } from "../src/verbs/executor";
+import { executeActs, formatActResults, runVerb } from "../src/verbs/executor";
 import { whatBlocks } from "../src/verbs/movement";
 import { buildVerbManifest } from "../src/verbs/manifest";
 import {
@@ -185,6 +185,22 @@ test("an allow-list hides other verbs from the manifest and refuses them in the 
   assert.match(manifest, /minding the table/);
   assert.match(manifest, /test_gm_only/);
   assert.doesNotMatch(manifest, /move_token/);
+});
+
+test("a hidden verb is in no manifest, refused from a directive, and runs only from a pack's code", async () => {
+  ran = 0;
+  registerVerb({ ...probe("test_hidden", "gm"), hidden: true });
+  assert.doesNotMatch(buildVerbManifest(ctx("gm")) ?? "", /test_hidden/);
+  const [fromModel] = await executeActs([act({ verb: "test_hidden", who: "x" })], ctx("gm"));
+  assert.equal(fromModel.ok, false);
+  assert.match(fromModel.summary, /Unknown action/);
+  assert.equal(ran, 0);
+  const fromPack = await runVerb("test_hidden", { who: "x" }, { source: "noodlr-tools-dnd5e" });
+  assert.equal(fromPack.ok, true);
+  assert.equal(ran, 1);
+  const playerVerb = await runVerb("test_player", { who: "x" }, { source: "x" });
+  assert.equal(playerVerb.ok, false, "only GM verbs run from a pack's code");
+  assert.equal(ran, 1);
 });
 
 test("nothing executes on a client that is not a GM", async () => {

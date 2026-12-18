@@ -33,6 +33,8 @@ export interface VerbContext {
   allow?: readonly string[];
   /** No human gave this order: the bot minding the table chose it (manifest rules differ). */
   autonomous?: boolean;
+  /** Code called the verb (`api.verbs.run`), not a model's directive: hidden verbs may run. */
+  internal?: boolean;
 }
 
 /**
@@ -69,6 +71,11 @@ export interface VerbDefinition {
   /** One line for the manifest: what it does and what it deliberately does not. */
   summary: string;
   params: VerbParam[];
+  /**
+   * Never offered to a model: absent from every manifest and refused from a directive. A pack's own
+   * code runs it through `api.verbs.run`, so it is still checked and ledgered.
+   */
+  hidden?: boolean;
   /** Manifest tiering: omit the verb when its state isn't live (no scene, no playlists). */
   available?(ctx: VerbContext): boolean;
   /** Checked in code before execute; return a reason to refuse, or null. */

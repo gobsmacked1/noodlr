@@ -5,8 +5,9 @@
 
 import { registerCoreGmVerbs } from "./core-gm";
 import { registerCorePlayerVerbs } from "./core-player";
+import { runVerb } from "./executor";
 import { listVerbs, registerVerb } from "./registry";
-import type { VerbDefinition } from "./types";
+import type { ActResult, VerbDefinition } from "./types";
 
 export const REGISTER_VERBS_HOOK = "noodlr.registerVerbs";
 
@@ -15,11 +16,24 @@ export interface VerbApi {
   register(def: VerbDefinition): boolean;
   /** Names and audiences of every registered verb. */
   list(): { name: string; audience: string; summary: string }[];
+  /**
+   * Run one GM verb from a companion module's code (GM clients): checked, executed and written to the
+   * action ledger with its undo, attributed to `source` (the module id). Hidden verbs run only here.
+   */
+  run(
+    name: string,
+    args: Record<string, unknown>,
+    opts: { source: string; scene?: any },
+  ): Promise<ActResult>;
 }
 
 export const verbApi: VerbApi = {
   register: registerVerb,
-  list: () => listVerbs().map((v) => ({ name: v.name, audience: v.audience, summary: v.summary })),
+  list: () =>
+    listVerbs()
+      .filter((v) => !v.hidden)
+      .map((v) => ({ name: v.name, audience: v.audience, summary: v.summary })),
+  run: runVerb,
 };
 
 export function registerCoreVerbs(): void {

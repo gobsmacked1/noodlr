@@ -2,6 +2,15 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.0
+
+- **Companion modules can take undoable actions.** A new `api.verbs.run(name, args, {source})` runs a
+  registered Gamemaster action from a companion module's own code through Noodlr's checks, and writes
+  it to the action ledger with an Undo button, attributed to that module. Noodlr Tools for dnd5e uses
+  it for NPCs that flee, surrender or show mercy.
+- Such an action can be marked hidden: it is never offered to Polly or the unattended Gamemaster, and
+  is refused if a reply names it.
+
 ## 0.17.9
 
 - **Model-driven NPC turns get the table's full turn time.** A companion module playing an NPC's turn
