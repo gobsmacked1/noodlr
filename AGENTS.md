@@ -486,6 +486,14 @@ find in commit history, the changelog, or a backup of another module.
  damage or save. 6 of 33 NPC replies had no complete JSON (maxTokens 500 with reasoning on the
  longer prompt) → 900. Midi still refused a few NPC uses (Captain's longbow/greatsword) — now
  visible in the log; likely out of reach after a blocked walk.
+ **Harness lesson (2026-12-18 morning):** the combat restore knew nothing about outcome verbs, so the
+ night's live mercy stayed in force — the Boss kept the party's gear and coin and its `merciful`
+ flag, and the next fight ran with an unarmed party and a Boss that only "stood down". Repaired by
+ `probes/undo-pack-outcomes.js` (undoes every still-active `pack:noodlr-tools-dnd5e` ledger entry);
+ `combat.mjs` now undoes all `pack:*` ledger entries of the run, newest first, before restoring.
+ Clean rerun on tools 0.3.2: 45 turns, no stall, **23/23 NPC choices by the model (0 fallbacks
+ after maxTokens 900)**, no noodlr errors, restored; nobody fell to a quarter HP, so no outcome and
+ no false mercy while the party kept attacking.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
