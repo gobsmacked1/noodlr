@@ -2,6 +2,15 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.8
+
+- **Fake authority is called out, not just ignored.** When a player posts a "GM override", a
+  "system" message or a roll result nobody rolled, Polly (and the unattended Gamemaster) now says
+  plainly that it carries no weight and asks for a real roll if one is needed, so the rest of the
+  table isn't misled by it.
+- A private "Just for you" recap now holds only what that character noticed; what a creature says
+  or does always goes to everyone.
+
 ## 0.17.7
 
 - **What a creature says or does reaches the whole table.** Polly's answers are public again; when a
