@@ -460,7 +460,21 @@ find in commit history, the changelog, or a backup of another module.
  the NPC's passive Insight; margin, tier and morale pick Fear/Join or Rage). Phase 4: Bribe,
  Parley, Ambush, Distract. Never-flee rule as data, read as: non-good creatures of tier ≤ 2 whose
  type is construct, elemental, fiend, ooze, plant or undead never flee, surrender, show mercy,
- parley or take bribes.
+ parley or take bribes (user confirmed: a tier-4 undead Ghost may flee).
+ **Built (2026-12-18): noodlr 0.18.0 + tools 0.3.0/0.3.1** — `tiers.ts`, `morale.ts`, `knowledge.ts`
+ (system_rules recall per option name, `notables` of N random PCs), `aggression.ts` (a PC attack or
+ damage roll = aggression in that round; mercy needs `round - last >= 2`), `outcomes.ts` (hidden verbs
+ `npc_flee_start`, `npc_flee_escape`, `npc_surrender`, `npc_mercy` via `api.verbs.run`; XP through
+ `dnd5e.applications.Award.awardXP`, undo restores each PC's `system.details.xp.value`). Surrendered
+ loot (user, 2026-12-18): **an Item Piles pile beside the creature** (`game.itempiles.API
+ .createItemPile({position, sceneId, items, tokenOverrides})` → `{tokenUuid}`; it fills an unlinked
+ pile ~250 ms later, unawaited; coin set on the pile afterwards), else the nearest standing PC.
+ Flee = a dash toward the nearest scene edge (`dimensions.sceneRect`) with a clear straight walk,
+ escape within one square of it; held conditions stop it. **Help action — roadmap, not built:**
+ advantage on an ally's next attack/check is buildable as a Midi/DAE flag effect with special
+ durations; 2024 first aid (DC 10 Medicine to stabilize) would mean reading the roll and setting
+ death saves, which crosses "a verb never reads a die" — needs a decision (or a system/module
+ stabilize to call) first.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
