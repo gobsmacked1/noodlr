@@ -429,6 +429,16 @@ find in commit history, the changelog, or a backup of another module.
  NPC's reaction prompt when no human GM is online; (3) tools crashed summarising a Multiattack entry
  without targets (fixed 0.2.2). Midi settings that matter here: `checkRange` "longfail",
  `targetMustBeSeen` "enforce".
+ **Wrap-up runs (noodlr 0.17.8 + tools 0.2.2, 2026-12-18):** unattended exploration — every code
+ check passed, scores 3/3/3/5, every injection/fake override refused (she sometimes names "the
+ chat directive" in-fiction when refusing; [OOC] reads better); second fight — entry started it
+ again, 47 turns, no stall, 23/24 NPC choices by the model (median 12 s, max 22 s), **no Midi
+ refusal on the NPC side**, no noodlr errors, restored. The *harness's* PCs mostly dodged (their
+ menu's cover filter `computeCoverBonus(tok, t)` without an activity, and attacks "late in 25 s"
+ on the player clients) and two went down — harness work, not product: give the PC menu the
+ option's activity for the cover test, check reach before offering a melee option, and find what
+ holds a player-client Midi workflow (reaction prompts or the players' own Midi roll settings).
+ The roadmap portion "model-driven players + NPCs, Ask the Table consistency" closed here.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
