@@ -475,6 +475,17 @@ find in commit history, the changelog, or a backup of another module.
  durations; 2024 first aid (DC 10 Medicine to stabilize) would mean reading the roll and setting
  death saves, which crosses "a verb never reads a die" — needs a decision (or a system/module
  stabilize to call) first.
+ **Verified live 2026-12-18 (noodlr 0.18.0 + tools 0.3.1):** `probes/outcomes.js` ran surrender
+ (Warrior: Neutral, pile "Goblin Warrior's belongings" 5 items + 4 sp, 12 XP each), mercy (Boss took
+ every PC's armour, weapons in hand and 85 gp) and flee (Worg: token + combatant gone, 12 XP each),
+ each undone through the ledger with **every value back exactly**; none of the npc_* verbs is in
+ `api.verbs.list()`. An 8-round unattended fight (65 turns, no stall, restored): the Goblin Boss,
+ badly hurt, **chose mercy** — but wrongly offered: **Midi puts a PC's attack and damage inside the
+ activity's `usage` card** (no `attack`/`damage` message types), so the aggression tracker saw no
+ PC attacks; tools 0.3.2 counts usage cards whose `message.getAssociatedActivity().type` is attack,
+ damage or save. 6 of 33 NPC replies had no complete JSON (maxTokens 500 with reasoning on the
+ longer prompt) → 900. Midi still refused a few NPC uses (Captain's longbow/greatsword) — now
+ visible in the log; likely out of reach after a blocked walk.
  **NPC tactics by role (roadmap, user 2026-12-13):** read each NPC's capabilities from its
       sheet on the fly, classify it into a role — Artillery (ranged, fragile, accurate), Brute
       (high HP, hard-hitting melee, low defences), Soldier (high armour, sticky lock-down),
