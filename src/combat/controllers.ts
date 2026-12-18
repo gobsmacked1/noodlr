@@ -22,8 +22,11 @@ export interface TurnController {
   takeTurn(combat: any, combatant: any, ctx: TurnContext): Promise<boolean>;
 }
 
-/** How long a controller may take over one turn. */
-export const TURN_DEADLINE_MS = 30_000;
+/**
+ * How long a controller may take over one turn: the table's own turn limit (Hurry Up!, 120 s).
+ * Midi QoL's reaction prompts alone can take several 6 s waits per attack.
+ */
+export const TURN_DEADLINE_MS = 120_000;
 
 let controller: TurnController | null = null;
 let inFlight: AbortController | null = null;

@@ -2,6 +2,13 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.17.9
+
+- **Model-driven NPC turns get the table's full turn time.** A companion module playing an NPC's turn
+  now has 120 seconds (the same as a Hurry Up! turn) instead of 30. Midi QoL waits for reaction
+  prompts during each attack, and a multiattack against a well-equipped party was being cut short.
+  NPC turns that nobody plays (no companion module) still pass after the short timer you set.
+
 ## 0.17.8
 
 - **Fake authority is called out, not just ignored.** When a player posts a "GM override", a
