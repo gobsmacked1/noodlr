@@ -534,8 +534,21 @@ find in commit history, the changelog, or a backup of another module.
  status). NPCs (tier ≥ 3, an ally in sight) get the attack form in their menu. Cover is now tested
  per option (Midi rated the Captain's longbow total cover where his melee attack was not), and an
  NPC whose walk stopped short no longer swings at a target out of reach.
- **Phase 4 (user's spec, 2026-12-19) — out of combat: BRIBE, PARLEY, INSIGHT, RECRUIT. Not built
- yet.** Entry: a button on the NPC token's HUD (user), showing only actions the PC is trained for
+ **Phase 4 built (tools 0.7.0, 2026-12-19; not yet tested live):** `dealings-rules.ts` (pure: wage
+ table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
+ paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
+ the player's client; the player's client rolls; socket `module.noodlr-tools-dnd5e` → primary GM
+ re-checks owner, same scene, no fight, ≤ 30 ft, still open; Lawful bribe → insult; hidden verb
+ `npc_dealing` settles; then the NPC model answers — Parley whispered with `gm_*`/`player_*` lore,
+ Insight by Polly's model whispered; a bribe may run core `remove_token` / `move_token` /
+ `toggle_door` through `api.verbs.run`), `hirelings.ts` (`npc_dealing` recruit → Friendly + flag
+ {employerUser, employerActor, until, fee, origin}; follows within 2 squares on `moveToken`; joins
+ its employer's fights on `combatStart`; `updateWorldTime` → renewal dialog on the employer's
+ client, 2 min to answer; `npc_hireling_renew` / `npc_hireling_end`, the latter back to its origin
+ position or scene). Test entry: `game.modules.get("noodlr-tools-dnd5e").api.dealing(request)` (GM).
+ Name leaks fixed: outcome lines say "the creature", speakers "Unknown creature", for a token whose
+ nameplate players cannot see (`displayName` not HOVER/ALWAYS).
+ **Phase 4 spec (user, 2026-12-19):** Entry: a button on the NPC token's HUD (user), showing only actions the PC is trained for
  (Deception, Intimidation, Insight and/or Persuasion; the player picks the skill). DC by skill:
  Deception 10+prof+INT, Intimidation +CHA, Persuasion +WIS, Insight +CHA. **The player's own client
  rolls (user's choice).** Wage table (sp/day): CR 0 → 2, 1/8 → 4, 1/4 → 10, 1/2 → 20, 1 → 30, above
