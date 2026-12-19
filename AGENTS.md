@@ -534,7 +534,15 @@ find in commit history, the changelog, or a backup of another module.
  status). NPCs (tier ≥ 3, an ally in sight) get the attack form in their menu. Cover is now tested
  per option (Midi rated the Captain's longbow total cover where his melee attack was not), and an
  NPC whose walk stopped short no longer swings at a target out of reach.
- **Phase 4 built (tools 0.7.0, 2026-12-19; not yet tested live):** `dealings-rules.ts` (pure: wage
+ **Phase 4 verified live (tools 0.7.0, 2026-12-19, `probes/dealings.js`, everything undone and
+ restored exactly):** Guard bribe success (4 sp paid with change, 24 h cooldown, in-character reply,
+ chose no action), Lawful Flumph bribe → insult and no fee, Kobold parley nat 20 (10 sp, answer
+ whispered to asker + GMs, drawn from the world's lore), recruit (Friendly + hireling flag, 4 sp).
+ The hireling did **not** follow: **while `moveToken` runs, the TokenDocument's x/y are still the
+ move's start** (measured: a 6-square walk reported the origin), so read the end from
+ `movement.passed.waypoints.at(-1)` as `tipster/moves.ts` does — fixed in tools 0.7.1. Probes run
+ on DEMIURGE need `PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers`.
+ **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
  the player's client; the player's client rolls; socket `module.noodlr-tools-dnd5e` → primary GM
