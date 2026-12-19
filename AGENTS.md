@@ -509,9 +509,52 @@ find in commit history, the changelog, or a backup of another module.
  0.18.1: an error with a string `playerMessage` from a pack verb is a refusal (packs cannot import
  `VerbError`). tools logs Midi's own notification text when Midi refuses a use. Harness:
  `combat.mjs --wounded "A,B" --stand-down-after N --social`.
- **Backlog — NPC Banter (user, 2026-12-18; after the open items):** re-implement the hooks-era
- banter in noodlr-tools-dnd5e. Setting "Enable NPC Banter" (world, off by default is the user's
- to choose — he asked for a true/false option, applies to all NPCs). Each hostile NPC combatant:
+ **Phase 3 revised (user, 2026-12-19 — 0.4.0's flee/join outcomes were "overpowered and
+ combat-encounter-breaking"; tools 0.5.0):** six in-combat player verbs, each gated on proficiency,
+ own turn, one action per turn (shared with Help); DC = 10 + target's proficiency bonus + an
+ ability mod; total ≥ DC succeeds. intimidate (Intimidation/CHA): Frightened until the end of its
+ next turn (it will not move toward the source) | fail: Hostile + Rage 1 min. persuade
+ (Persuasion/WIS): can't target the PC until the end of its next turn | fail: insists on targeting
+ the PC 1 min. deceive (Deception/INT): Paralyzed | fail: Hostile + Rage. perform (Performance/
+ CHA): Charmed (and can't target the charmer) | fail: insists. ambush (Stealth/WIS): Restrained |
+ fail: insists. distract (Sleight of Hand/INT): can't target | fail: Hostile + Rage. Condition
+ immunity (`system.traits.ci`) → no effect. **Rage (user chose barbarian mechanics):** "Rage"
+ ActiveEffect, 10 rounds: Midi `flags.midi-qol.advantage.ability.{check,save}.str`, `system.bonuses
+ .mwak.damage` +2, `system.traits.dr.value` + bludgeoning/piercing/slashing. Targeting limits are
+ token flags (`noTarget`, `insistOn`, `afraidOf`) enforced in the NPC menu in code. Expiry
+ (`effects.ts`, primary GM on every turn change): "turn" marks arm when the creature's turn starts
+ and go when it ends, "start" marks go when the helper's turn starts, "rounds" marks after their
+ round; DAE `turnEnd` / Midi `isAttacked` / `isSkill.<id>` / `turnStartSource` set too; everything
+ marked goes at combat end. Paralyzed/stunned/incapacitated NPCs pass their turn.
+ **Help (user, 2026-12-19, faithful to 2024, one form per use):** player verb `help` {kind: attack |
+ check | first_aid}: attack = enemy within 5 ft gets Midi `grants.advantage.attack.all` until the
+ first attack on it or the helper's next turn; check = ally gets `advantage.skill.<id>` for one of
+ the helper's proficient skills; first_aid = a creature at 0 HP within 5 ft, DC 10 Wisdom
+ (Medicine) rolled by the helper → dnd5e's own stabilize (death saves 0/0 + the system "stable"
+ status). NPCs (tier ≥ 3, an ally in sight) get the attack form in their menu. Cover is now tested
+ per option (Midi rated the Captain's longbow total cover where his melee attack was not), and an
+ NPC whose walk stopped short no longer swings at a target out of reach.
+ **Phase 4 (user's spec, 2026-12-19) — out of combat: BRIBE, PARLEY, INSIGHT, RECRUIT. Not built
+ yet.** Entry: a button on the NPC token's HUD (user), showing only actions the PC is trained for
+ (Deception, Intimidation, Insight and/or Persuasion; the player picks the skill). DC by skill:
+ Deception 10+prof+INT, Intimidation +CHA, Persuasion +WIS, Insight +CHA. **The player's own client
+ rolls (user's choice).** Wage table (sp/day): CR 0 → 2, 1/8 → 4, 1/4 → 10, 1/2 → 20, 1 → 30, above
+ 1 → 10·CR². Results: success = pay, NPC performs (NPC model), repeat after 24 h; nat 20 = pay,
+ performs, repeat at once; failure = refuses with an excuse, payment returned, 24 h; nat 1 = pays,
+ refuses, keeps payment, one week. BRIBE (Persuasion/Insight/Deception): trade-like dialog with the
+ wage, pay or cancel, ≤ 50-word request, then the roll; never on never-yield NPCs; a Lawful NPC
+ shows the dialog but answers with an angry insult instead; a bribed NPC answers in character and
+ may do one of a small set (step aside, leave the scene, move to a named place, open/close a door)
+ (user). PARLEY (Insight/Deception/Persuasion): same dialog; buys lore/rumours from the NPC (memory),
+ chaotic or evil NPCs may lie; only the player and GMs see it (user). INSIGHT (Insight): free, once
+ per NPC per 24 h; Polly narrates the NPC's moral character from its sheet — truthful / vague /
+ misleading by success / failure / nat 1; private to the player (user). RECRUIT (Persuasion/
+ Intimidation/Deception): same dialog; success → Friendly hireling run by the NPC model, follows
+ within two squares out of combat and fights for the party (user); one hireling per player; 24 h
+ contract, renewable if paid, else it leaves (back to its origin scene/position).
+ **Backlog — NPC Banter (user, 2026-12-18; enabled by default, user 2026-12-19):** re-implement the hooks-era
+ banter in noodlr-tools-dnd5e. Setting "Enable NPC Banter" (world, true/false, **on by default**,
+ applies to all NPCs). Each hostile NPC combatant:
  chance = clamp(INT mod + 2·CHA mod − 2·WIS mod, 0, 20) × 5 % (0 = never), rolled at the start of
  its turn and, where possible, when it takes a reaction. Only NPCs that know at least one language
  (`system.traits.languages`). Reads from the NPC: INT, WIS, CHA modifiers, creature type, language;
