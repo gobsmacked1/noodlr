@@ -552,7 +552,21 @@ find in commit history, the changelog, or a backup of another module.
  Intimidation/Deception): same dialog; success → Friendly hireling run by the NPC model, follows
  within two squares out of combat and fights for the party (user); one hireling per player; 24 h
  contract, renewable if paid, else it leaves (back to its origin scene/position).
- **Backlog — NPC Banter (user, 2026-12-18; enabled by default, user 2026-12-19):** re-implement the hooks-era
+ **Verified live (tools 0.5.0, `combat.mjs --social`):** Intimidate on the Goblin Hexer → "frightened
+ until the end of its next turn"; Ambush on the Worg → restrained; all checks pass. Four attempts
+ stalled at "Which one?": the emulated players named creatures whose nameplates players cannot see,
+ and Polly's briefing only shows "an unidentified hostile creature". 0.18.2 rule: an action on a
+ creature listed with a [ref] uses the ref as its target; tools' `combatantNamed` accepts a ref (still
+ perceived-only). The harness now labels creatures as the player sees them (`displayName` HOVER or
+ ALWAYS, or owned; else "the unidentified creature to the west") and acts by token uuid.
+ **NPC Banter built (tools 0.6.0 + noodlr 0.18.2):** `banter.ts` — chance = clamp(INT + 2·CHA −
+ 2·WIS mods, 0, 20) × 5 %, rolled at turn start (alongside the decision) and on a hostile NPC's
+ reaction usage card; needs a language; target = a random perceived PC (`describePc`: species from
+ `details.race` or the race item, the class with most levels, `details.gender`); NPC model, 8 s, ≤ 1
+ sentence; IC chat as the token with `flags.noodlr.banter` (so noodlr's IC reader skips it) and
+ `api.speak(line, token, {shared: true})` (new in 0.18.2, follows the TTS switch). **The NPC turn's
+ own "say" line is gone** — banter is the only combat speech (the user's "occasional, not AI slop").
+ **Was backlog — NPC Banter (user, 2026-12-18; enabled by default, user 2026-12-19):** re-implement the hooks-era
  banter in noodlr-tools-dnd5e. Setting "Enable NPC Banter" (world, true/false, **on by default**,
  applies to all NPCs). Each hostile NPC combatant:
  chance = clamp(INT mod + 2·CHA mod − 2·WIS mod, 0, 20) × 5 % (0 = never), rolled at the start of

@@ -21,7 +21,7 @@ import { isRagEnabled } from "./rag/config";
 import { isPrimaryGM } from "./util/gm";
 import { NoodlrLorebookApp } from "./apps/lorebook-app";
 import { NoodlrRagBrowserApp } from "./apps/rag-browser-app";
-import { speak, stopSpeaking, warnSpeechFailed } from "./media/tts";
+import { speak, speakShared, stopSpeaking, warnSpeechFailed } from "./media/tts";
 import { speakForActor } from "./media/creature-voice";
 import { createAndShareImage } from "./media/scene-art";
 import { createAndPlayMusic, createAndShareVideo } from "./media/av-gen";
@@ -31,6 +31,7 @@ import {
   getImageAllowPlayers,
   getMusicConfig,
   getVideoConfig,
+  getTtsEnabled,
   IMAGE_KINDS,
   IMAGE_KIND_META,
   type ImageKind,
@@ -97,7 +98,7 @@ export interface NoodlrApi {
    * Speak text on this client. With an actor, token, or a uuid of either (automation, NPC banter),
    * it speaks as that actor: its own voice, else its creature type's, else the assistant's.
    */
-  speak(text: string, as?: unknown): void;
+  speak(text: string, as?: unknown, opts?: { shared?: boolean }): void;
   stopSpeaking(): void;
   generateSceneImage(description: string): Promise<void>;
   generateMusic(description: string): Promise<void>;
@@ -169,11 +170,13 @@ const api: NoodlrApi = {
   openRagBrowser: () => {
     new NoodlrRagBrowserApp().render({ force: true });
   },
-  speak: (text: string, as?: unknown) => {
+  speak: (text: string, as?: unknown, opts: { shared?: boolean } = {}) => {
+    // Shared speech plays on every client; it is the table's TTS, so it follows the TTS switch.
+    if (opts.shared && !getTtsEnabled()) return;
     const doc = typeof as === "string" ? (globalThis as any).fromUuidSync?.(as) : as;
     const actor = (doc as any)?.actor ?? ((doc as any)?.documentName === "Actor" ? doc : null);
-    if (actor) void speakForActor(text, actor);
-    else void speak(text).catch(warnSpeechFailed);
+    if (actor) void speakForActor(text, actor, { shared: Boolean(opts.shared) });
+    else void (opts.shared ? speakShared(text) : speak(text)).catch(warnSpeechFailed);
   },
   stopSpeaking: () => stopSpeaking(),
   generateSceneImage: (description: string) => createAndShareImage({ description }),

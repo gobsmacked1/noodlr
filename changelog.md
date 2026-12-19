@@ -2,6 +2,14 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.2
+
+- **Companion modules can speak to the whole table.** `api.speak(text, actor, {shared: true})` reads a
+  line aloud on every client in the actor's voice (its own, else its creature type's, else the
+  default), when text-to-speech is on. Noodlr Tools for dnd5e uses it for NPC banter.
+- When a player acts on a creature whose name they cannot see ("intimidate the creature to the
+  west"), Polly can now point the action at that creature instead of asking which one.
+
 ## 0.18.1
 
 - A companion module's player action can now refuse with its own words for the player ("Which one?
