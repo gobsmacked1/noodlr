@@ -569,7 +569,24 @@ find in commit history, the changelog, or a backup of another module.
  `midiProperties.ignoreFullCover`.** Measured at the fight's positions (`probes/captain-walls.js`):
  Fighter cover 0 / Wizard cover +2 yet -1 (walled) — exactly the two he shot at every turn — while
  Cleric and Rogue measure 15 / 30 ft. The 0.18.3 rerun confirmed the ambushers fix: Boss and Warrior
- fought from hiding all 7 rounds (Nimble Escape back into hiding). Harness gap: the
+ fought from hiding all 7 rounds (Nimble Escape back into hiding).
+ **Prompts are answered, not timed out (user, 2026-12-19).** The playtests rolled real dice but
+ fast-forwarded every roll and answered no prompt, so whatever waits on a person was never tested.
+ Decided: the emulated participants answer every prompt through its own buttons (the one exception
+ to "never click", `noodlr-playtest/src/prompts.mjs`): dnd5e `RollConfigurationDialog` → its default
+ button; Midi `ReactionDialog` and any other dialog → the player model picks (reasoning off, 4 s,
+ else the default button); dnd5e concentration "prompt" chat cards → clicked by the owner; GMTest
+ only logs. Each prompt is reported (`prompts.jsonl`, a report section, a check). And the product:
+ with no human GM, NPC reaction prompts are answered by the NPC model (tools 0.8.0
+ `reactions.ts`, gated on noodlr 0.18.4 `api.host.inCharge()`), a roll dialog on the bot gets its
+ default button, any other dialog there is logged (`unattended: a dialog nobody answers: …`).
+ First answered fight (tools 0.7.2): this world's player-side prompts are Midi `ReactionDialog`
+ (Protection), `AutomationDialog` "Shield Master" [Pause / Yes / No] (open 31 s — it held up an NPC's
+ Scimitar until it closed itself), Midi `RollModifyDialog` "Savage Attacker reroll?", and dnd5e
+ `DamageRollConfigurationDialog` (players' own damage rolls: the "late in 25 s" PC attacks were
+ this). Midi `playerRollSaves` is "noneDialogPrivate" (save config dialog on the player, 6 s), yet
+ no save dialog appeared while the Hexer's Blindness/Deafness still ran 40 s — so that wait is on the
+ bot's side, which 0.8.0 now logs. Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
