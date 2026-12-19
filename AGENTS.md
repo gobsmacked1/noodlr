@@ -561,7 +561,15 @@ find in commit history, the changelog, or a backup of another module.
  (2) Midi refused the Captain's longbow six turns running with "…'s target has total cover" — that
  text is **Midi's range check** (`MidiQOL.checkActivityRange(activity, token, [target], false)` →
  `{result: "fail", reason: i18n "midi-qol.TargetTotalCover"}`, its own wall measure), which can
- refuse where `computeCoverBonus` sees only partial cover; tools 0.7.2 asks both. Harness gap: the
+ refuse where `computeCoverBonus` sees only partial cover. **0.7.2 compared that reason, but the
+ exported wrapper returns only `{result, attackingToken, range, longRange}` (the reason goes to a
+ notification or nowhere), so it caught nothing; tools 0.7.3 asks the range check's own wall test,
+ `MidiQOL.getDistance(attacker, target, {wallsBlock: true, includeCover: true}) === -1` (Infinity =
+ unmeasurable), only when Midi `optionalRules.wallsBlockRange` is not "none" and the activity lacks
+ `midiProperties.ignoreFullCover`.** Measured at the fight's positions (`probes/captain-walls.js`):
+ Fighter cover 0 / Wizard cover +2 yet -1 (walled) — exactly the two he shot at every turn — while
+ Cleric and Rogue measure 15 / 30 ft. The 0.18.3 rerun confirmed the ambushers fix: Boss and Warrior
+ fought from hiding all 7 rounds (Nimble Escape back into hiding). Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
