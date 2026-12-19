@@ -24,6 +24,9 @@ export function fightOver(combatants: any[]): boolean {
 
 /** Combatant id → the round in which a turn controller last played its turn. */
 const actedRound = new Map<string, number>();
+/** Combatant id → the round this client first saw it in the fight: an ambusher that has not had a
+ *  turn yet is not idle. */
+const joinedRound = new Map<string, number>();
 /** Combats being ended right now, so two paths never end the same one twice. */
 const ending = new Set<string>();
 
@@ -45,13 +48,15 @@ async function dropUnperceived(combat: any): Promise<void> {
   const scene = combat?.scene;
   if (!scene || (canvas as any)?.scene?.id !== scene.id) return;
   const unseen = unperceivedHostiles(scene);
+  const round = Number(combat.round) || 0;
+  for (const c of combat.combatants ?? []) if (!joinedRound.has(c.id)) joinedRound.set(c.id, round);
   const gone = [...(combat.combatants ?? [])].filter(
     (c: any) =>
       c.isNPC &&
       isHostile(c.token) &&
       !c.isDefeated &&
       unseen.has(c.tokenId) &&
-      !staysInFight(actedRound.get(c.id), Number(combat.round) || 0),
+      !staysInFight(actedRound.get(c.id) ?? joinedRound.get(c.id), round),
   );
   if (!gone.length) return;
   log(

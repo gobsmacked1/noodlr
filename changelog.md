@@ -2,6 +2,13 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.3
+
+- **Ambushers stay in an unattended fight.** A hidden NPC that no character could see was dropped
+  from the combat the moment it started, before its first turn, so creatures that hid when the
+  scene opened never got to strike from hiding. A creature now leaves only after a full round
+  unseen and idle, counted from when it joined the fight, as was intended.
+
 ## 0.18.2
 
 - **Companion modules can speak to the whole table.** `api.speak(text, actor, {shared: true})` reads a
