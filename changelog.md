@@ -2,6 +2,12 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.4
+
+- **Companion modules can tell when the bot runs the table.** `api.host.inCharge()` is true on the
+  hosted bot while no other GM is online — the time when nobody else answers what the game asks of
+  the NPCs. noodlr-tools-dnd5e uses it to answer NPC reaction prompts.
+
 ## 0.18.3
 
 - **Ambushers stay in an unattended fight.** A hidden NPC that no character could see was dropped

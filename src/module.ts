@@ -46,7 +46,7 @@ import { announceVerbRegistry, registerCoreVerbs, verbApi, type VerbApi } from "
 import { PLAYER_KNOWLEDGE, answerCharacterKnowledge } from "./players/knowledge";
 import { initAmbientDirector } from "./media/ambient";
 import { initInCharacterSpeech } from "./media/ic-voice";
-import { initHostedBot } from "./host/bot";
+import { botInChargeSince, initHostedBot, isHostedBot } from "./host/bot";
 import { initAutopilot } from "./host/autopilot";
 import { registerDescribeBehavior } from "./host/region-describe";
 import { detects, initCombatEntry } from "./combat/entry";
@@ -109,6 +109,11 @@ export interface NoodlrApi {
   verbs: VerbApi;
   /** For a companion module that plays NPC turns while the hosted bot runs a combat unattended. */
   combat: { registerTurnController(c: TurnController): boolean };
+  /**
+   * Whether this client is the hosted bot and runs the table right now (no other GM online): then
+   * nobody else answers what the game asks of the NPCs, such as their reaction prompts.
+   */
+  host: { inCharge(): boolean };
   /** Whether `viewer` perceives `target` (token documents or canvas tokens) through Foundry's detection. */
   perception: { detects(viewer: any, target: any): boolean };
   /** A completion from noodlr's chat provider with the caller's model (Gamemaster clients). */
@@ -187,6 +192,7 @@ const api: NoodlrApi = {
   surveyPlayed: () => surveyPlayed(),
   verbs: verbApi,
   combat: { registerTurnController },
+  host: { inCharge: () => isHostedBot() && botInChargeSince() !== null },
   perception: {
     detects: (viewer: any, target: any) => {
       const v = viewer?.object ?? viewer;
