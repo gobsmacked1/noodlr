@@ -541,7 +541,28 @@ find in commit history, the changelog, or a backup of another module.
  The hireling did **not** follow: **while `moveToken` runs, the TokenDocument's x/y are still the
  move's start** (measured: a 6-square walk reported the origin), so read the end from
  `movement.passed.waypoints.at(-1)` as `tipster/moves.ts` does — fixed in tools 0.7.1. Probes run
- on DEMIURGE need `PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers`.
+ on DEMIURGE need `PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers`. **0.7.1 rerun: all of it
+ passed** — follow (6-square walk → hireling one square behind), insight nat 1 by the Wizard (Polly
+ whispered a convincing false moral reading), `joinFight` (the Guard joined the Rogue's fight with
+ rolled initiative), contract end with the employer offline (flag gone, Neutral, back at its origin),
+ clock and positions restored.
+ **Help verified live (`help.mjs`, 2026-12-19: real player clients asking Polly, tools 0.7.1):** the
+ feint (Midi `grants.advantage.attack.all` on the Captain), a second action the same turn refused,
+ Help (check) Arcana for the Fighter, first aid (Medicine 15 vs DC 10 → `stable`); the feint went
+ when the Fighter's round-2 turn started and the Arcana help when the Cleric's did — **by tools' own
+ expiry mark: DAE stores only `isAttacked` / `isSkill.<id>` and drops `turnStartSource`**. All
+ undone through the ledger. `game.combat` (the *viewed* combat) can read null for a moment on a
+ round change; address a probe's fight by id.
+ **Stand-down fight (2026-12-19, `--wounded "Goblin Boss,Hobgoblin Captain" --stand-down-after 2`):**
+ mercy **is offered** once the party has stood down a full round (the Captain's and Hexer's "open:"
+ lists gained mercy from round 4) — the model chose to keep fighting each time. Two bugs found and
+ fixed: (1) noodlr's runner dropped the ambush-hidden Boss and Warrior 5 s into the fight (an
+ unperceived NPC with no turn yet counted as idle) — 0.18.3 counts from the round it joined;
+ (2) Midi refused the Captain's longbow six turns running with "…'s target has total cover" — that
+ text is **Midi's range check** (`MidiQOL.checkActivityRange(activity, token, [target], false)` →
+ `{result: "fail", reason: i18n "midi-qol.TargetTotalCover"}`, its own wall measure), which can
+ refuse where `computeCoverBonus` sees only partial cover; tools 0.7.2 asks both. Harness gap: the
+ Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
