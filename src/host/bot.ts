@@ -62,8 +62,37 @@ export function isHostedBot(): boolean {
   }
 }
 
+/** The spectator names from the setting ("Spectator, Watcher"), lower-cased. */
+export function spectatorNames(text: string): Set<string> {
+  return new Set(
+    String(text ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+/**
+ * A GM-role user who only watches: named in the setting and ranked below the bot in Foundry's
+ * election (lower role, or the same role and a higher id). One who outranks the bot becomes the
+ * active GM, so the table's GM-side work would run in their browser; they still take the table.
+ */
+export function watchesOnly(
+  user: { name?: string; role?: number; id?: string },
+  bot: { role?: number; id?: string },
+  names: Set<string>,
+): boolean {
+  if (!names.has(String(user.name ?? "").toLowerCase())) return false;
+  const ur = Number(user.role) || 0;
+  const br = Number(bot.role) || 0;
+  return ur < br || (ur === br && String(user.id) > String(bot.id));
+}
+
 function otherGms(): any[] {
-  return [...((game.users as any) ?? [])].filter((u: any) => u.active && u.isGM && !u.isSelf);
+  const names = spectatorNames(String(game.settings.get(MODULE_ID, SETTINGS.hostSpectators) ?? ""));
+  return [...((game.users as any) ?? [])].filter(
+    (u: any) => u.active && u.isGM && !u.isSelf && !watchesOnly(u, game.user, names),
+  );
 }
 
 function playersOnline(): number {
@@ -145,5 +174,8 @@ export function initHostedBot(): void {
   if (!isHostedBot()) return;
   log("this client is the hosted bot: in charge whenever no other GM is online");
   Hooks.on("userConnected", schedule);
+  Hooks.on("updateSetting", (s: any) => {
+    if (s?.key === `${MODULE_ID}.${SETTINGS.hostSpectators}`) schedule();
+  });
   schedule();
 }

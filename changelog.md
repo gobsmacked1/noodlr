@@ -2,6 +2,14 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.5
+
+- **Watch the unattended table without taking it over.** A new **Spectators** field (Text
+  Generation → the hosted bot) names Gamemaster accounts that only watch. When one logs in, the bot
+  keeps running the table: no hand-back, no pause change, no chat line. Only an account Foundry
+  ranks below the bot counts (an Assistant GM created after the bot's user); one that outranks it
+  would become the active GM, so it still takes the table.
+
 ## 0.18.4
 
 - **Companion modules can tell when the bot runs the table.** `api.host.inCharge()` is true on the

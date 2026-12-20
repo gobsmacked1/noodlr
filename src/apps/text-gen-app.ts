@@ -118,6 +118,7 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
       hostUnpause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostUnpause)),
       hostRepause: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostRepause)),
       hostAnnounce: Boolean(game.settings.get(MODULE_ID, SETTINGS.hostAnnounce)),
+      hostSpectators: String(game.settings.get(MODULE_ID, SETTINGS.hostSpectators) ?? ""),
       autopilotEnabled: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotEnabled)),
       autopilotArrival: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotArrival)),
       autopilotRegion: Boolean(game.settings.get(MODULE_ID, SETTINGS.autopilotRegion)),
@@ -182,6 +183,7 @@ export class NoodlrTextGenApp extends NoodlrConfigApp {
     await set(SETTINGS.hostUnpause, Boolean(o.hostUnpause));
     await set(SETTINGS.hostRepause, Boolean(o.hostRepause));
     await set(SETTINGS.hostAnnounce, Boolean(o.hostAnnounce));
+    await set(SETTINGS.hostSpectators, String(o.hostSpectators ?? "").trim());
     await set(SETTINGS.autopilotEnabled, Boolean(o.autopilotEnabled));
     await set(SETTINGS.autopilotArrival, Boolean(o.autopilotArrival));
     await set(SETTINGS.autopilotRegion, Boolean(o.autopilotRegion));

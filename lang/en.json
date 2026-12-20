@@ -301,6 +301,8 @@
   "NOODLR.Host.Repause.Hint": "Nothing happens in an empty world, so the bot pauses it until the next player arrives.",
   "NOODLR.Host.Announce.Name": "Say so in chat",
   "NOODLR.Host.Announce.Hint": "One line when the bot takes over the table and one when a Gamemaster comes back, so players know who is minding the game. Not repeated when the bot merely reconnects.",
+  "NOODLR.Host.Spectators.Name": "Spectators",
+  "NOODLR.Host.Spectators.Hint": "Gamemaster accounts (names, comma-separated) that only watch: when one logs in, the bot keeps running the table. Only an account Foundry ranks below the bot counts (an Assistant GM created after the bot's user); a full Gamemaster, or an Assistant that outranks it, still takes the table.",
   "NOODLR.Autopilot.Enabled.Name": "Let it run the table on its own",
   "NOODLR.Autopilot.Enabled.Hint": "Off by default, because every reaction is a paid model call. On: while it is in charge, the bot narrates the moments below as the Gamemaster would, in its own voice, and may speak as a character, whisper, show a journal or picture, or switch a light, nothing more. Everything it does is recorded and undoable. It reads only what players may know, and it leaves combat to you.",
   "NOODLR.Autopilot.Arrival.Name": "Welcome a player who joins, with a reminder of where things stand",

@@ -152,6 +152,12 @@
     </label>
     <p class="notes">{{localize "NOODLR.Host.Announce.Hint"}}</p>
 
+    <label>
+      {{localize "NOODLR.Host.Spectators.Name"}}
+      <input type="text" name="hostSpectators" value="{{hostSpectators}}" />
+    </label>
+    <p class="notes">{{localize "NOODLR.Host.Spectators.Hint"}}</p>
+
     <label class="noodlr-inline">
       <input type="checkbox" name="autopilotEnabled" {{#if autopilotEnabled}}checked{{/if}} />
       <strong>{{localize "NOODLR.Autopilot.Enabled.Name"}}</strong>

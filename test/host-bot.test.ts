@@ -1,7 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { hostDecision, shouldAnnounce } = await import("../src/host/bot");
+const { hostDecision, shouldAnnounce, spectatorNames, watchesOnly } =
+  await import("../src/host/bot");
+
+test("a named spectator ranked below the bot only watches; one who outranks it takes the table", () => {
+  const names = spectatorNames(" Spectator , Watcher,, ");
+  assert.deepEqual([...names], ["spectator", "watcher"]);
+  const bot = { role: 3, id: "m" };
+  assert.equal(watchesOnly({ name: "Spectator", role: 3, id: "z" }, bot, names), true);
+  assert.equal(watchesOnly({ name: "spectator", role: 2, id: "a" }, bot, names), true);
+  assert.equal(watchesOnly({ name: "Spectator", role: 3, id: "a" }, bot, names), false);
+  assert.equal(watchesOnly({ name: "Spectator", role: 4, id: "z" }, bot, names), false);
+  assert.equal(watchesOnly({ name: "GM", role: 3, id: "z" }, bot, names), false);
+});
 
 const table = (over: Record<string, unknown> = {}) => ({
   otherGmOnline: false,

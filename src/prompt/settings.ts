@@ -87,6 +87,13 @@ export function registerPromptSettings(): void {
     });
   }
 
+  game.settings.register(MODULE_ID, SETTINGS.hostSpectators, {
+    scope: "world",
+    config: false,
+    type: String,
+    default: "",
+  });
+
   // The unattended GM spends money on its own, so it starts switched off.
   game.settings.register(MODULE_ID, SETTINGS.autopilotEnabled, {
     scope: "world",
