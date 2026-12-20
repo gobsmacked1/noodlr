@@ -634,6 +634,13 @@ find in commit history, the changelog, or a backup of another module.
  targeted one first). The probes had teleported PCs "one square over" without a wall check; they
  now pick a clear adjacent square (`probes/dealing-reach.js` tests adjacent / two away / through a
  wall on the Knight, Cultist Fanatic and Mage Apprentice).
+ **Verified on 0.8.3 (2026-12-20):** adjacent + clear → Insight worked on all three new NPCs; two
+ squares away → "must be right next to"; touching across a wall (the Flumph) → "There is a wall
+ between…"; adjacent to the hiding Goblin Boss → "cannot see … from there" (refusals whispered,
+ nothing ledgered); hireling limit unchanged; the fight passed every check **including the restore**
+ (no Prone, HP full; Hiding as before the fight), 16 prompts answered, the Boss's Redirect Attack and
+ the Hexer's Jinx decided by the NPC model. Found: a dead NPC's turn still asked the model each round
+ ("I am dead and cannot act") — tools 0.8.4 passes it at once.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
