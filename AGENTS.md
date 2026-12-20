@@ -658,6 +658,22 @@ find in commit history, the changelog, or a backup of another module.
  usable RAW (needs the Light extra attack: a second light weapon; it carries one Scimitar + Shield);
  the chat text is likely a mastery automation module's card. Harness: players now sign in before
  the PCs are placed (placing them starts the fight; NPC turns ran out while players loaded).
+ **No more placing tokens for a fight (user, 2026-12-20):** the "impossible travel" the user saw was
+ the harness teleporting the PCs into the Shrine (and every token home at the end). Wanted instead: an
+ **expedition** — the party explores from where it stands, as a group, finds and works its doors,
+ and noodlr's combat entry starts the fight only when it meets the hostiles. User's choices:
+ doors through **noodlr-tools player verbs** (Search: Perception or Investigation reveals secret
+ doors ≤ 15 ft in sight; Pick Lock: thieves' tools DEX check, needs the tools; Force: Athletics;
+ ledgered; not in a fight; the user's sanctioned roll-vs-DC exception, tools 0.9.0 `doors.ts`);
+ **DC = 10 + max(highest NPC CR, highest PC level) on the scene**, set on every door when the active
+ scene loads (Staging Area: CR 4, level 5 → 15) — into **Lock & Key** `flags.LocknKey.LockDCFlag` /
+ `LockBreakDCFlag` (both were −1 = impossible, world defaults too; its doors are locked through core
+ `ds`, not its own `LockedFlag`) and **Perceptive** `flags.perceptive.canbeSpottedFlag` / `PPDCFlag`
+ / `APDCFlag` on secret doors; a **marching order** (the leader model picks the way, the others
+ follow within two squares and act with their skills); a **rumour** ("goblins at an old shrine to
+ the west"). Built: `noodlr-playtest/expedition.mjs` (shares `fightLoop`, `setupFight({place:false,
+ autopilot:true})`, `collectAndRestore` with door states and `undoAll`). Staging Area: PCs start
+ around column 40, hostiles around column 11, six doors (two secret, two locked).
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
