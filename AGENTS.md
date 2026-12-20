@@ -624,6 +624,16 @@ find in commit history, the changelog, or a backup of another module.
  and the thrown error skipped the rest of four tokens' restore (Prone left on the Captain and the
  Worg, removed by `probes/repair-prone.js`). Now: Bloodied skipped, deletes one at a time and
  tolerant, leftovers reported as failures without aborting.
+ **Dealing reach (user, 2026-12-20, seen as Spectator: dealings ran through walls at absurd
+ distances):** all four dealings need the PC on a square touching the NPC (diagonals count), the PC
+ perceiving it, and no wall between (move collision, so windows / invisible walls / closed doors
+ block). Player side: `npc.object.isVisible`; GM side: `api.perception.detects(pc, npc)` + the same
+ tests, with the reason told to the player (`reach.ts`, tools 0.8.3). **Foundry opens a token's HUD
+ only for its owner or a GM (`Token#_canHUD`)**, so the 0.7.0 handshake on the NPC's HUD was never
+ reachable by a player; user chose: on the PC's own token HUD, listing the NPCs in reach (a
+ targeted one first). The probes had teleported PCs "one square over" without a wall check; they
+ now pick a clear adjacent square (`probes/dealing-reach.js` tests adjacent / two away / through a
+ wall on the Knight, Cultist Fanatic and Mage Apprentice).
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
