@@ -640,7 +640,12 @@ find in commit history, the changelog, or a backup of another module.
  nothing ledgered); hireling limit unchanged; the fight passed every check **including the restore**
  (no Prone, HP full; Hiding as before the fight), 16 prompts answered, the Boss's Redirect Attack and
  the Hexer's Jinx decided by the NPC model. Found: a dead NPC's turn still asked the model each round
- ("I am dead and cannot act") — tools 0.8.4 passes it at once.
+ ("I am dead and cannot act") — tools 0.8.4 passes it at once. **0.8.4 verified:** the dead Worg
+ logged "cannot act this turn (down)" with no model call; fight all PASS incl. restore. **Player
+ handshake verified from a real player client (`hud-check.mjs`):** Wizard next to the Knight → the
+ own-token HUD shows the handshake, clicking opens "PT Wizard and the creature" (Bribe / Parley /
+ Insight; no Recruit — untrained); two squares away → no button. Open: the Goblin Warrior took its
+ careful default 3× choosing a melee target out of reach after its move.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
