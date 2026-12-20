@@ -665,8 +665,9 @@ find in commit history, the changelog, or a backup of another module.
  doors through **noodlr-tools player verbs** (Search: Perception or Investigation reveals secret
  doors ≤ 15 ft in sight; Pick Lock: thieves' tools DEX check, needs the tools; Force: Athletics;
  ledgered; not in a fight; the user's sanctioned roll-vs-DC exception, tools 0.9.0 `doors.ts`);
- **DC = 10 + max(highest NPC CR, highest PC level) on the scene**, set on every door when the active
- scene loads (Staging Area: CR 4, level 5 → 15) — into **Lock & Key** `flags.LocknKey.LockDCFlag` /
+ **DC = 10 + the highest proficiency bonus of any actor (PC or NPC) on the scene** (user's
+ correction, tools 0.9.1; the first formula, 10 + highest CR or level, made high-level play
+ impossible), set on every door when the active scene loads — into **Lock & Key** `flags.LocknKey.LockDCFlag` /
  `LockBreakDCFlag` (both were −1 = impossible, world defaults too; its doors are locked through core
  `ds`, not its own `LockedFlag`) and **Perceptive** `flags.perceptive.canbeSpottedFlag` / `PPDCFlag`
  / `APDCFlag` on secret doors; a **marching order** (the leader model picks the way, the others
