@@ -586,7 +586,18 @@ find in commit history, the changelog, or a backup of another module.
  `DamageRollConfigurationDialog` (players' own damage rolls: the "late in 25 s" PC attacks were
  this). Midi `playerRollSaves` is "noneDialogPrivate" (save config dialog on the player, 6 s), yet
  no save dialog appeared while the Hexer's Blindness/Deafness still ran 40 s — so that wait is on the
- bot's side, which 0.8.0 now logs. Harness gap: the
+ bot's side, which 0.8.0 now logs. **First fight with both answerers (noodlr 0.18.4 + tools 0.8.0):**
+ every check passed incl. the new prompt check — 5 roll dialogs (incl. a Rogue's Wisdom save), 2
+ reactions (Cleric cast Shield, Fighter declined Protection with a reason), 6 other dialogs (Gambit
+ "Conditional Damage" → Confirm, Savage Attacker reroll); the Hexer's Jinx answered by the NPC model
+ on the bot (declined twice, used once "badly hurt"); no Midi wall refusal for the Captain (0.7.3).
+ Found: (1) the Hexer's stall is **`MidiActivityChoiceDialog` "Blindness/Deafness"** on the bot (a
+ spell with two effects) — tools 0.8.1 lets the acting NPC's model pick; (2) **Gambit's
+ `AutomationDialog` submits through form validation**: Shield Master's Yes needs its required
+ Prone/Push radio first, else nothing happens until its 30 s timer — the answerer now fills radio
+ groups and selects (label, else the table column header) and flags prompts open over 10 s;
+ (3) the Captain picked walled targets 5× (menu said "behind total cover for a1"): 0.8.1 names the
+ weapon and lists, per attack, who a wall blocks it at. Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
