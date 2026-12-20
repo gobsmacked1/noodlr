@@ -646,6 +646,18 @@ find in commit history, the changelog, or a backup of another module.
  own-token HUD shows the handshake, clicking opens "PT Wizard and the creature" (Bribe / Parley /
  Insight; no Recruit — untrained); two squares away → no button. Open: the Goblin Warrior took its
  careful default 3× choosing a melee target out of reach after its move.
+ **RAW movement and action economy (user, 2026-12-20, watching as Spectator):** every actor honours
+ its sheet speed (walk, or fly), Dash doubles it (action, or bonus action where it has one), only
+ teleport magic skips walking. Measured: a GM-side `TokenDocument#move` (what tools does) stops at
+ walls (`core.unconstrainedMovement` off), but can stop between squares (12.37, 19.37) — tools
+ 0.8.5 settles it on the nearest square on its side; the user saw a goblin cross the walled shrine
+ without its door, so 0.8.5 logs every NPC move longer than a dash or through a wall with the
+ mover and method (`unattended: impossible move?`) to find the source. The Boss's "arrow attack":
+ its `Arrows` consumable/ammo item carries a Midi utility activity and was offered as an action
+ (Shortbow dropped: two-handed + Shield) — 0.8.5 excludes ammunition. Nick on the Boss is not
+ usable RAW (needs the Light extra attack: a second light weapon; it carries one Scimitar + Shield);
+ the chat text is likely a mastery automation module's card. Harness: players now sign in before
+ the PCs are placed (placing them starts the fight; NPC turns ran out while players loaded).
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
