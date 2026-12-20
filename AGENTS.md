@@ -614,6 +614,16 @@ find in commit history, the changelog, or a backup of another module.
  Item Piles **Chest was recruitable** and answered in character, and the refusal reached only the
  log — tools 0.8.2: `dealsAtAll` (NPC actor, standing, not an Item Piles pile on token or actor)
  gates the HUD button and the GM side; refusals whispered to the player + GMs with the reason.
+ **Verified 2026-12-20 with the user watching as Spectator (noodlr 0.18.5 + tools 0.8.2):** the bot
+ took the table with Spectator online; hireling limit held (Rogue's second refused with a whisper,
+ Fighter hired the Kobold, Chest refused "There is no dealing with Chest."); the fight passed every
+ check but the restore — the Hexer's Blindness/Deafness choice answered by the NPC model (2.7 s, no
+ stall), Shield Master closed within 2.9 s, no Captain wall refusal, 24 prompts answered. **dnd5e
+ status effects carry fixed ids (`dnd5eprone000000`, `dnd5ehiding00000`, `dnd5ebloodied000`)**, and
+ Bloodied follows HP: the effect-diff restore deleted Bloodied after HP had already removed it,
+ and the thrown error skipped the rest of four tokens' restore (Prone left on the Captain and the
+ Worg, removed by `probes/repair-prone.js`). Now: Bloodied skipped, deletes one at a time and
+ tolerant, leftovers reported as failures without aborting.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
