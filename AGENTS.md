@@ -597,7 +597,24 @@ find in commit history, the changelog, or a backup of another module.
  Prone/Push radio first, else nothing happens until its 30 s timer — the answerer now fills radio
  groups and selects (label, else the table column header) and flags prompts open over 10 s;
  (3) the Captain picked walled targets 5× (menu said "behind total cover for a1"): 0.8.1 names the
- weapon and lists, per attack, who a wall blocks it at. Harness gap: the
+ weapon and lists, per attack, who a wall blocks it at.
+ **Spectators (noodlr 0.18.5, 2026-12-19, user created an ASSISTANT "Spectator" account to watch
+ GM-less playtests):** world setting `host.spectators` (names, comma-separated; Text Generation →
+ the hosted bot). `otherGms()` in `host/bot.ts` skips a named user **only if Foundry's election ranks
+ it below the bot** (`watchesOnly`: lower role, or same role and higher id) — one that outranks the
+ bot becomes `activeGM`, and Midi/Gambit/noodlr's GM-side work would run in their browser, so it
+ still takes the table. Measured: election order GMTest, GM, Noodlr, Spectator (Spectator does not
+ beat the bot). A spectator must not answer prompts that appear for GMs. There is no Windows browser
+ harness any more (noodlr-vtt was deleted); watching is an ordinary browser login as Spectator.
+ **Restore + dealings (2026-12-19):** the user found several stacked Prone effects on the Worg after a
+ fight — `toggleStatusEffect(id, {active: false})` removes one effect, so combat.mjs now saves every
+ actor effect and the restore deletes added / recreates removed / resets `disabled`, failing loudly if
+ any remain. Three friendly NPCs added to Staging Area (Knight, Cultist Fanatic, Mage Apprentice).
+ `probes/hireling-limit.js`: one hireling per player holds (second recruit refused, no fee), but the
+ Item Piles **Chest was recruitable** and answered in character, and the refusal reached only the
+ log — tools 0.8.2: `dealsAtAll` (NPC actor, standing, not an Item Piles pile on token or actor)
+ gates the HUD button and the GM side; refusals whispered to the player + GMs with the reason.
+ Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
