@@ -118,14 +118,31 @@ function placeables(scene: any): { npcs: any[]; pcs: any[] } {
   };
 }
 
-/** Every (hostile NPC, character) pair where the NPC perceives the character, as documents. */
+/** No sight-blocking wall between two tokens' centres (true when the backend is unavailable). */
+function clearSight(a: any, b: any): boolean {
+  const backend = (globalThis as any).CONFIG?.Canvas?.polygonBackends?.sight;
+  if (!backend?.testCollision || !a?.center || !b?.center) return true;
+  try {
+    return !backend.testCollision(a.center, b.center, { type: "sight", mode: "any" });
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Every (hostile NPC, character) pair where the NPC perceives the character with a sight line, as
+ * documents. Detection alone started a fight through a wall (Vision 5e's hearing passes walls; the
+ * Worg "spotted" a cleric it could not see): a fight starts when the two sides meet (user,
+ * 2026-12-22).
+ */
 export function sightings(scene: any): { npc: any; pc: any }[] {
   const { npcs, pcs } = placeables(scene);
   const sources = new Map<string, any>();
   const out: { npc: any; pc: any }[] = [];
   for (const npc of npcs) {
     for (const pc of pcs) {
-      if (detects(npc, pc, sources)) out.push({ npc: npc.document, pc: pc.document });
+      if (clearSight(npc, pc) && detects(npc, pc, sources))
+        out.push({ npc: npc.document, pc: pc.document });
     }
   }
   return out;
@@ -136,7 +153,10 @@ export function unperceivedHostiles(scene: any): Set<string> {
   const { npcs, pcs } = placeables(scene);
   const sources = new Map<string, any>();
   return new Set(
-    npcs.filter((n) => !pcs.some((p) => detects(p, n, sources))).map((n) => n.document.id),
+    // Heard through a wall is not in view: a fight across a wall otherwise never ended (2026-12-22).
+    npcs
+      .filter((n) => !pcs.some((p) => clearSight(p, n) && detects(p, n, sources)))
+      .map((n) => n.document.id),
   );
 }
 

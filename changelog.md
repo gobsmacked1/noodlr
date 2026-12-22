@@ -2,6 +2,19 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.9
+
+- **A fight starts when the two sides meet, and ends when they part.** Combat entry now needs a
+  sight line between the hostile creature and the character, as well as detection: Vision 5e's
+  hearing passes walls, and a patrolling Worg "spotted" a cleric it could not see and started a
+  fight across a wall that nobody could reach. In an unattended fight, a hostile no character has a
+  sight line to now leaves after a full round unseen and idle (as a hidden one already did), so such
+  a fight ends instead of running down its turns forever.
+- **A hard limit on paid speech** (setting "Speech: lines read aloud per hour", default 120). The
+  same line is never read again within five minutes, and past the hourly limit lines still appear
+  in chat but are not spoken; the GM is told once an hour. That stalled fight had every character
+  say "stay alert" on every turn, each line read aloud.
+
 ## 0.18.8
 
 - **Only what is in view.** A player's briefing lists a creature only when nothing blocks sight

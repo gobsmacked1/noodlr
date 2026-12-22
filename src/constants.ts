@@ -131,6 +131,8 @@ export const MEDIA_SETTINGS = {
   ttsAutoRead: "tts.autoRead",
   // Play generated speech on every connected client, not just the one that synthesized it.
   ttsBroadcast: "tts.broadcast",
+  /** At most this many lines read aloud in any rolling hour (a hard limit on paid speech). */
+  ttsMaxPerHour: "tts.maxPerHour",
   // Per-creature-type voice overrides: JSON map creatureTypeKey -> { voice }.
   ttsCreatureVoices: "tts.creatureVoices",
   // Image

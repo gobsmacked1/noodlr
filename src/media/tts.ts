@@ -4,7 +4,8 @@
 
 import { getFeatureConfig } from "../providers/config";
 import { isConfigured, resolveBaseUrl, type FeatureProviderConfig } from "../providers/types";
-import { getTtsVoice, getTtsBroadcast, getTtsInstructions } from "./config";
+import { getTtsVoice, getTtsBroadcast, getTtsInstructions, getTtsMaxPerHour } from "./config";
+import { SpeechBudget } from "./speech-budget";
 import {
   fetchOpenRouterSpeechFormats,
   fetchOpenRouterSpeechParams,
@@ -223,10 +224,29 @@ function blobDuration(blob: Blob): Promise<number> {
   });
 }
 
+const budget = new SpeechBudget(getTtsMaxPerHour);
+let limitNoticeAt = 0;
+
+/**
+ * Whether this line may be read aloud now (the hard limit on paid speech). At the hourly limit the
+ * GM is told once an hour; the line stays in chat, only its voice is skipped.
+ */
+function mayVoice(text: string): boolean {
+  const why = budget.take(text);
+  if (!why) return true;
+  if (why === "limit" && Date.now() - limitNoticeAt > 3_600_000) {
+    limitNoticeAt = Date.now();
+    const msg = game.i18n.format("NOODLR.Tts.MaxPerHour.Reached", { n: getTtsMaxPerHour() });
+    warn(msg);
+    if (game.user?.isGM) (globalThis as any).ui?.notifications?.warn(msg);
+  }
+  return false;
+}
+
 /** Synthesize and play on THIS client only. Queued behind any speech already in flight. */
 export async function speak(text: string, voiceOrOpts?: string | SpeechOptions): Promise<void> {
   const trimmed = text.trim();
-  if (!trimmed) return;
+  if (!trimmed || !mayVoice(trimmed)) return;
   const opts = typeof voiceOrOpts === "string" ? { voice: voiceOrOpts } : (voiceOrOpts ?? {});
   return enqueueSpeech(async () => {
     const blob = await synthesizeSpeech(trimmed, opts);
@@ -315,6 +335,7 @@ export async function speakShared(
   const trimmed = text.trim();
   if (!trimmed) return;
   if (!getTtsBroadcast()) return speak(trimmed, voiceOrOpts);
+  if (!mayVoice(trimmed)) return;
 
   const opts = typeof voiceOrOpts === "string" ? { voice: voiceOrOpts } : (voiceOrOpts ?? {});
   return enqueueSpeech(async () => {
