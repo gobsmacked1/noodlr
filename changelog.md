@@ -2,6 +2,15 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.7
+
+- **No move ends on another creature's square.** Noodlr's walking actions (and the GM's teleport and
+  place orders) stop on the nearest free square instead, on the same side of any wall. Passing
+  through an ally's space on the way is still allowed, as the rules have it.
+- **An NPC that answers for itself is not answered twice.** When a companion module replies to a
+  player's line as the NPC they spoke to (noodlr-tools-dnd5e's idle NPCs), the unattended GM leaves
+  that line alone (`flags.noodlr.answeredBy` on the message).
+
 ## 0.18.6
 
 - **Polly can say what's in the way.** The speaking character's briefing now lists the walls and

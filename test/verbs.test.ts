@@ -2,7 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getVerb, registerVerb, validateArgs } from "../src/verbs/registry";
 import { executeActs, formatActResults, runVerb } from "../src/verbs/executor";
-import { firstBlock, whatBlocks } from "../src/verbs/movement";
+import { firstBlock, footprintsOverlap, whatBlocks } from "../src/verbs/movement";
+
+test("a token's footprint overlaps another only when they share a square", () => {
+  const at = (x: number, y: number, s = 1) => ({ x, y, w: 100 * s, h: 100 * s });
+  assert.equal(footprintsOverlap(at(100, 100), at(100, 100)), true);
+  assert.equal(footprintsOverlap(at(100, 100), at(200, 100)), false, "side by side");
+  assert.equal(footprintsOverlap(at(200, 200), at(100, 100, 2)), true, "inside a large creature");
+});
 import { buildVerbManifest } from "../src/verbs/manifest";
 import {
   normName,

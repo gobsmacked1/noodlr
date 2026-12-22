@@ -25,7 +25,9 @@ export async function moveTokenTo(
   const sy = Number(grid?.sizeY ?? grid?.size) || 100;
   const w = (Number(doc.width) || 1) * sx;
   const h = (Number(doc.height) || 1) * sy;
-  const target = doc.getSnappedPosition({ x: point.x - w / 2, y: point.y - h / 2 });
+  const snapped = doc.getSnappedPosition({ x: point.x - w / 2, y: point.y - h / 2 });
+  // A move never ends on another creature's square (RAW; user, 2026-12-22): the nearest free one.
+  const target = freeSquareNear(doc, snapped, sx, sy) ?? snapped;
   const src = doc._source;
   const before = { x: src.x, y: src.y, elevation: src.elevation };
   if (before.x === target.x && before.y === target.y)
@@ -54,6 +56,58 @@ export async function moveTokenTo(
     moved: after.x !== before.x || after.y !== before.y,
     settled,
   };
+}
+
+/** Whether two token footprints share any square (pixels; touching edges do not). */
+export function footprintsOverlap(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+): boolean {
+  return a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+}
+
+/**
+ * The square nearest `want` (within three) where `doc` stands on no other token (hidden ones too),
+ * keeping to `want`'s side of any wall; `want` itself when it is free, null when nothing is.
+ */
+function freeSquareNear(
+  doc: any,
+  want: { x: number; y: number },
+  sx: number,
+  sy: number,
+): { x: number; y: number } | null {
+  const scene = doc.parent;
+  const w = (Number(doc.width) || 1) * sx;
+  const h = (Number(doc.height) || 1) * sy;
+  const others = [...(scene?.tokens ?? [])]
+    .filter((t: any) => t.id !== doc.id)
+    .map((t: any) => ({
+      x: t.x,
+      y: t.y,
+      w: (Number(t.width) || 1) * sx,
+      h: (Number(t.height) || 1) * sy,
+    }));
+  const free = (p: { x: number; y: number }) =>
+    !others.some((o) => footprintsOverlap({ x: p.x, y: p.y, w, h }, o));
+  if (free(want)) return want;
+  const backend = (globalThis as any).CONFIG?.Canvas?.polygonBackends?.move;
+  const centre = (p: { x: number; y: number }) => ({ x: p.x + w / 2, y: p.y + h / 2 });
+  const cands: { x: number; y: number }[] = [];
+  for (let r = 1; r <= 3; r++)
+    for (let dx = -r; dx <= r; dx++)
+      for (let dy = -r; dy <= r; dy++)
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r)
+          cands.push({ x: want.x + dx * sx, y: want.y + dy * sy });
+  return (
+    cands
+      .filter((p) => p.x >= 0 && p.y >= 0 && free(p))
+      .filter(
+        (p) => !backend?.testCollision?.(centre(want), centre(p), { type: "move", mode: "any" }),
+      )
+      .sort(
+        (a, b) => Math.hypot(a.x - want.x, a.y - want.y) - Math.hypot(b.x - want.x, b.y - want.y),
+      )[0] ?? null
+  );
 }
 
 export interface WallLike {

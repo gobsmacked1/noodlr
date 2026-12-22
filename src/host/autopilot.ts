@@ -108,8 +108,13 @@ export function offerTableEvent(
 async function flush(): Promise<void> {
   flushTimer = null;
   // A roll that answered a check the players' bot asked for gets its result from the adjudicator.
+  // A line a companion module answered itself (an NPC replying to the PC who spoke to it) is theirs.
+  const answeredElsewhere = (id: string) =>
+    Boolean((game.messages as any)?.get?.(id)?.flags?.[MODULE_ID]?.answeredBy);
   const batch = pending.filter(
-    (b) => b.event.kind !== "chat" || !claimedByAdjudication(b.event.messageId),
+    (b) =>
+      b.event.kind !== "chat" ||
+      (!claimedByAdjudication(b.event.messageId) && !answeredElsewhere(b.event.messageId)),
   );
   pending = [];
   if (!batch.length || !isHostedBot() || botInChargeSince() === null) return;
