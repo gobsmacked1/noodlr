@@ -687,6 +687,21 @@ find in commit history, the changelog, or a backup of another module.
  each player "the way around you" in 8 directions; followers speak less; `kill`/Ctrl+C now restores
  before exiting (the hand stop left PCs at column 34 and the autopilot on — reset by
  `probes/reset-after-expedition.js`).
+ **Second expedition (noodlr 0.18.6 + tools 0.9.2):** the party now walked and followed, Search ran
+ through Polly, and Polly named walls; but the PCs spent the run on the friendly Knight / Cultist
+ Fanatic / Mage Apprentice ("statues": nothing ran for NPCs outside combat). **NPC idle life (user,
+ 2026-12-22; tools 0.10.0 `idle.ts`, setting `npcIdle` on by default; user's choices):** on the
+ primary GM, active scene, no fight on, attended or not — stay / wander / patrol chosen once by the
+ NPC model (`flags.noodlr-tools-dnd5e.idle` {pattern, home}), walks every 30–90 s within 6 squares
+ of home; a friendly/neutral NPC greets or eyes a PC it newly perceives within 6 squares (10 min per
+ pair, 20 s between its lines); a PC's IC line (or a Polly answer card whose question is a hail)
+ gets an in-character reply from the named or nearest perceiving non-hostile NPC, via the NPC model
+ with its sketch + `gm_npc_state` lore, posted as the token (emote when it has no language), and the
+ line claimed with `flags.noodlr.answeredBy` so noodlr 0.18.7's autopilot skips it. Hiding NPCs stay
+ still; hostiles are combat entry's. **Occupied spaces (user, RAW 2024):** a move may pass through
+ an ally but never ends in an occupied square (hidden creatures count) — noodlr 0.18.7
+ `moveTokenTo` (all walking verbs, teleport/place), tools 0.10.0 `nearestFree` (NPC turns, idle,
+ settle), and the harness's player walks; within 3 squares, same side of any wall, else no move.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
