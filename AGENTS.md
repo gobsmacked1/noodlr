@@ -737,7 +737,18 @@ find in commit history, the changelog, or a backup of another module.
  on a free square, never outside `sceneRect`; nothing runs on its own. The harness's expedition now
  drives it (leader steps, followers keep places, a door goes leader-open → lock-picker → forcer →
  skip, searches by the best Perception, non-hostile contacts hailed by the best talker in a
- model-written line) — the model no longer steers. Not yet run live.
+ model-written line) — the model no longer steers. **First run (2026-12-22, user watching):** the
+ party moved as one (no random walks, checks or map exits), roles held (Rogue picks/searches/talks,
+ Fighter forces), the Rogue hailed the friendly NPCs; but Polly walked the Fighter "to the door"
+ instead of opening it, a patrolling Worg "spotted" the Cleric **through a wall** (Vision 5e
+ hearing) and started a fight nobody could reach, which never ended (the runner counted the heard
+ Worg as perceived) while every PC said "stay alert" each turn, all read aloud. Fixed: noodlr
+ 0.18.9 — `sightings()` and `unperceivedHostiles()` both need a sight line (start on meeting, drop
+ the unseen after a full idle round), and **a hard speech limit** (`tts.maxPerHour`, world, default
+ 120, 0 = off; the same line not re-spoken within 5 min; past the limit lines stay in chat unspoken
+ and the GM is told once an hour; `SpeechBudget` in `media/speech-budget.ts`, checked in `speak` /
+ `speakShared`); tools 0.11.1 — no party step while a fight is on; harness — "this door, right in
+ front of me", PCs speak at most every third turn and never repeat.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
