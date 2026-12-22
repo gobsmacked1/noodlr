@@ -2,6 +2,13 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.8
+
+- **Only what is in view.** A player's briefing lists a creature only when nothing blocks sight
+  between it and the speaking character. Detection alone let one through a wall (Vision 5e's
+  hearing passes walls), and a party learned of a kobold inside a closed room before opening its
+  door. A window still lets a creature be seen; the GM's view is unchanged.
+
 ## 0.18.7
 
 - **No move ends on another creature's square.** Noodlr's walking actions (and the GM's teleport and

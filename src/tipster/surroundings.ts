@@ -109,6 +109,9 @@ export function describeSurroundings(
     if (!forGm) {
       if (doc.hidden || secret) continue;
       if (!party && !detects(speaker.object, t, sources)) continue;
+      // Detected through a wall (Vision 5e's hearing passes walls) is not in view: a party learned
+      // of a kobold inside a closed room before opening its door (user, 2026-12-22).
+      if (!party && !inSight(from, t.center)) continue;
     }
     const name = forGm || party || nameKnown(doc) ? doc.name : "an unidentified creature";
     const who = party
