@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getVerb, registerVerb, validateArgs } from "../src/verbs/registry";
 import { executeActs, formatActResults, runVerb } from "../src/verbs/executor";
-import { whatBlocks } from "../src/verbs/movement";
+import { firstBlock, whatBlocks } from "../src/verbs/movement";
 import { buildVerbManifest } from "../src/verbs/manifest";
 import {
   normName,
@@ -143,6 +143,10 @@ test("a stopped walk names what is in the way, and a secret door is only a wall"
   assert.equal(whatBlocks([wall(500, { door: 1, ds: 1 })], from, to), null, "an open door");
   assert.equal(whatBlocks([wall(500, { move: 0 })], from, to), null, "an ethereal wall");
   assert.equal(whatBlocks([wall(1500)], from, to), null, "beyond the destination");
+  assert.deepEqual(firstBlock([wall(800), wall(250, { door: 1 })], from, to), {
+    t: 0.25,
+    what: "a closed door",
+  });
 });
 
 test("a model note rides in the bot's action history only", () => {

@@ -6,7 +6,7 @@
 // view lists everything, with what is concealed marked as such.
 
 import { detects } from "../combat/entry";
-import { whatBlocks } from "../verbs/movement";
+import { firstBlock, whatBlocks } from "../verbs/movement";
 import { ago, lastMove, watchedFor } from "./moves";
 
 const COMPASS = [
@@ -151,13 +151,45 @@ export function describeSurroundings(
 
   const own = regionNames(speaker);
   const moved = lastMove(speaker.id);
+  // What stopped a walk short (a party once stood at a wall asking "what stops me?" and was told
+  // "nothing obvious"): the first wall between where it stopped and where it was going.
+  const half = {
+    x: ((Number(speaker.width) || 1) * g) / 2,
+    y: ((Number(speaker.height) || 1) * g) / 2,
+  };
+  const centre = (p: { x: number; y: number }) => ({ x: p.x + half.x, y: p.y + half.y });
+  const stopper =
+    moved?.stopped && moved.goal
+      ? whatBlocks(walls, centre(moved.to), centre(moved.goal), forGm)
+      : null;
+  const stoppedWords = moved?.stopped
+    ? stopper
+      ? `, stopped by ${stopper} short of where it was going`
+      : ", stopping short of where it was going"
+    : "";
   const movedWords = moved
     ? moved.from.x === moved.to.x && moved.from.y === moved.to.y
       ? `; it tried to move ${ago(moved.at)} but stayed put`
-      : `; it last moved ${relative(moved.from, moved.to, g, gridDistance, units)}, ${ago(moved.at)}${moved.stopped ? ", stopping short of where it was going" : ""}`
+      : `; it last moved ${relative(moved.from, moved.to, g, gridDistance, units)}, ${ago(moved.at)}${stoppedWords}`
     : watchedFor()
       ? "; it has not moved in the last 10 minutes"
       : "";
+  // Walls and doors within three squares in each direction: what a player sees on the map at a
+  // glance, and the answer to "what's in front of me?" (a secret door reads as a wall).
+  const close: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const reach = 3 * g * (i % 2 ? Math.SQRT2 : 1);
+    const b = firstBlock(
+      walls,
+      from,
+      { x: from.x + Math.cos(a) * reach, y: from.y + Math.sin(a) * reach },
+      forGm,
+    );
+    if (!b) continue;
+    const sq = Math.round(b.t * 3 * 10) / 10;
+    close.push(`${b.what} ${sq < 0.75 ? "right beside it" : `${sq} squares`} to the ${COMPASS[i]}`);
+  }
   const lines = [
     `Around ${speaker.name}${own.length ? ` (in ${own.join(", ")})` : ""}${movedWords}${forGm ? "" : ", as this character perceives it"}:`,
   ];
@@ -166,5 +198,6 @@ export function describeSurroundings(
     lines.push(`  +${creatures.length - MAX_CREATURES} more further off`);
   if (!creatures.length) lines.push("  no one else in sight");
   for (const x of doors.slice(0, MAX_DOORS)) lines.push(`  ${x.line}`);
+  if (close.length) lines.push(`  close by: ${close.join("; ")}`);
   return lines;
 }

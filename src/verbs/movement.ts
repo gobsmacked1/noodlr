@@ -77,6 +77,16 @@ export function whatBlocks(
   to: { x: number; y: number },
   forGm = false,
 ): string | null {
+  return firstBlock(walls, from, to, forGm)?.what ?? null;
+}
+
+/** The nearest wall crossing the walk and how far along it lies (0 = at `from`, 1 = at `to`). */
+export function firstBlock(
+  walls: WallLike[],
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  forGm = false,
+): { t: number; what: string } | null {
   let best: { t: number; what: string } | null = null;
   for (const w of walls) {
     if (!w.move || (w.door > 0 && w.ds === 1)) continue;
@@ -95,7 +105,7 @@ export function whatBlocks(
       w.door === 1 ? (w.ds === 2 && forGm ? "a locked door" : "a closed door") : "a wall";
     if (!best || t < best.t) best = { t, what };
   }
-  return best?.what ?? null;
+  return best;
 }
 
 /** Put a token back where it was, without animation (core's own revert uses the same shape). */

@@ -8,6 +8,8 @@ export interface MoveFact {
   to: { x: number; y: number };
   /** The walk stopped short of where it was going (a wall, a door, a creature). */
   stopped: boolean;
+  /** Where it was going, when it stopped short. */
+  goal?: { x: number; y: number };
 }
 
 const moves = new Map<string, MoveFact>();
@@ -23,11 +25,13 @@ export function trackMoves(): void {
     const end = movement?.passed?.waypoints?.at?.(-1);
     const from = movement?.origin;
     if (!doc?.id || !end || !from) return;
+    const goal = movement?.destination ?? movement?.pending?.waypoints?.at?.(-1);
     moves.set(doc.id, {
       at: Date.now(),
       from: { x: Number(from.x), y: Number(from.y) },
       to: { x: Number(end.x), y: Number(end.y) },
       stopped: Boolean(movement.constrained),
+      ...(movement.constrained && goal ? { goal: { x: Number(goal.x), y: Number(goal.y) } } : {}),
     });
   });
 }

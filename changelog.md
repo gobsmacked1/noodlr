@@ -2,6 +2,14 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.6
+
+- **Polly can say what's in the way.** The speaking character's briefing now lists the walls and
+  doors within three squares in each direction, and when a walk stopped short, what stopped it ("a
+  wall", "a closed door"). A party once stood against an outside wall asking "what stops me?" and
+  was told "nothing obvious". As before, a secret door is only a wall to players, and a locked door
+  only a closed one until someone tries it.
+
 ## 0.18.5
 
 - **Watch the unattended table without taking it over.** A new **Spectators** field (Text
