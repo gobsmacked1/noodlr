@@ -702,6 +702,21 @@ find in commit history, the changelog, or a backup of another module.
  an ally but never ends in an occupied square (hidden creatures count) — noodlr 0.18.7
  `moveTokenTo` (all walking verbs, teleport/place), tools 0.10.0 `nearestFree` (NPC turns, idle,
  settle), and the harness's player walks; within 3 squares, same side of any wall, else no move.
+ **Third expedition (noodlr 0.18.7 + tools 0.10.0):** the party worked the long wall, found and
+ opened a door, and the Kobold Inventor answered the Fighter — but from inside the closed room.
+ **Rule (user): no interaction between actors separated by a wall or closed door without magic.**
+ Perceiving is not reaching: Vision 5e's hearing detects through walls. tools 0.10.1 `canInteract`
+ (no `wallBetween` + detects) for idle greetings/answers, and `combatantNamed` (combat skill actions,
+ Help) excludes walled targets; noodlr 0.18.8 lists a creature in a player's briefing only with a
+ sight line (`inSight`), detection alone no longer. 0.10.0 also stored "stay" for every NPC (20
+ tokens, reasoning ate them) — 0.10.1 gives 300, re-asks blanks, and stored choices carry `v: 2`.
+ Then the party could not file through the open door (each follower walked a straight line into the
+ frame) and drifted into trap and threshold questions. **Exploring sense (harness):** followers walk
+ the leader's actual trail in single file to their slot; act only when named or after the leader
+ has stood 3 turns; the leader gets explicit priorities (walk through, open, pick/force, search
+ once) and a reminder after 4 still turns. A SIGTERM stop failed to restore because Playwright closes
+ its browser on signals — the expedition now launches Chromium with `handleSIGTERM/SIGINT/SIGHUP:
+ false`.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
