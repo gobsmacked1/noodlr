@@ -729,9 +729,15 @@ find in commit history, the changelog, or a backup of another module.
  own A* over the scene grid with Foundry's move-collision test per step. Stage 1 built (tools,
  unreleased): `src/party/grid.ts` (routes, Dijkstra maps, no diagonal corner cutting),
  `explore.ts` (frontiers, `pickFrontier` pulled toward a heading, `marchingSlots`), `roles.ts`
- (lock-picker, forcer, searcher, talker). Stage 2 to come: runtime in each player's client (seen set
- from the token's vision, the leader's step loop: contact → door → frontier → search, followers on
- the socket-shared trail), then the harness drives it and the model only speaks.
+ (lock-picker, forcer, searcher, talker). **Stage 2 released as tools 0.11.0** (`api.party`:
+ `leaderStep({heading, tokenId?})` → contact / walk / door / search / done; `followTrail(trail,
+ slot, tokenId?)`; `goTo`; `doorState`; `skipDoor`; `reset`; `roles(tokenIds)`): seen squares =
+ unbroken sight within 12 squares, a contact needs `visible` plus a sight line (a GM client shows
+ every token), goals scored by steps − 1.5 × progress toward the heading, walks ≤ 6 squares ending
+ on a free square, never outside `sceneRect`; nothing runs on its own. The harness's expedition now
+ drives it (leader steps, followers keep places, a door goes leader-open → lock-picker → forcer →
+ skip, searches by the best Perception, non-hostile contacts hailed by the best talker in a
+ model-written line) — the model no longer steers. Not yet run live.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
