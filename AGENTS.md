@@ -717,6 +717,21 @@ find in commit history, the changelog, or a backup of another module.
  once) and a reminder after 4 still turns. A SIGTERM stop failed to restore because Playwright closes
  its browser on signals — the expedition now launches Chromium with `handleSIGTERM/SIGINT/SIGHUP:
  false`.
+ **Exploration by technique, not by the model (user, 2026-12-22, after a fourth run of random walks,
+ unasked checks, PCs leaving the scene and ignored requests):** a deterministic party controller in
+ **noodlr-tools-dnd5e** (user chose product over harness: reusable for hirelings, companions and NPC
+ patrols, and "follow the leader" for human players), clean-room from published techniques — Brogue
+ CE's Dijkstra maps (following, regrouping), Dungeon Crawl Stone Soup's auto-explore (nearest
+ frontier, stop when something interesting is in view), the Angband Borg's door handling (search only
+ when nothing is left to explore), GemRB's party formations. All GPL/AGPL: no code copied, technique
+ only. The model only talks and picks between branches. **Foundry 14's `Token#findMovementPath`
+ does not route around obstacles** (measured: one straight segment, cut short), so routes are our
+ own A* over the scene grid with Foundry's move-collision test per step. Stage 1 built (tools,
+ unreleased): `src/party/grid.ts` (routes, Dijkstra maps, no diagonal corner cutting),
+ `explore.ts` (frontiers, `pickFrontier` pulled toward a heading, `marchingSlots`), `roles.ts`
+ (lock-picker, forcer, searcher, talker). Stage 2 to come: runtime in each player's client (seen set
+ from the token's vision, the leader's step loop: contact → door → frontier → search, followers on
+ the socket-shared trail), then the harness drives it and the model only speaks.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
