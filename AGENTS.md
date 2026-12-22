@@ -675,6 +675,18 @@ find in commit history, the changelog, or a backup of another module.
  the west"). Built: `noodlr-playtest/expedition.mjs` (shares `fightLoop`, `setupFight({place:false,
  autopilot:true})`, `collectAndRestore` with door states and `undoAll`). Staging Area: PCs start
  around column 40, hostiles around column 11, six doors (two secret, two locked).
+ **First expedition (2026-12-22, user watching; stopped by hand):** door DCs were in place (13 on all
+ six: highest proficiency +3; tools' flag, Lock & Key pick/break, Perceptive PPDC/APDC on the
+ secrets). The party chatted, then the Fighter walked "4 west" into the wall at column 34 — the
+ wall holding every door (a closed one 5 squares north, a secret one 2 south) — and the party stood
+ there asking "what stops me?"; Polly said "nothing obvious". Causes: the player models got no walls
+ (only creatures, named regions, doors), and noodlr's briefing said only "stopping short" (a fully
+ blocked walk fires no `moveToken` at all). Fixed: noodlr 0.18.6 lists walls/doors within 3 squares
+ per direction ("close by: a wall right beside it to the west; a closed door 2.5 squares to the
+ north") and what stopped a walk (`firstBlock` toward `movement.destination`); the harness tells
+ each player "the way around you" in 8 directions; followers speak less; `kill`/Ctrl+C now restores
+ before exiting (the hand stop left PCs at column 34 and the autopilot on — reset by
+ `probes/reset-after-expedition.js`).
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
