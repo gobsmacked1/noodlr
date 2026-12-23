@@ -26,13 +26,35 @@ export function isSameTurn(combat: any, round: number, combatantId: string): boo
   return Boolean(combat?.started) && combat.round === round && combat.combatant?.id === combatantId;
 }
 
-/** Whose turn it is, as last announced by a turn change. */
+/**
+ * Whose turn it is, noted the moment a real turn change arrives. Not from `combatTurnChange`: on the
+ * primary GM Foundry calls that only after its end-of-turn work, and by then a combatant update sent
+ * just before the turn moved on may have put the old turn back (the Goblin Hexer played twice,
+ * 2026-12-23).
+ */
 interface Acting {
   combatId: string;
   round: number;
   combatantId: string;
 }
 let acting: Acting | null = null;
+
+function noteTurn(combat: any): void {
+  acting =
+    combat?.started && combat.combatant
+      ? { combatId: combat.id, round: combat.round, combatantId: combat.combatant.id }
+      : null;
+}
+
+/** Whether `was` still says whose turn it is in this combat: same round, still in the fight. */
+export function stillActing(combat: any, was: Acting | null): boolean {
+  return Boolean(
+    was &&
+    combat?.id === was.combatId &&
+    combat.round === was.round &&
+    [...(combat.turns ?? [])].some((c: any) => c.id === was.combatantId),
+  );
+}
 
 /**
  * The turn number that gives the turn back to whoever was acting, or null when nothing slipped.
@@ -56,7 +78,8 @@ async function keepTurn(combatId: string): Promise<void> {
   log(
     `unattended combat: the order changed; the turn stays with ${combat.turns[turn]?.name} (it had passed to ${combat.combatant?.name})`,
   );
-  await combat.update({ turn }, { turnEvents: false });
+  // diff: false, as core does: the server may hold this very number while the clients slipped.
+  await combat.update({ turn }, { turnEvents: false, diff: false });
 }
 
 let keeping: ReturnType<typeof setTimeout> | null = null;
@@ -198,12 +221,10 @@ async function onTurn(combat: any): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
   cancelOffer();
-  acting =
-    combat?.started && combat.combatant
-      ? { combatId: combat.id, round: combat.round, combatantId: combat.combatant.id }
-      : null;
+  if (!stillActing(combat, acting)) noteTurn(combat);
   if (!unattended() || !combat?.started) return;
   try {
+    await keepTurn(combat.id);
     if (await endIfWon(combat)) return;
     const now = (game as any).combats?.get(combat.id);
     const current = now?.combatant;
@@ -266,6 +287,10 @@ export function initCombatRunner(): void {
       joinedRound.delete(c.id);
     }
     contact.delete(combat?.id);
+  });
+  Hooks.on("updateCombat", (combat: any, changes: any, options: any) => {
+    if (("turn" in changes || "round" in changes) && options?.turnEvents !== false)
+      noteTurn(combat);
   });
   Hooks.on("combatTurnChange", (combat: any) => void onTurn(combat));
   // The last human GM left mid-fight: play (or time out) the turn that is already under way.

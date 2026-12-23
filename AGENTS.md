@@ -854,7 +854,22 @@ find in commit history, the changelog, or a backup of another module.
  undo dialog for players): `letOutsidersMove` re-registers its handler behind that test. tools: neutral
  NPCs back away on their turn without a model call; `rally.ts` (bot in charge) dashes hostile outsiders
  within 120 ft to the fight every 6 s, hiding ones stay. Checked live with
- `scripts/build-zone-probe.mjs`; not yet in a full playtest. The Worg is 2 squares wide.
+ `scripts/build-zone-probe.mjs`, and in the ninth run. The Worg is 2 squares wide.
+ **Ninth controller run (2026-12-23, noodlr 0.19.0 + tools 0.13.0): the fight's area held live.** The
+ Captain (63 ft) and the Wizard joined on entering it, `keepTurn` gave a slipped turn back, and the
+ fight ended with the neutral Guard and Badger and the friendly Flumph alive (`fightOver` counts
+ hostiles only). But it ended by mercy: three PCs were out of sight, which counted as standing down, and
+ the goblins stripped them from another room. noodlr 0.19.1 / tools 0.13.1: (1) mercy also needs every
+ standing PC face to face (`facesParty`: perceived, no wall); (2) flee / surrender / mercy only for
+ hostile creatures; (3) neutral ones dodge when someone is adjacent (backing off drew the Worg's
+ opportunity attack) and decline yes/no attack prompts; (4) a dash with nobody in view goes to the
+ nearest foe in the fight; (5) `runForEdge` / `canGetAway` (`party/battle.ts`, live probe
+ `scripts/build-flee-probe.mjs`): routed flight, not offered without a way out, cornered = choose again;
+ (6) the Hexer played twice: a Combatant update carries `combatTurn` from its sender and is applied with
+ no turn event, so one sent just before `nextTurn` lands puts the old turn back; and on the active GM
+ `combatTurnChange` fires only after awaited end-of-turn work. `acting` is now noted in `updateCombat`,
+ and `keepTurn` updates with `diff: false`. (7) "impossible move?" now measures along the waypoints.
+ Harness: PCs list party members out of view and go to a fallen friend or the fighting.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on

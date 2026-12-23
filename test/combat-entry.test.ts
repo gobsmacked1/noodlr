@@ -41,7 +41,7 @@ g.canvas = {
 const { detects, perceptionModes, ORDINARY_EYES } = await import("../src/combat/entry");
 const { attackReport, drawnIn } = await import("../src/combat/attack-relay");
 const { heldByFight, inZone } = await import("../src/combat/zone");
-const { fightOver, isSameTurn, isStalemate, staysInFight, turnToRestore } =
+const { fightOver, isSameTurn, isStalemate, staysInFight, stillActing, turnToRestore } =
   await import("../src/combat/runner");
 const { joiners, latecomers } = await import("../src/combat/entry");
 
@@ -64,6 +64,15 @@ test("creatures joining mid-turn do not take the turn from whoever is acting", (
   assert.equal(turnToRestore({ ...c, turns: [warrior] }, was), null, "it left the fight");
   assert.equal(turnToRestore({ ...c, id: "other" }, was), null);
   assert.equal(turnToRestore(c, null), null);
+});
+
+test("whose turn it is stands until the round moves on or the creature leaves", () => {
+  const c = { id: "c", round: 2, turns: [{ id: "hexer" }, { id: "boss" }] };
+  const was = { combatId: "c", round: 2, combatantId: "boss" };
+  assert.equal(stillActing(c, was), true);
+  assert.equal(stillActing({ ...c, round: 3 }, was), false);
+  assert.equal(stillActing({ ...c, turns: [{ id: "hexer" }] }, was), false);
+  assert.equal(stillActing(c, null), false);
 });
 
 test("whoever comes into a fight's area joins; one who left it only by meeting an enemy", () => {

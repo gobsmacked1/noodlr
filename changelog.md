@@ -2,6 +2,11 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.19.1
+
+- **No creature plays its turn twice.** A change to the turn order arriving just as a turn ended could
+  put the turn back on the creature that had finished; the turn now goes on to the next one.
+
 ## 0.19.0
 
 - **Initiative is rolled at once for everyone within 60 feet of where a fight breaks out**: hostile,
