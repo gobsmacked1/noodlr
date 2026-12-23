@@ -118,22 +118,28 @@ function placeables(scene: any): { npcs: any[]; pcs: any[] } {
   };
 }
 
-/** No sight-blocking wall between two tokens' centres (true when the backend is unavailable). */
-function clearSight(a: any, b: any): boolean {
-  const backend = (globalThis as any).CONFIG?.Canvas?.polygonBackends?.sight;
+/** No wall of this kind between two tokens' centres (true when the backend is unavailable). */
+function clear(a: any, b: any, type: "sight" | "move"): boolean {
+  const backend = (globalThis as any).CONFIG?.Canvas?.polygonBackends?.[type];
   if (!backend?.testCollision || !a?.center || !b?.center) return true;
   try {
-    return !backend.testCollision(a.center, b.center, { type: "sight", mode: "any" });
+    return !backend.testCollision(a.center, b.center, { type, mode: "any" });
   } catch {
     return true;
   }
 }
 
+const clearSight = (a: any, b: any): boolean => clear(a, b, "sight");
+
+/** Nothing between them at all: neither side is behind a wall, window, closed door or invisible wall. */
+const clearWay = (a: any, b: any): boolean => clear(a, b, "move") && clearSight(a, b);
+
 /**
- * Every (hostile NPC, character) pair where the NPC perceives the character with a sight line, as
- * documents. Detection alone started a fight through a wall (Vision 5e's hearing passes walls; the
- * Worg "spotted" a cleric it could not see): a fight starts when the two sides meet (user,
- * 2026-12-22).
+ * Every (hostile NPC, character) pair that has met: the NPC perceives the character and nothing
+ * stands between them, as documents. A fight starts when the two sides meet (user, 2026-12-22).
+ * Detection alone started one through a wall (Vision 5e's hearing); a sight line alone started one
+ * through an invisible wall, where nobody could reach anybody. An attack through a window still
+ * starts one (attack-relay.ts).
  */
 export function sightings(scene: any): { npc: any; pc: any }[] {
   const { npcs, pcs } = placeables(scene);
@@ -141,11 +147,17 @@ export function sightings(scene: any): { npc: any; pc: any }[] {
   const out: { npc: any; pc: any }[] = [];
   for (const npc of npcs) {
     for (const pc of pcs) {
-      if (clearSight(npc, pc) && detects(npc, pc, sources))
+      if (clearWay(npc, pc) && detects(npc, pc, sources))
         out.push({ npc: npc.document, pc: pc.document });
     }
   }
   return out;
+}
+
+/** Whether any hostile on the scene stands with a clear way to a character. */
+export function sidesInContact(scene: any): boolean {
+  const { npcs, pcs } = placeables(scene);
+  return npcs.some((n) => pcs.some((p) => clearWay(n, p)));
 }
 
 /** Hostile NPC documents on the scene that no character perceives. */
@@ -296,6 +308,11 @@ export function initCombatEntry(): void {
       schedule();
     }
   });
+  // A door opening (or a wall going) can be the moment the two sides meet.
+  Hooks.on("updateWall", (_w: any, changes: any) => {
+    if (["ds", "door", "move", "sight", "c"].some((k) => k in (changes ?? {}))) schedule();
+  });
+  Hooks.on("deleteWall", schedule);
   Hooks.on("createToken", schedule);
   Hooks.on("createActiveEffect", schedule);
   Hooks.on("deleteActiveEffect", schedule);

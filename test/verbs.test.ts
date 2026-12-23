@@ -328,6 +328,36 @@ test("a player's door is within reach and never secret", () => {
   );
 });
 
+test("a player's door in reach can be described: a direction, 'this door', open or closed", () => {
+  const user = g.game.users[1];
+  const at = { x: 1050, y: 1050 };
+  const door = (id: string, c: number[], ds = 0) => ({ id, c, door: 1, ds });
+  const scene = (walls: any[]) => ({
+    grid: { size: 100 },
+    regions: [],
+    notes: [],
+    drawings: [],
+    tokens: [],
+    walls: Object.assign(walls, { get: (id: string) => walls.find((w) => w.id === id) }),
+  });
+  const south = door("s", [1000, 1100, 1100, 1100]);
+  const west = door("w", [1000, 1000, 1000, 1100], 1);
+  const open = (ref: string, walls: any[]) =>
+    resolveDoor(ref, scene(walls), { reachFrom: at, reach: 160, user }).id;
+  assert.equal(open("the door to the south", [south]), "s");
+  assert.equal(open("this door, right in front of me", [south]), "s");
+  assert.equal(
+    open("the door to the south-west", [south]),
+    "s",
+    "one compass point off is the same",
+  );
+  assert.throws(() => open("the door to the north", [south]), VerbError);
+  assert.equal(open("the door to the west", [south, west]), "w");
+  assert.equal(open("the closed door", [south, west]), "s");
+  assert.throws(() => open("this door", [south, west]), VerbError, "two as near: ask which");
+  assert.throws(() => open("the door to the south", []), VerbError);
+});
+
 test("recipients resolve by user or character name; everyone means every player", () => {
   assert.deepEqual(resolveUsers("everyone"), []);
   assert.deepEqual(resolveUsers("Mira"), ["p1"]);

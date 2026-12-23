@@ -8,7 +8,7 @@ import { MODULE_ID, SETTINGS, log, warn } from "../constants";
 import { getAssistantName } from "../chat/assistant";
 import { HOST_TOOK_CHARGE, botInChargeSince, isHostedBot } from "../host/bot";
 import { cancelOffer, offerTurn, turnController } from "./controllers";
-import { isHostile, unperceivedHostiles } from "./entry";
+import { isHostile, sidesInContact, unperceivedHostiles } from "./entry";
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -29,6 +29,50 @@ const actedRound = new Map<string, number>();
 const joinedRound = new Map<string, number>();
 /** Combats being ended right now, so two paths never end the same one twice. */
 const ending = new Set<string>();
+
+/** Full rounds without contact after which an unattended fight is called off. */
+export const STALEMATE_ROUNDS = 3;
+/** Combat id → the last round with contact, and everyone's hit points as last seen. */
+const contact = new Map<string, { round: number; vitals: string }>();
+
+/** Whether a fight has gone too long with nobody able to reach anybody and nobody hurt. */
+export function isStalemate(lastContact: number, round: number): boolean {
+  return round - lastContact >= STALEMATE_ROUNDS;
+}
+
+/**
+ * Everyone's primary resource (the system's own token-bar attribute: hit points in dnd5e), as one
+ * string. It changing means someone was hurt or healed, by whatever means.
+ */
+function vitalsOf(combat: any): string {
+  const path = String((game as any).system?.primaryTokenAttribute ?? "");
+  return [...(combat.combatants ?? [])]
+    .map((c: any) => {
+      const v = path ? foundry.utils.getProperty(c.actor?.system ?? {}, path) : null;
+      return `${c.id}:${(v as any)?.value ?? v ?? ""}`;
+    })
+    .sort()
+    .join("|");
+}
+
+/**
+ * Whether this fight should be called off: for three full rounds no hostile has had a clear way to a
+ * character and nobody's hit points have changed. Every NPC turn a controller plays counts as acting,
+ * so `dropUnperceived` never empties such a fight; one ran its turns down across a wall, with every
+ * line read aloud (user, 2026-12-22). A duel through a window goes on while it draws blood.
+ */
+function stalemated(combat: any): boolean {
+  const scene = combat?.scene;
+  if (!scene || (canvas as any)?.scene?.id !== scene.id) return false;
+  const round = Number(combat.round) || 0;
+  const vitals = vitalsOf(combat);
+  const last = contact.get(combat.id);
+  if (!last || last.vitals !== vitals || sidesInContact(scene)) {
+    contact.set(combat.id, { round, vitals });
+    return false;
+  }
+  return isStalemate(last.round, round);
+}
 
 /**
  * Whether an unperceived combatant leaves the fight: only once it has stayed unseen without acting
@@ -73,13 +117,20 @@ async function endIfWon(combat: any): Promise<boolean> {
   if (ending.has(combat.id)) return true;
   await dropUnperceived(combat);
   const live = (game as any).combats?.get(combat.id);
-  if (!live || !fightOver([...(live.combatants ?? [])])) return false;
+  if (!live) return false;
+  const won = fightOver([...(live.combatants ?? [])]);
+  if (!won && !stalemated(live)) return false;
   if (ending.has(combat.id)) return true;
   ending.add(combat.id);
   try {
-    log("unattended combat: every hostile is defeated; ending the combat");
+    log(
+      won
+        ? "unattended combat: every hostile is defeated; ending the combat"
+        : `unattended combat: nobody could reach anybody for ${STALEMATE_ROUNDS} rounds; ending the combat`,
+    );
+    const text = game.i18n.localize(won ? "NOODLR.Combat.Over" : "NOODLR.Combat.Stalemate");
     await (globalThis as any).ChatMessage.create({
-      content: `<p>${foundry.utils.escapeHTML(game.i18n.localize("NOODLR.Combat.Over"))}</p>`,
+      content: `<p>${foundry.utils.escapeHTML(text)}</p>`,
       speaker: { alias: getAssistantName() },
       flags: { [MODULE_ID]: { combatEntry: true } },
     });
@@ -150,7 +201,11 @@ export function initCombatRunner(): void {
   if (!isHostedBot()) return;
   Hooks.on("combatStart", (combat: any) => void onTurn(combat));
   Hooks.on("deleteCombat", (combat: any) => {
-    for (const c of combat?.combatants ?? []) actedRound.delete(c.id);
+    for (const c of combat?.combatants ?? []) {
+      actedRound.delete(c.id);
+      joinedRound.delete(c.id);
+    }
+    contact.delete(combat?.id);
   });
   Hooks.on("combatTurnChange", (combat: any) => void onTurn(combat));
   // The last human GM left mid-fight: play (or time out) the turn that is already under way.

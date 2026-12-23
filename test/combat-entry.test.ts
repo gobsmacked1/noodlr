@@ -40,7 +40,14 @@ g.canvas = {
 
 const { detects, perceptionModes, ORDINARY_EYES } = await import("../src/combat/entry");
 const { attackReport } = await import("../src/combat/attack-relay");
-const { fightOver, staysInFight } = await import("../src/combat/runner");
+const { fightOver, isStalemate, staysInFight } = await import("../src/combat/runner");
+
+test("a fight without contact is called off after three full rounds", () => {
+  assert.equal(isStalemate(1, 1), false);
+  assert.equal(isStalemate(1, 3), false);
+  assert.equal(isStalemate(1, 4), true);
+  assert.equal(isStalemate(4, 5), false, "contact in round 4 starts the count again");
+});
 
 test("a hidden NPC that acted lately is lurking, not gone; one idle and unseen a full round leaves", () => {
   assert.equal(staysInFight(3, 3), true, "acted this round (it hid during its turn)");

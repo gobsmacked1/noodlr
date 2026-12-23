@@ -57,7 +57,7 @@ Available actions:`;
 const PLAYER_RULES = `# Actions the asking player's character can take
 When the player clearly says their own character does one of these things, carry it out with an action line, alone on its own line, exactly:
 @@NOODLR ACT {"verb":"open_door","door":"Gatehouse"}
-The game checks ownership, reach and locks before anything happens and adds the outcome under your reply, so describe the attempt, not its result. Only these actions exist; anything else the character tries is described, not carried out. Never act for another player's character.
+The game checks ownership, reach and locks before anything happens and adds the outcome under your reply, so describe the attempt, not its result. An action described below as a check (searching for hidden doors, picking a lock) makes that roll itself: use the action, and never ask the player to roll for it. Only these actions exist; anything else the character tries is described, not carried out. Never act for another player's character.
 Available actions:`;
 
 /** The manifest for one request, or null when no verb is available to this audience. */

@@ -2,6 +2,23 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.10
+
+- **A fight needs a clear way between the two sides.** Combat entry now starts a fight only when the
+  hostile creature perceives the character and nothing at all stands between them: no wall, closed
+  door, window or invisible wall. 0.18.9 asked only for a sight line, and a Worg saw the party
+  through an invisible wall that neither could cross. Opening the door between them now counts as
+  the moment they meet. Attacking through a window still starts a fight.
+- **An unattended fight nobody can fight breaks off.** After three full rounds in which no hostile
+  had a clear way to a character and nobody's hit points changed, the combat ends with one line in
+  chat. 0.18.9's version of this never took effect while noodlr-tools-dnd5e was playing the
+  creatures' turns.
+- **"I open the door to the south" works.** Opening or closing a door by describing it (a direction,
+  "this door", "the closed door") failed unless a named place stood next to it, with a reply about
+  where you can be walked to.
+- **Polly searches and picks locks instead of asking for the roll.** Actions that make their own
+  check are used directly.
+
 ## 0.18.9
 
 - **A fight starts when the two sides meet, and ends when they part.** Combat entry now needs a

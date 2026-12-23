@@ -331,6 +331,7 @@
   "NOODLR.Combat.Ambush": "{pc} strikes first!",
   "NOODLR.Combat.RollInitiative": "Roll for initiative!",
   "NOODLR.Combat.Over": "The fight is over.",
+  "NOODLR.Combat.Stalemate": "Neither side can reach the other. The fight breaks off.",
   "NOODLR.Behavior.Describe.Label": "Noodlr: describe on entry",
   "NOODLR.Behavior.Describe.FIELDS.note.label": "What is here",
   "NOODLR.Behavior.Describe.FIELDS.note.hint": "Your private note about this place. When a player's character walks in while no Gamemaster is online, Noodlr narrates what the character notices, drawing on it.",

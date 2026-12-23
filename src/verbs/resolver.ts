@@ -492,8 +492,19 @@ export function resolveDoor(
   const g = gridSize(s);
   if (opts.reachFrom) {
     const from = opts.reachFrom;
-    const anchor = ref ? resolvePlace(ref, s, opts.user) : null;
     const reachable = doors.filter((w: any) => segmentDistance(from, w.c) <= (opts.reach ?? g));
+    let anchor: Place | null = null;
+    if (ref) {
+      try {
+        anchor = resolvePlace(ref, s, opts.user);
+      } catch (err) {
+        if (!(err instanceof VerbError)) throw err;
+        // Not a named place: "the door to the south", "this door", "the closed door" describe the
+        // door itself, among those within reach.
+        if (!reachable.length) throw new VerbError("No door there.", miss);
+        return doorInReachByWords(ref, reachable, from, g);
+      }
+    }
     const near = anchor ?? from;
     return nearest(
       "door",
@@ -534,6 +545,41 @@ export function compassFrom(from: { x: number; y: number }, to: { x: number; y: 
   return COMPASS[Math.round(a / 45) % 8];
 }
 
+/**
+ * The door a player's words describe, among those within reach. With only one there, a compass word
+ * may be one point off (a door beside the character's corner is "south" to one and "south-west" to
+ * another), but never point elsewhere.
+ */
+function doorInReachByWords(
+  text: string,
+  doors: any[],
+  from: { x: number; y: number },
+  g: number,
+): any {
+  const spots: DoorSpot[] = doors.map((w: any) => ({
+    id: String(w.id),
+    mid: { x: (w.c[0] + w.c[2]) / 2, y: (w.c[1] + w.c[3]) / 2 },
+    open: Number(w.ds) === 1,
+  }));
+  if (spots.length === 1) {
+    const said = compassWord(text);
+    const off = said
+      ? Math.abs(COMPASS.indexOf(said) - COMPASS.indexOf(compassFrom(from, spots[0].mid)))
+      : 0;
+    if (Math.min(off, 8 - off) <= 1) return doors[0];
+  }
+  const id = pickDoorByWords(text, spots, from, g).id;
+  return doors.find((w: any) => String(w.id) === id);
+}
+
+/** The compass word in a phrase ("the door to the south west" → "south-west"), if there is one. */
+function compassWord(text: string): string | undefined {
+  const t = text.toLowerCase().replace(/(north|south)\s*(east|west)/g, "$1-$2");
+  return [...COMPASS]
+    .sort((a, b) => b.length - a.length)
+    .find((c) => new RegExp(`(?<!-)\\b${c}\\b(?!-)`).test(t));
+}
+
 export interface DoorSpot {
   id: string;
   mid: { x: number; y: number };
@@ -552,10 +598,8 @@ export function pickDoorByWords(
   from: { x: number; y: number },
   g: number,
 ): DoorSpot {
-  const t = text.toLowerCase().replace(/(north|south)\s*(east|west)/g, "$1-$2");
-  const dir = [...COMPASS]
-    .sort((a, b) => b.length - a.length)
-    .find((c) => new RegExp(`(?<!-)\\b${c}\\b(?!-)`).test(t));
+  const t = text.toLowerCase();
+  const dir = compassWord(text);
   let pool = doors.map((d) => ({ d, dist: Math.hypot(d.mid.x - from.x, d.mid.y - from.y) }));
   if (dir) pool = pool.filter((p) => compassFrom(from, p.d.mid) === dir);
   if (/\bopen\b/.test(t)) pool = pool.filter((p) => p.d.open);
