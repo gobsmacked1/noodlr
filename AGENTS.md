@@ -801,6 +801,15 @@ find in commit history, the changelog, or a backup of another module.
  `nearestFree`, `settleOnGrid`, `gapFt` (the "out of reach after its move" holds), battle walks — and
  a failed goal is retried 3 times with shorter steps, around strangers, then looked at twice more
  (`blocked` + `why`). Not yet run live: 0.18.11's first-turn fix and reinforcements.
+ **Sixth controller run (2026-12-23): void, the bot was off.** The user's maintenance switch
+ (`noodlr-maint on`, 2026-12-22 23:24) kept `noodlr-gm` down across the nightly reboot, so the
+ user's Spectator login was the only GM and became `activeGM`: noodlr's primary-GM work and Midi's
+ rolls for the NPCs (`preferredActiveGM()` = `activeGM`) ran in that browser, no NPC took a turn
+ (tools plays turns only for the hosted bot in charge) and each ran out its two minutes. The
+ Spectators setting only stops the *bot* from yielding; with no bot online a spectator is the GM.
+ The harness had accepted any `activeGM` but GMTest: it now requires the bot by name
+ (`PLAYTEST_BOT_NAME`, default Noodlr; `requireBot` before any setup, `waitForBot`, and `fightLoop`
+ stops when the bot is gone 45 s). Before a run: `noodlr-maint status`; the switch is the user's.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
