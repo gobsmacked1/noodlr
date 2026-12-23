@@ -777,8 +777,21 @@ find in commit history, the changelog, or a backup of another module.
  so that door is impassable for anyone, open or not. They predate tools' door DCs (none carries our
  flag). Removing them opens no hole (doors shut: 688 squares walkable and 928 visible either way)
  and gives a route to four of five hostiles (the Hexer stands outside `sceneRect`). Probes:
- `west-door.js`, `perceptive-orphans.js`, `perceptive-orphans-holes.js`. Open: combat
- moves (NPC turns in tools, PCs in the harness) are still straight lines, not `party/grid.ts` routes.
+ `west-door.js`, `perceptive-orphans.js`, `perceptive-orphans-holes.js`. **The 45 were deleted with
+ the user's approval (2026-12-22)**; backup `noodlr-playtest/backups/`, `probes/orphans-restore.js`
+ puts them back.
+ **Fourth controller run (2026-12-23 UTC, noodlr 0.18.10 + tools 0.11.2): the first real one.** The
+ party crossed the building, opened the west door and met the hostiles there; the fight started only
+ then (Fighter 59 → 19, Worg 26 → 17, all restored). Found: (1) **the first NPC turn never advanced**
+ (115 s, ended by the table's turn timer; the two expedition fights before it the same): `runner.ts`
+ compared `combat.turn`, which shifts when players roll initiative mid-turn — 0.18.11 `isSameTurn`
+ compares round + combatant id; (2) straight-line walks left three of four PCs behind the Fighter in
+ the doorway — tools 0.12.0 `party/field.ts` (pure) + `party/battle.ts` (`groundOf`, `feetToStrike`,
+ `walkToStrike`, `walkAway`, `battleWalk`): BFS over the whole canvas, foes bar the way, allies can
+ be passed, stops on free squares inside `sceneRect`; the menu's `walkFt` per option decides reach
+ (melee ignores cover rated from the start square); (3) hostiles who had not met a PC at the start
+ never joined — 0.18.11 `reinforce()` (`join_combat` in the ledger). Checked live with
+ `scripts/build-battle-probe.mjs`. Still straight lines: `fleeTurn` and idle walks.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
