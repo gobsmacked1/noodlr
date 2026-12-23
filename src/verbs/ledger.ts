@@ -144,7 +144,24 @@ async function fromUuidAsync(uuid: string): Promise<any> {
   return (globalThis as any).fromUuid?.(uuid) ?? null;
 }
 
-async function applyUndo(op: UndoOp): Promise<void> {
+/**
+ * The step that gives a recreated token's own actor its hit points back (the system's primary token
+ * attribute, whole): a system may roll new ones for every token it creates. Null for a linked actor,
+ * whose values never left. List it before the token's "create" step: steps run last-first.
+ */
+export function vitalsUndo(token: any): UndoOp | null {
+  const path = String((game as any).system?.primaryTokenAttribute ?? "");
+  const actor = token?.actor;
+  if (!path || !actor?.uuid || token.actorLink) return null;
+  const value = path
+    .split(".")
+    .reduce((o: any, k: string) => o?.[k], actor._source?.system ?? actor.system);
+  if (value === undefined || value === null) return null;
+  const data = JSON.parse(JSON.stringify(value));
+  return { op: "update", uuid: String(actor.uuid), data: { [`system.${path}`]: data } };
+}
+
+export async function applyUndo(op: UndoOp): Promise<void> {
   switch (op.op) {
     case "update": {
       const doc = await fromUuidAsync(op.uuid);
@@ -161,6 +178,9 @@ async function applyUndo(op: UndoOp): Promise<void> {
     }
     case "create": {
       const parent = op.parentUuid ? await fromUuidAsync(op.parentUuid) : null;
+      // A place in a fight that has ended since: nothing to go back to, and no reason to leave the
+      // rest of the action standing.
+      if (op.documentName === "Combatant" && !parent) return;
       if (op.parentUuid && !parent) throw new Error(`${op.parentUuid} no longer exists`);
       const id = String(op.data._id ?? "");
       const collection = parent

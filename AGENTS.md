@@ -812,6 +812,16 @@ find in commit history, the changelog, or a backup of another module.
  stops when the bot is gone 45 s). Before a run: `noodlr-maint status`; the switch is the user's.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
+ **Seventh controller run (2026-12-23, noodlr 0.18.11 + tools 0.12.1, bot in charge): the first
+ complete one.** The party opened the west door and met the hostiles after 6 min; first NPC turn ~5 s
+ (the freeze is fixed), 6 of 6 NPC turns by the model, Worg fled, Hexer died, the bot ended the fight.
+ The restore failed on undoing `npc_flee_escape`: its combat was gone, so the whole undo threw (+12 XP
+ left on each PC), and **dnd5e rolls new hit points for every unlinked NPC token created**
+ (`dnd5e.autoRollNPCHP`; the Worg came back 20/20 instead of 26/26). noodlr 0.18.12 / tools 0.12.2:
+ `vitalsUndo(token)` listed *before* the token's `create` step (steps run last-first), a Combatant
+ whose combat is gone is skipped. Checked live with `probes/repair-escape.js`, which also repaired the
+ world. Harness: three PCs dodged because they saw no enemy; now they dash to the front, and party
+ members are named. Reinforcements seen only in the void run so far.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on

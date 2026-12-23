@@ -2,6 +2,14 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.12
+
+- **Undo gives a removed creature its own hit points back.** dnd5e can be set to roll new hit points
+  for every NPC token that is created, and undoing "remove the goblin" creates its token again: a
+  creature with 26 hit points came back with 20.
+- **Undo no longer stops because a fight is over.** Taking back something that happened in a fight
+  that has ended since skips the creature's place in the turn order and undoes everything else.
+
 ## 0.18.11
 
 - **An unattended fight no longer freezes on its first turn.** While the first creature acts, the

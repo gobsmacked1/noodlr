@@ -10,6 +10,7 @@ import { getTtsEnabled } from "../media/config";
 import { speakForActor } from "../media/creature-voice";
 import { generateSceneImage } from "../media/image";
 import { saveMedia, transcodeImage } from "../media/storage";
+import { vitalsUndo } from "./ledger";
 import { registerVerb } from "./registry";
 import { moveTokenTo, moveUndo } from "./movement";
 import {
@@ -224,10 +225,14 @@ const GM_VERBS: VerbDefinition[] = [
       const scene = requireScene(ctx.scene);
       const doc = resolveToken(str(args.token), scene);
       const data = doc.toObject();
+      const vitals = vitalsUndo(doc);
       await doc.delete();
       return {
         summary: `Removed ${doc.name} from ${scene.name}`,
-        undo: [{ op: "create", documentName: "Token", parentUuid: scene.uuid, data }],
+        undo: [
+          ...(vitals ? [vitals] : []),
+          { op: "create", documentName: "Token", parentUuid: scene.uuid, data },
+        ],
       };
     },
   },
