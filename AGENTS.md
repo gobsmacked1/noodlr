@@ -749,6 +749,24 @@ find in commit history, the changelog, or a backup of another module.
  and the GM is told once an hour; `SpeechBudget` in `media/speech-budget.ts`, checked in `speak` /
  `speakShared`); tools 0.11.1 — no party step while a fight is on; harness — "this door, right in
  front of me", PCs speak at most every third turn and never repeat.
+ **Second controller run (2026-12-23 UTC, noodlr 0.18.9 + tools 0.11.1): same dead fight, and two of
+ the diagnoses above were wrong.** Measured with `probes/sight-vs-walk.js`: (1) the Worg saw the
+ party through an **invisible wall** (`move` 20, `sight` 0; the long one at column 18 south of the
+ building), so a sight line is not "meeting"; with every door shut the party can walk to no hostile,
+ yet each hostile sees some of its squares. noodlr 0.18.10: `sightings()` needs `clearWay` (no move
+ *or* sight wall) plus `detects`; `updateWall` / `deleteWall` re-check (an opened door is the meeting;
+ it was never watched before); an attack through a window still starts a fight (attack-relay).
+ (2) 0.18.9's "drop the unseen" can never fire while a turn controller plays NPC turns (each played
+ turn counts as acting): 0.18.10 adds a **stalemate** rule in `runner.ts` — 3 full rounds with no
+ hostile having a clear way to a PC and no change in anyone's `game.system.primaryTokenAttribute`
+ (hit points) ends the combat. (3) Polly never "walked" the Fighter: she called `open_door` with
+ "the door to the south", and `resolveDoor` looked that up as a *place* and failed with the walking
+ hint; now words describe a door within reach (`doorInReachByWords`). The player manifest says an
+ action that is a check makes its own roll. Harness: one hail per meeting, the talker walks up and
+ targets first (contact is at ≤ 10 squares, NPCs answer within 6: nobody had ever replied); walk
+ and door cells are logged; start it from `/opt/noodlr-playtest`, not a script in `/tmp` (the
+ nightly reboot wipes it), and never `pgrep -f` a pattern in the same command line. Open: combat
+ moves (NPC turns in tools, PCs in the harness) are still straight lines, not `party/grid.ts` routes.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
