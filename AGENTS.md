@@ -792,6 +792,15 @@ find in commit history, the changelog, or a backup of another module.
  (melee ignores cover rated from the start square); (3) hostiles who had not met a PC at the start
  never joined — 0.18.11 `reinforce()` (`join_combat` in the ledger). Checked live with
  `scripts/build-battle-probe.mjs`. Still straight lines: `fleeTurn` and idle walks.
+ **Fifth controller run (2026-12-23 UTC, noodlr 0.18.11 + tools 0.12.0): never met the hostiles.** The
+ leader reached the west door's square and turned away. Cause (reproduced from his player's client,
+ `noodlr-playtest/west-step.mjs`): **while a token slides, `TokenDocument` x/y and the placeable's
+ `center` lag behind `_source`**; read mid-slide, he was "one step short", the step moved him nowhere,
+ and a door was written off after one failed walk. A GM-side probe never showed it. Tools 0.12.1:
+ `reach.ts` `stands(t)` (from `_source`) is the only way to ask where a token is — `cellOf`,
+ `nearestFree`, `settleOnGrid`, `gapFt` (the "out of reach after its move" holds), battle walks — and
+ a failed goal is retried 3 times with shorter steps, around strangers, then looked at twice more
+ (`blocked` + `why`). Not yet run live: 0.18.11's first-turn fix and reinforcements.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
