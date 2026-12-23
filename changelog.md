@@ -2,6 +2,12 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.13
+
+- **A creature keeps its turn when others join the fight.** Goblins joining while the players rolled
+  initiative could take the turn from the creature that was acting; nobody then played it, and the
+  table waited two minutes. With no GM online the turn now goes back to whoever was acting.
+
 ## 0.18.12
 
 - **Undo gives a removed creature its own hit points back.** dnd5e can be set to roll new hit points

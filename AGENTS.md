@@ -822,6 +822,23 @@ find in commit history, the changelog, or a backup of another module.
  whose combat is gone is skipped. Checked live with `probes/repair-escape.js`, which also repaired the
  world. Harness: three PCs dodged because they saw no enemy; now they dash to the front, and party
  members are named. Reinforcements seen only in the void run so far.
+ **Eighth controller run (2026-12-23, noodlr 0.18.12 + tools 0.12.2): every check passed, a hard fight**
+ (met after 12 min, 8 rounds, 34 of 34 NPC turns by the model, Boss, Captain and Warrior joined as
+ reinforcements, Fighter and Cleric down, Boss and Worg dead, all restored). Under the pass marks:
+ (1) the reinforcements took the turn from the Hexer mid-turn: core keeps the turn on the acting creature
+ (`Combatant._preUpdateOperation`, `combatTurn`), but computes it on the client that rolled, so rolls at
+ the same moment overwrite it, with no `combatTurnChange` (113 s until the table's turn timer). noodlr
+ 0.18.13 `turnToRestore` / `keepTurn` give it back. (2) **At 0 HP a creature here has no `unconscious` or
+ `incapacitated` status (Midi `addDead` is "none"), so dnd5e's movement automation ("full") lets a
+ fallen creature bar the way** (`canvas.tokens.isOccupiedGridSpaceBlocking`): NPC walks through the
+ doorway were refused in 6-24 ms. tools 0.12.3 plans with dnd5e's own test, exempts the fallen (RAW) and
+ moves with `constrainOptions: {ignoreTokens: true}`; checked live with `scripts/build-battle-probe.mjs`.
+ (3) Stat-block "Melee or Ranged" attacks (natural weapon, `thrown` mode) are now offered at range
+ through Midi `workflowOptions.attackMode`; real thrown weapons are not. (4) `summon` activities wait
+ for a hand to place the token: not offered. (5) Yes/No automation prompts on the bot (Gambit's
+ Opportunity Attack) go to the NPC model. The host's journal drops a line repeated within 10 min, so
+ "holds the attack" shows once: read turn times too. Open: a fight starts before the players have
+ rolled, so one who rolls higher than the first creature loses round 1 (the Rogue did).
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on

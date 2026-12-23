@@ -26,6 +26,50 @@ export function isSameTurn(combat: any, round: number, combatantId: string): boo
   return Boolean(combat?.started) && combat.round === round && combat.combatant?.id === combatantId;
 }
 
+/** Whose turn it is, as last announced by a turn change. */
+interface Acting {
+  combatId: string;
+  round: number;
+  combatantId: string;
+}
+let acting: Acting | null = null;
+
+/**
+ * The turn number that gives the turn back to whoever was acting, or null when nothing slipped.
+ * Foundry keeps the turn on the same creature when the order changes, but works that out on the
+ * client that rolled: creatures joining while the players roll moved it to someone else without a
+ * turn change, so nobody played that turn (113 s, 2026-12-23).
+ */
+export function turnToRestore(combat: any, was: Acting | null): number | null {
+  if (!was || !combat?.started || combat.id !== was.combatId || combat.round !== was.round)
+    return null;
+  if (!combat.combatant || combat.combatant.id === was.combatantId) return null;
+  const at = [...(combat.turns ?? [])].findIndex((c: any) => c.id === was.combatantId);
+  return at < 0 ? null : at;
+}
+
+/** Give a slipped turn back (see `turnToRestore`). */
+async function keepTurn(combatId: string): Promise<void> {
+  const combat = (game as any).combats?.get(combatId);
+  const turn = unattended() ? turnToRestore(combat, acting) : null;
+  if (turn === null) return;
+  log(
+    `unattended combat: the order changed; the turn stays with ${combat.turns[turn]?.name} (it had passed to ${combat.combatant?.name})`,
+  );
+  await combat.update({ turn }, { turnEvents: false });
+}
+
+let keeping: ReturnType<typeof setTimeout> | null = null;
+/** A little later, once initiative rolled at the same moment has arrived. */
+function keepTurnSoon(combat: any): void {
+  if (!combat?.id || !unattended()) return;
+  if (keeping) clearTimeout(keeping);
+  keeping = setTimeout(() => {
+    keeping = null;
+    void keepTurn(combat.id).catch((err) => warn("unattended combat: turn not kept:", err));
+  }, 300);
+}
+
 /** No undefeated hostile NPC is left in the combat (all defeated, or none remain). */
 export function fightOver(combatants: any[]): boolean {
   return combatants.filter((c) => c?.isNPC && isHostile(c?.token)).every((c) => c.isDefeated);
@@ -154,6 +198,10 @@ async function onTurn(combat: any): Promise<void> {
   if (timer) clearTimeout(timer);
   timer = null;
   cancelOffer();
+  acting =
+    combat?.started && combat.combatant
+      ? { combatId: combat.id, round: combat.round, combatantId: combat.combatant.id }
+      : null;
   if (!unattended() || !combat?.started) return;
   try {
     if (await endIfWon(combat)) return;
@@ -174,6 +222,7 @@ async function onTurn(combat: any): Promise<void> {
         if (before === undefined) actedRound.delete(current.id);
         else actedRound.set(current.id, before);
       }
+      await keepTurn(combat.id);
       const live = (game as any).combats?.get(combat.id);
       if (!sameTurn(live)) return;
       if (played) {
@@ -202,7 +251,9 @@ async function onTurn(combat: any): Promise<void> {
 }
 
 function onCombatantChange(combatant: any): void {
-  if (unattended()) void endIfWon(combatant?.parent);
+  if (!unattended()) return;
+  keepTurnSoon(combatant?.parent);
+  void endIfWon(combatant?.parent);
 }
 
 /** Call once at `ready`. Does nothing outside the hosted bot's browser. */
@@ -222,6 +273,8 @@ export function initCombatRunner(): void {
     for (const c of (game as any).combats ?? []) if (c.started) void onTurn(c);
   });
   Hooks.on("updateCombatant", onCombatantChange);
+  Hooks.on("createCombatant", (c: any) => keepTurnSoon(c?.parent));
+  Hooks.on("deleteCombatant", (c: any) => keepTurnSoon(c?.parent));
   // A defeat is often only a status effect (core's "dead"), not a combatant update.
   Hooks.on("createActiveEffect", (effect: any) => {
     if (!unattended()) return;

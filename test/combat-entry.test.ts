@@ -40,7 +40,8 @@ g.canvas = {
 
 const { detects, perceptionModes, ORDINARY_EYES } = await import("../src/combat/entry");
 const { attackReport } = await import("../src/combat/attack-relay");
-const { fightOver, isSameTurn, isStalemate, staysInFight } = await import("../src/combat/runner");
+const { fightOver, isSameTurn, isStalemate, staysInFight, turnToRestore } =
+  await import("../src/combat/runner");
 const { latecomers } = await import("../src/combat/entry");
 
 test("a turn is known by who is acting: initiative rolled meanwhile only shifts its number", () => {
@@ -49,6 +50,19 @@ test("a turn is known by who is acting: initiative rolled meanwhile only shifts 
   assert.equal(isSameTurn({ ...c, combatant: { id: "cleric" } }, 1, "worg"), false);
   assert.equal(isSameTurn({ ...c, round: 2 }, 1, "worg"), false);
   assert.equal(isSameTurn(null, 1, "worg"), false, "the combat is gone");
+});
+
+test("creatures joining mid-turn do not take the turn from whoever is acting", () => {
+  const hexer = { id: "hexer" };
+  const warrior = { id: "warrior" };
+  const c = { id: "c", started: true, round: 1, combatant: warrior, turns: [warrior, hexer] };
+  const was = { combatId: "c", round: 1, combatantId: "hexer" };
+  assert.equal(turnToRestore(c, was), 1);
+  assert.equal(turnToRestore({ ...c, combatant: hexer }, was), null, "still its turn");
+  assert.equal(turnToRestore({ ...c, round: 2 }, was), null, "a new round");
+  assert.equal(turnToRestore({ ...c, turns: [warrior] }, was), null, "it left the fight");
+  assert.equal(turnToRestore({ ...c, id: "other" }, was), null);
+  assert.equal(turnToRestore(c, null), null);
 });
 
 test("a hostile meeting a character mid-fight joins once; one already fighting does not", () => {
