@@ -253,6 +253,53 @@ export async function startCombatAround(
   }
 }
 
+/** The hostile creatures among these meetings that are not in the fight yet, each once. */
+export function latecomers(combatantTokenIds: string[], meetings: { npc: any }[]): any[] {
+  const known = new Set(combatantTokenIds);
+  const out = new Map<string, any>();
+  for (const { npc } of meetings) if (!known.has(npc.id)) out.set(npc.id, npc);
+  return [...out.values()];
+}
+
+/**
+ * A hostile creature that comes face to face with a character while a fight is on joins it (the rest
+ * of a goblin band stood by behind a corner while two of them fought, 2026-12-22). It rolls its
+ * initiative; the ledger's Undo takes it out again.
+ */
+async function reinforce(combat: any, meetings: { npc: any; pc: any }[]): Promise<void> {
+  const late = latecomers(
+    [...(combat.combatants ?? [])].map((c: any) => String(c.tokenId)),
+    meetings,
+  );
+  if (!late.length) return;
+  try {
+    const Token = (globalThis as any).CONFIG.Token.documentClass;
+    await Token.createCombatants(late, { combat });
+    const made = [...(combat.combatants ?? [])].filter((c: any) =>
+      late.some((t) => t.id === c.tokenId),
+    );
+    if (!made.length) return;
+    await combat.rollInitiative(made.map((c: any) => c.id));
+    const text = game.i18n.format("NOODLR.Combat.Joins", {
+      names: late.map((t) => t.name).join(", "),
+    });
+    log(`combat entry: ${text}`);
+    await writeLedger(
+      {
+        verb: "join_combat",
+        args: { tokens: late.map((t) => t.id) },
+        by: { id: String(game.user?.id), name: String(game.user?.name) },
+        audience: "gm",
+        source: "combat-entry",
+        summary: text,
+      },
+      made.map((c) => ({ op: "delete", uuid: c.uuid }) as UndoOp),
+    );
+  } catch (err) {
+    warn("combat entry: a creature could not join the fight:", err);
+  }
+}
+
 // --- the perception watcher ----------------------------------------------------------------
 
 /** Pairs already in view, per scene: the baseline a new sighting is measured against. */
@@ -275,7 +322,12 @@ async function check(): Promise<void> {
   const now = sightings(scene);
   const before = seen.get(scene.id) ?? new Set<string>();
   seen.set(scene.id, new Set(now.map(pairKey)));
-  if ((game as any).paused || combatOn(scene)) return;
+  if ((game as any).paused) return;
+  const running = combatOn(scene);
+  if (running) {
+    if (running.started) await reinforce(running, now);
+    return;
+  }
   const fresh = now.filter((p) => !before.has(pairKey(p)));
   if (!fresh.length) return;
   debug("combat entry: new sightings", { pairs: fresh.map(pairKey) });

@@ -2,6 +2,16 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.18.11
+
+- **An unattended fight no longer freezes on its first turn.** While the first creature acts, the
+  players roll initiative, which re-sorts the turn order. Noodlr recognised a turn by its number in
+  that order, took the shift for somebody else's turn, and never moved on: the fight sat still for
+  about two minutes until a turn timer pushed it. A turn is now known by who is acting.
+- **Reinforcements.** A hostile creature that comes face to face with a character while a fight is on
+  joins it and rolls initiative. Before, only those who met the party at the start ever fought. It is
+  in the action ledger, with Undo.
+
 ## 0.18.10
 
 - **A fight needs a clear way between the two sides.** Combat entry now starts a fight only when the

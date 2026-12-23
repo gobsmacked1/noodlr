@@ -40,7 +40,25 @@ g.canvas = {
 
 const { detects, perceptionModes, ORDINARY_EYES } = await import("../src/combat/entry");
 const { attackReport } = await import("../src/combat/attack-relay");
-const { fightOver, isStalemate, staysInFight } = await import("../src/combat/runner");
+const { fightOver, isSameTurn, isStalemate, staysInFight } = await import("../src/combat/runner");
+const { latecomers } = await import("../src/combat/entry");
+
+test("a turn is known by who is acting: initiative rolled meanwhile only shifts its number", () => {
+  const c = { started: true, round: 1, turn: 3, combatant: { id: "worg" } };
+  assert.equal(isSameTurn(c, 1, "worg"), true);
+  assert.equal(isSameTurn({ ...c, combatant: { id: "cleric" } }, 1, "worg"), false);
+  assert.equal(isSameTurn({ ...c, round: 2 }, 1, "worg"), false);
+  assert.equal(isSameTurn(null, 1, "worg"), false, "the combat is gone");
+});
+
+test("a hostile meeting a character mid-fight joins once; one already fighting does not", () => {
+  const m = (id: string) => ({ npc: { id }, pc: { id: "pc" } });
+  assert.deepEqual(
+    latecomers(["worg"], [m("worg"), m("captain"), m("captain")]).map((t) => t.id),
+    ["captain"],
+  );
+  assert.deepEqual(latecomers(["worg"], [m("worg")]), []);
+});
 
 test("a fight without contact is called off after three full rounds", () => {
   assert.equal(isStalemate(1, 1), false);

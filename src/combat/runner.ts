@@ -17,6 +17,15 @@ const unattended = (): boolean =>
   botInChargeSince() !== null &&
   Boolean(game.settings.get(MODULE_ID, SETTINGS.combatRunUnattended));
 
+/**
+ * Whether it is still this combatant's turn in this round. Told by who is acting, never by the turn
+ * number: players roll initiative while the first creature acts, which re-sorts the order and shifts
+ * the number, and the fight then sat still until the table's turn timer (115 s, 2026-12-22).
+ */
+export function isSameTurn(combat: any, round: number, combatantId: string): boolean {
+  return Boolean(combat?.started) && combat.round === round && combat.combatant?.id === combatantId;
+}
+
 /** No undefeated hostile NPC is left in the combat (all defeated, or none remain). */
 export function fightOver(combatants: any[]): boolean {
   return combatants.filter((c) => c?.isNPC && isHostile(c?.token)).every((c) => c.isDefeated);
@@ -151,8 +160,8 @@ async function onTurn(combat: any): Promise<void> {
     const now = (game as any).combats?.get(combat.id);
     const current = now?.combatant;
     if (!now?.started || !current?.isNPC) return;
-    const { round, turn } = now;
-    const sameTurn = (c: any) => unattended() && c?.started && c.round === round && c.turn === turn;
+    const { round } = now;
+    const sameTurn = (c: any) => unattended() && isSameTurn(c, round, current.id);
 
     // A registered controller (a system's tactics module) may play the turn; otherwise, or when it
     // declines or runs out of time, the timer below runs it down.

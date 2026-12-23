@@ -330,6 +330,7 @@
   "NOODLR.Combat.TurnsHostile": "{npc} turns on {pc}!",
   "NOODLR.Combat.Ambush": "{pc} strikes first!",
   "NOODLR.Combat.RollInitiative": "Roll for initiative!",
+  "NOODLR.Combat.Joins": "{names} joins the fight!",
   "NOODLR.Combat.Over": "The fight is over.",
   "NOODLR.Combat.Stalemate": "Neither side can reach the other. The fight breaks off.",
   "NOODLR.Behavior.Describe.Label": "Noodlr: describe on entry",
