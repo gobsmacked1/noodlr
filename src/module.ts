@@ -50,6 +50,7 @@ import { botInChargeSince, initHostedBot, isHostedBot } from "./host/bot";
 import { initAutopilot } from "./host/autopilot";
 import { registerDescribeBehavior } from "./host/region-describe";
 import { detects, initCombatEntry } from "./combat/entry";
+import { letOutsidersMove } from "./combat/zone";
 import { registerTurnController, type TurnController } from "./combat/controllers";
 import { llmComplete, type LlmRequest } from "./providers/llm-api";
 import { COMBAT_ATTACK, handleAttackReport, initAttackRelay } from "./combat/attack-relay";
@@ -327,6 +328,7 @@ Hooks.once("ready", () => {
   // Combat entry: a hostile NPC spotting a character, or a character's attack (via Midi), starts
   // combat (primary GM acts); unattended NPC turns run down a timer (hosted bot only).
   initCombatEntry();
+  letOutsidersMove();
   initAttackRelay();
   initCombatRunner();
 

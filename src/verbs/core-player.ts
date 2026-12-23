@@ -5,6 +5,7 @@
 // socket sender, never from the model. Failure text for players reveals nothing their character
 // could not know (a secret door is simply "no door within reach").
 
+import { heldByFight } from "../combat/zone";
 import { moveTokenTo, moveUndo, whatBlocks } from "./movement";
 import { registerVerb } from "./registry";
 import {
@@ -57,12 +58,15 @@ function myToken(ctx: VerbContext, ref?: string): any {
   );
 }
 
-function inCombat(scene: any): boolean {
-  return [...(game.combats ?? [])].some((c: any) => c.started && c.scene?.id === scene?.id);
-}
-
-function noCombat(ctx: VerbContext): string | null {
-  return inCombat(ctx.scene) ? "Not during combat — do that on your turn, with the GM." : null;
+/** Refused to a character who is in a fight; one outside it may come running (combat/zone.ts). */
+function noCombat(args: Record<string, unknown>, ctx: VerbContext): string | null {
+  let tok: any;
+  try {
+    tok = myToken(ctx, args.character ? str(args.character) : undefined);
+  } catch {
+    return null; // execute() says what is wrong
+  }
+  return heldByFight(tok) ? "Not during combat — do that on your turn, with the GM." : null;
 }
 
 /** Half the token's footprint plus a square: "within reach" for doors and things on the floor. */
@@ -131,7 +135,7 @@ const PLAYER_VERBS: VerbDefinition[] = [
     name: "move_my_token",
     audience: "player",
     summary:
-      "Walk your character to a named place or next to someone (walls still block; not in combat).",
+      "Walk your character to a named place or next to someone (walls still block; not while they are in a fight).",
     params: [
       {
         name: "to",
@@ -147,7 +151,7 @@ const PLAYER_VERBS: VerbDefinition[] = [
       },
     ],
     available: onScene,
-    precondition: (_a, ctx) => noCombat(ctx),
+    precondition: noCombat,
     async execute(args, ctx) {
       const tok = myToken(ctx, args.character ? str(args.character) : undefined);
       const scene = tok.parent;
@@ -192,7 +196,7 @@ const PLAYER_VERBS: VerbDefinition[] = [
     name: "pick_up_item",
     audience: "player",
     summary:
-      "Pick up an item from a chest, body or pile next to your character (not from another player; not in combat).",
+      "Pick up an item from a chest, body or pile next to your character (not from another player; not while they are in a fight).",
     params: [
       { name: "item", type: "string", required: true, description: "the item's name" },
       {
@@ -207,7 +211,7 @@ const PLAYER_VERBS: VerbDefinition[] = [
       },
     ],
     available: onScene,
-    precondition: (_a, ctx) => noCombat(ctx),
+    precondition: noCombat,
     async execute(args, ctx) {
       const tok = myToken(ctx, args.character ? str(args.character) : undefined);
       const scene = tok.parent;

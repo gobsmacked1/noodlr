@@ -2,6 +2,19 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.19.0
+
+- **Initiative is rolled at once for everyone within 60 feet of where a fight breaks out**: hostile,
+  friendly and neutral creatures and players' characters alike, before the first turn. Nobody misses
+  the first round any more because their roll came late.
+- **Whoever is further off is not in the fight and moves freely**, so they can come running. Their
+  initiative is rolled the moment they come within 60 feet of where it began, take a hand in it from
+  afar (an attack, or a spell on someone in it; needs Midi QoL), or meet an enemy face to face.
+- A hostile creature in the area that no character perceives takes its place in the turn order unseen,
+  and shows there once someone does.
+- "Not Your Turn!" leaves characters outside the fight alone; those in it are held to their turns as before.
+- Combats you set up by hand work as they did.
+
 ## 0.18.13
 
 - **A creature keeps its turn when others join the fight.** Goblins joining while the players rolled

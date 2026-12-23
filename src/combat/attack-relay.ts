@@ -6,6 +6,8 @@
 //   friendly or neutral NPC turns it hostile, and it fights: combat starts. Area effects that catch
 //   a non-hostile (friendly fire) never do this.
 // - Any attack on a hostile NPC outside combat (an ambush) starts combat too.
+// - Whoever takes a hand in a fight from outside its area (zone.ts) is in it from then on: an attack
+//   by or on them, or a spell on someone who is fighting, rolls their initiative at once.
 //
 // The primary GM re-checks everything a relay claims: the sender must own the attacking character,
 // and only NPCs on that scene count. Fleeing and yielding come later, with the flee / surrender /
@@ -14,7 +16,8 @@
 import { MODULE_ID, SETTINGS, SOCKET, debug } from "../constants";
 import { isPrimaryGM } from "../util/gm";
 import type { UndoOp } from "../verbs/types";
-import { isCharacter, isHostile, startCombatAround } from "./entry";
+import { combatOn, isCharacter, isHostile, joinFight, startCombatAround } from "./entry";
+import { zoneOf } from "./zone";
 
 export const COMBAT_ATTACK = "combat-attack" as const;
 
@@ -30,10 +33,10 @@ export interface AttackReport {
   single: boolean;
 }
 
-/** Read a Midi workflow into a report, or null when it is not a character's attack. Pure. */
+/** Read a Midi workflow into a report, or null when it has no creature acting on another. Pure. */
 export function attackReport(workflow: any): AttackReport | null {
   const attacker = workflow?.token?.document ?? workflow?.token;
-  if (!attacker?.parent?.id || !isCharacter(attacker)) return null;
+  if (!attacker?.parent?.id || !attacker.actor) return null;
   const targets = [...(workflow?.targets ?? [])].map((t: any) => t?.document ?? t).filter(Boolean);
   if (!targets.length) return null;
   const single =
@@ -47,22 +50,47 @@ export function attackReport(workflow: any): AttackReport | null {
   };
 }
 
+/**
+ * Who a use of something brings into the fight, among those not in it: its user, when it touches
+ * someone who is fighting or an opponent; and an opponent it was used on. Pure.
+ */
+export function drawnIn(attacker: any, targets: any[], inFight: (t: any) => boolean): any[] {
+  const opposed = (t: any) =>
+    isCharacter(attacker) !== isCharacter(t) && isHostile(isCharacter(attacker) ? t : attacker);
+  const out: any[] = [];
+  if (!inFight(attacker) && targets.some((t) => t.id !== attacker.id && (inFight(t) || opposed(t))))
+    out.push(attacker);
+  for (const t of targets) if (!inFight(t) && opposed(t)) out.push(t);
+  return out;
+}
+
 /** Primary GM: act on a report from `sender` (the socket's authenticated user). */
 export async function handleAttackReport(data: unknown, sender: any): Promise<void> {
   if (!isPrimaryGM() || !sender) return;
   const d = data as Partial<AttackReport>;
   const scene = (game as any).scenes?.get(String(d?.sceneId ?? ""));
   const attacker = ID.test(String(d?.attackerId)) ? scene?.tokens?.get(d!.attackerId) : null;
-  if (!attacker || !isCharacter(attacker)) return;
-  if (!attacker.actor?.testUserPermission?.(sender, "OWNER")) return;
-  const targets = (Array.isArray(d?.targetIds) ? d!.targetIds : [])
+  if (!attacker?.actor?.testUserPermission?.(sender, "OWNER")) return;
+  const touched = (Array.isArray(d?.targetIds) ? d!.targetIds : [])
     .filter((id) => ID.test(String(id)))
     .slice(0, MAX_TARGETS)
     .map((id) => scene.tokens.get(id))
-    .filter((t: any) => t && !isCharacter(t));
-  if (!targets.length) return;
+    .filter(Boolean);
+  const join = async (): Promise<void> => {
+    const combat = combatOn(scene);
+    if (!combat?.started || !zoneOf(combat)) return;
+    if (!game.settings.get(MODULE_ID, SETTINGS.combatAutoStart)) return;
+    const fighting = new Set([...(combat.combatants ?? [])].map((c: any) => c.tokenId));
+    await joinFight(
+      combat,
+      drawnIn(attacker, touched, (t) => fighting.has(t.id)),
+    );
+  };
+  // A creature's own attack starts nothing by itself (its GM or the fight's turns decide).
+  const targets = isCharacter(attacker) ? touched.filter((t: any) => !isCharacter(t)) : [];
+  if (!targets.length) return join();
 
-  const started = [...((game as any).combats ?? [])].some((c: any) => c.scene?.id === scene.id);
+  const started = Boolean(combatOn(scene));
   const C = (globalThis as any).CONST;
   if (
     d?.single &&
@@ -80,15 +108,17 @@ export async function handleAttackReport(data: unknown, sender: any): Promise<vo
         npc: target.name,
         pc: attacker.name,
       });
-      await startCombatAround(scene, [target], reason, undo);
+      await startCombatAround(scene, [attacker, target], reason, undo);
     }
-    return;
+    return join();
   }
   const hostiles = targets.filter(isHostile);
   if (!started && hostiles.length && game.settings.get(MODULE_ID, SETTINGS.combatAutoStart)) {
     const reason = game.i18n.format("NOODLR.Combat.Ambush", { pc: attacker.name });
-    await startCombatAround(scene, hostiles, reason);
+    await startCombatAround(scene, [attacker, ...hostiles], reason);
+    return;
   }
+  await join();
 }
 
 /** Call once at `ready`, on every client: relays this client's characters' attacks. */

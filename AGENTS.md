@@ -837,8 +837,24 @@ find in commit history, the changelog, or a backup of another module.
  through Midi `workflowOptions.attackMode`; real thrown weapons are not. (4) `summon` activities wait
  for a hand to place the token: not offered. (5) Yes/No automation prompts on the bot (Gambit's
  Opportunity Attack) go to the NPC model. The host's journal drops a line repeated within 10 min, so
- "holds the attack" shows once: read turn times too. Open: a fight starts before the players have
- rolled, so one who rolls higher than the first creature loses round 1 (the Rogue did).
+ "holds the attack" shows once: read turn times too. (A fight started before the players had
+ rolled, so the Rogue lost round 1: solved by the fight's area, next entry.)
+ **A fight has an area (user, 2026-12-23; noodlr 0.19.0 `combat/zone.ts` + tools 0.13.0).** Replaces
+ "hostiles within 60 ft plus every PC; players roll their own". Everyone within 12 squares of where it
+ broke out (the closest hostile/PC pair that met, or attacker and targets) rolls initiative at once on
+ the GM client, PCs, friendly and neutral NPCs included, before `startCombat`. The spot is
+ `flags.noodlr.zone {points, reach}` on the Combat and never moves. Anyone else is not in the fight and
+ moves freely; they join at once by entering the area, by a Midi use on or by a combatant (`drawnIn`),
+ or by a hostile/PC meeting within 60 ft of each other anywhere. Straight-line distance: walls do not
+ shorten the area. Left out: GM-hidden, SECRET, dead, Item Piles, no hit points. A hostile nobody
+ perceives is a hidden Combatant (`flags.noodlr.unseen`) until perceived. Whoever was taken out of the
+ fight (`deleteCombatant`) rejoins only by meeting. A combat set up by hand has no zone: old rules.
+ "Is this token held to turns?" = `heldByFight(token)` (noodlr `zone.ts`, tools `fight.ts`), never
+ "is a combat running". **Not Your Turn! locks non-combatants too** (its `preMoveToken`; this world:
+ undo dialog for players): `letOutsidersMove` re-registers its handler behind that test. tools: neutral
+ NPCs back away on their turn without a model call; `rally.ts` (bot in charge) dashes hostile outsiders
+ within 120 ft to the fight every 6 s, hiding ones stay. Checked live with
+ `scripts/build-zone-probe.mjs`; not yet in a full playtest. The Worg is 2 squares wide.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on

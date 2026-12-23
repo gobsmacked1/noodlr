@@ -39,10 +39,11 @@ g.canvas = {
 };
 
 const { detects, perceptionModes, ORDINARY_EYES } = await import("../src/combat/entry");
-const { attackReport } = await import("../src/combat/attack-relay");
+const { attackReport, drawnIn } = await import("../src/combat/attack-relay");
+const { heldByFight, inZone } = await import("../src/combat/zone");
 const { fightOver, isSameTurn, isStalemate, staysInFight, turnToRestore } =
   await import("../src/combat/runner");
-const { latecomers } = await import("../src/combat/entry");
+const { joiners, latecomers } = await import("../src/combat/entry");
 
 test("a turn is known by who is acting: initiative rolled meanwhile only shifts its number", () => {
   const c = { started: true, round: 1, turn: 3, combatant: { id: "worg" } };
@@ -63,6 +64,53 @@ test("creatures joining mid-turn do not take the turn from whoever is acting", (
   assert.equal(turnToRestore({ ...c, turns: [warrior] }, was), null, "it left the fight");
   assert.equal(turnToRestore({ ...c, id: "other" }, was), null);
   assert.equal(turnToRestore(c, null), null);
+});
+
+test("whoever comes into a fight's area joins; one who left it only by meeting an enemy", () => {
+  const zone = { points: [{ x: 0, y: 0, elevation: 0 }], reach: 60 };
+  const measure = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y);
+  assert.equal(inZone(zone, { x: 60, y: 0, elevation: 0 }, measure), true);
+  assert.equal(inZone(zone, { x: 61, y: 0, elevation: 0 }, measure), false);
+
+  const near = { id: "near" };
+  const far = { id: "far" };
+  const fled = { id: "fled" };
+  const inArea = (t: any) => t !== far;
+  const left = (t: any) => t === fled;
+  const ids = (list: any[]) => list.map((t) => t.id);
+  const all = [near, far, fled];
+  assert.deepEqual(ids(joiners(all, inArea, left, [], () => true)), ["near"]);
+  const met = [{ npc: far, pc: fled }];
+  assert.deepEqual(ids(joiners(all, inArea, left, met, () => true)), ["near", "far", "fled"]);
+  assert.deepEqual(ids(joiners(all, inArea, left, met, () => false)), ["near"], "too far apart");
+});
+
+test("taking a hand in a fight from outside brings you into it", () => {
+  const pc = (id: string) => ({ id, disposition: 1, actor: { hasPlayerOwner: true } });
+  const orc = (id: string) => ({ id, disposition: -1, actor: { hasPlayerOwner: false } });
+  const inIt = new Set(["orc", "cleric"]);
+  const fighting = (t: any) => inIt.has(t.id);
+  const ids = (list: any[]) => list.map((t) => t.id);
+  assert.deepEqual(ids(drawnIn(pc("archer"), [orc("orc")], fighting)), ["archer"]);
+  assert.deepEqual(ids(drawnIn(pc("healer"), [pc("cleric")], fighting)), ["healer"]);
+  assert.deepEqual(ids(drawnIn(pc("healer"), [pc("bard")], fighting)), [], "both outside");
+  assert.deepEqual(ids(drawnIn(pc("healer"), [pc("healer")], fighting)), [], "on themselves");
+  assert.deepEqual(ids(drawnIn(orc("orc"), [pc("bard")], fighting)), ["bard"], "shot at");
+  assert.deepEqual(ids(drawnIn(pc("cleric"), [orc("orc")], fighting)), [], "already in");
+});
+
+test("a fight holds those in it to their turns, and everyone when the GM set it up by hand", () => {
+  const scene = { id: "s" };
+  const zone = { points: [{ x: 0, y: 0, elevation: 0 }], reach: 60 };
+  const fight = (flags: any) => ({ started: true, scene, flags, combatants: [{ tokenId: "in" }] });
+  g.game ??= {};
+  g.game.combats = [fight({ noodlr: { zone } })];
+  assert.equal(heldByFight({ id: "in", parent: scene }), true);
+  assert.equal(heldByFight({ id: "out", parent: scene }), false);
+  g.game.combats = [fight({})];
+  assert.equal(heldByFight({ id: "out", parent: scene }), true);
+  g.game.combats = [];
+  assert.equal(heldByFight({ id: "in", parent: scene }), false);
 });
 
 test("a hostile meeting a character mid-fight joins once; one already fighting does not", () => {
@@ -147,7 +195,7 @@ test("a Midi workflow is a deliberate strike only with one target, no template a
     false,
     "two targets",
   );
-  assert.equal(attackReport({ ...base, token: { ...pc, actor: { hasPlayerOwner: false } } }), null);
+  assert.equal(attackReport({ ...base, token: { ...pc, actor: null } }), null, "no creature");
   assert.equal(attackReport({ ...base, targets: new Set() }), null, "no target");
 });
 

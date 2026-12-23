@@ -1,7 +1,7 @@
 // How combat starts (AGENTS.md READ FIRST item 5, step 7; rules decided by the user 2026-12-13).
 //
-// A *hostile* NPC that newly perceives a player character starts combat and rolls the NPCs'
-// initiative. Characters who notice an unaware hostile start nothing; the party's own actions decide
+// A *hostile* NPC that newly perceives a player character starts combat, and everyone within 60 feet
+// of the two rolls initiative at once (zone.ts; user, 2026-12-23). Characters who notice an unaware hostile start nothing; the party's own actions decide
 // (an attack, see attack-relay.ts). Runs on the primary GM's client, human or the hosted bot, and
 // only on the scene that client's canvas shows: perception needs the scene's walls and lighting.
 //
@@ -21,9 +21,8 @@ import { getAssistantName } from "../chat/assistant";
 import { isPrimaryGM } from "../util/gm";
 import { writeLedger } from "../verbs/ledger";
 import type { UndoOp } from "../verbs/types";
+import { ZONE_SQUARES, inZone, middle, zoneOf, type Point, type Zone } from "./zone";
 
-/** Hostiles this many grid squares from the trigger join the fight (60 feet on a 5-foot grid). */
-const JOIN_SQUARES = 12;
 const SETTLE_MS = 500;
 
 const C = () => (globalThis as any).CONST;
@@ -172,33 +171,82 @@ export function unperceivedHostiles(scene: any): Set<string> {
   );
 }
 
-function centre(t: any): { x: number; y: number; elevation: number } {
-  const c = t?.object?.center;
-  const size = Number(t?.parent?.grid?.size) || 100;
-  return {
-    x: c?.x ?? Number(t.x) + (Number(t.width) * size) / 2,
-    y: c?.y ?? Number(t.y) + (Number(t.height) * size) / 2,
-    elevation: Number(t.elevation) || 0,
-  };
-}
-
-function distance(a: any, b: any): number {
+function measure(a: Point, b: Point): number {
   try {
-    return Number((canvas as any).grid.measurePath([centre(a), centre(b)]).distance);
+    return Number((canvas as any).grid.measurePath([a, b]).distance);
   } catch {
     return Infinity;
   }
 }
 
-const pairKey = (p: { npc: any; pc: any }): string => `${p.npc.id}:${p.pc.id}`;
-const combatOn = (scene: any): any =>
-  [...((game as any).combats ?? [])].find((c: any) => c.scene?.id === scene?.id);
+const distance = (a: any, b: any): number => measure(middle(a), middle(b));
 
 /**
- * Start combat on `scene` around `triggers`: they, plus the hostile NPCs within JOIN_SQUARES of them
- * that are in the fight (they perceive a character, or a character perceives them; an unaware,
- * hidden one stays out), plus every character on the scene that is not hidden by the GM. Rolls only
- * the NPCs' initiative; players roll their own. Recorded in the action ledger: Undo deletes the
+ * Whether this token can take part in a fight: a creature on the map. Not one the GM keeps hidden or
+ * secret, not the dead, not a chest or pile, nothing without the system's own hit points.
+ */
+export function canFight(t: any): boolean {
+  const actor = t?.actor;
+  if (!actor || t.hidden || t.disposition === C()?.TOKEN_DISPOSITIONS?.SECRET) return false;
+  if (actor.statuses?.has?.(deadId())) return false;
+  if ((t.flags?.["item-piles"] ?? actor.flags?.["item-piles"])?.data?.enabled) return false;
+  const path = String((game as any).system?.primaryTokenAttribute ?? "");
+  return !path || foundry.utils.getProperty(actor.system ?? {}, path) !== undefined;
+}
+
+const pairKey = (p: { npc: any; pc: any }): string => `${p.npc.id}:${p.pc.id}`;
+export const combatOn = (scene: any): any =>
+  [...((game as any).combats ?? [])].find((c: any) => c.scene?.id === scene?.id);
+
+const rollsText = (): string => {
+  const feet = ZONE_SQUARES * (Number((canvas as any)?.scene?.grid?.distance) || 5);
+  const units = String((canvas as any)?.scene?.grid?.units ?? "ft");
+  return game.i18n.format("NOODLR.Combat.RollInitiative", { distance: `${feet} ${units}` });
+};
+
+/**
+ * Put tokens into a fight and roll their initiative, players' characters included: nobody waits for
+ * a roll, so nobody misses the first round (user, 2026-12-23). A hostile that no character perceives
+ * takes its place unseen (Foundry's hidden combatant) until someone does.
+ */
+async function enlist(combat: any, tokens: any[]): Promise<any[]> {
+  const Token = (globalThis as any).CONFIG.Token.documentClass;
+  await Token.createCombatants(tokens, { combat });
+  const made = [...(combat.combatants ?? [])].filter((c: any) =>
+    tokens.some((t) => t.id === c.tokenId),
+  );
+  const unseen = unperceivedHostiles(combat.scene);
+  const lurking = made.filter((c: any) => unseen.has(c.tokenId));
+  if (lurking.length)
+    await combat.updateEmbeddedDocuments(
+      "Combatant",
+      lurking.map((c: any) => ({ _id: c.id, hidden: true, [`flags.${MODULE_ID}.unseen`]: true })),
+    );
+  const toRoll = made.filter((c: any) => c.initiative === null).map((c: any) => c.id);
+  if (toRoll.length) await combat.rollInitiative(toRoll);
+  return made;
+}
+
+/** A hidden combatant a character has come to perceive shows in the turn order. */
+async function showPerceived(combat: any): Promise<void> {
+  const lurking = [...(combat.combatants ?? [])].filter(
+    (c: any) => c.flags?.[MODULE_ID]?.unseen && c.hidden,
+  );
+  if (!lurking.length) return;
+  const unseen = unperceivedHostiles(combat.scene);
+  const found = lurking.filter((c: any) => !unseen.has(c.tokenId));
+  if (found.length)
+    await combat.updateEmbeddedDocuments(
+      "Combatant",
+      found.map((c: any) => ({ _id: c.id, hidden: false, [`flags.${MODULE_ID}.unseen`]: false })),
+    );
+}
+
+/**
+ * Start combat on `scene` where `triggers` (a hostile and the character it met, an attacker and its
+ * targets) stand: they and every creature within ZONE_SQUARES of any of them roll initiative at once,
+ * friend, foe and bystander alike (user, 2026-12-23). The spot stays with the combat; everyone else is
+ * free to move until they come into it (`reinforce`). Recorded in the action ledger: Undo deletes the
  * combat (and reverts `extraUndo`, such as a disposition flip).
  */
 export async function startCombatAround(
@@ -207,30 +255,29 @@ export async function startCombatAround(
   reason: string,
   extraUndo: UndoOp[] = [],
 ): Promise<void> {
-  if (!scene || !game.user?.isGM || combatOn(scene)) return;
-  const reach = JOIN_SQUARES * (Number(scene.grid?.distance) || 5);
-  const tokens = [...(scene.tokens ?? [])].filter((t: any) => !t.hidden && t.actor);
-  const aware = new Set(sightings(scene).map((p) => p.npc.id));
-  const unseen = unperceivedHostiles(scene);
-  const engaged = (t: any) => aware.has(t.id) || !unseen.has(t.id);
-  const hostiles = tokens.filter(
-    (t) =>
-      isHostile(t) &&
-      !isCharacter(t) &&
-      (triggers.some((x) => x.id === t.id) ||
-        (triggers.some((x) => distance(x, t) <= reach) && engaged(t))),
+  if (!scene || !game.user?.isGM || combatOn(scene) || !triggers.length) return;
+  const zone: Zone = {
+    points: triggers.map(middle),
+    reach: ZONE_SQUARES * (Number(scene.grid?.distance) || 5),
+  };
+  const fighters = [...(scene.tokens ?? [])].filter(
+    (t: any) =>
+      canFight(t) && (triggers.some((x) => x.id === t.id) || inZone(zone, middle(t), measure)),
   );
-  const pcs = tokens.filter(isCharacter);
-  if (!hostiles.length || !pcs.length) return;
+  const hostiles = fighters.filter((t: any) => isHostile(t) && !isCharacter(t));
+  if (!hostiles.length || !fighters.some(isCharacter)) return;
 
   try {
     const Combat = (globalThis as any).CONFIG.Combat.documentClass;
-    const Token = (globalThis as any).CONFIG.Token.documentClass;
-    const combat = await Combat.create({ scene: scene.id, active: true });
-    await Token.createCombatants([...hostiles, ...pcs], { combat });
-    await combat.rollNPC();
+    const combat = await Combat.create({
+      scene: scene.id,
+      active: true,
+      flags: { [MODULE_ID]: { zone } },
+    });
+    await enlist(combat, fighters);
     await combat.startCombat();
-    const summary = `${reason} Combat started: ${hostiles.map((t) => t.name).join(", ")} against ${pcs.map((t) => t.name).join(", ")}.`;
+    const others = fighters.filter((t: any) => !hostiles.includes(t));
+    const summary = `${reason} Combat started: ${hostiles.map((t: any) => t.name).join(", ")} against ${others.map((t: any) => t.name).join(", ")}.`;
     log(summary);
     await writeLedger(
       {
@@ -244,13 +291,15 @@ export async function startCombatAround(
       [...extraUndo, { op: "delete", uuid: combat.uuid }],
     );
     await (globalThis as any).ChatMessage.create({
-      content: `<p>${foundry.utils.escapeHTML(`${reason} ${game.i18n.localize("NOODLR.Combat.RollInitiative")}`)}</p>`,
+      content: `<p>${foundry.utils.escapeHTML(`${reason} ${rollsText()}`)}</p>`,
       speaker: { alias: getAssistantName() },
       flags: { [MODULE_ID]: { combatEntry: true } },
     });
   } catch (err) {
     warn("combat entry: could not start combat:", err);
   }
+  // Someone may have run into the area while the dice were rolled.
+  schedule();
 }
 
 /** The hostile creatures among these meetings that are not in the fight yet, each once. */
@@ -262,27 +311,34 @@ export function latecomers(combatantTokenIds: string[], meetings: { npc: any }[]
 }
 
 /**
- * A hostile creature that comes face to face with a character while a fight is on joins it (the rest
- * of a goblin band stood by behind a corner while two of them fought, 2026-12-22). It rolls its
- * initiative; the ledger's Undo takes it out again.
+ * Who joins a fight under way: everyone who has come into its area, and both sides of a meeting
+ * within `reach` of each other, wherever it is (a fight can drift, and a second band can turn up).
+ * `left` are those who left this fight: only a meeting brings them back.
  */
-async function reinforce(combat: any, meetings: { npc: any; pc: any }[]): Promise<void> {
-  const late = latecomers(
-    [...(combat.combatants ?? [])].map((c: any) => String(c.tokenId)),
-    meetings,
-  );
-  if (!late.length) return;
+export function joiners(
+  outsiders: any[],
+  inArea: (t: any) => boolean,
+  left: (t: any) => boolean,
+  meetings: { npc: any; pc: any }[],
+  near: (m: { npc: any; pc: any }) => boolean,
+): any[] {
+  const met = new Set(meetings.filter(near).flatMap((m) => [m.npc.id, m.pc.id]));
+  return outsiders.filter((t) => met.has(t.id) || (inArea(t) && !left(t)));
+}
+
+/** Combat id : token id of everyone taken out of a fight (gone unseen, undone, removed by the GM). */
+const gone = new Set<string>();
+
+/** Tokens join a fight under way with initiative rolled; the ledger's Undo takes them out again. */
+export async function joinFight(combat: any, tokens: any[]): Promise<void> {
+  const inIt = new Set([...(combat?.combatants ?? [])].map((c: any) => String(c.tokenId)));
+  const late = tokens.filter((t) => canFight(t) && !inIt.has(String(t.id)));
+  if (!combat?.started || !late.length) return;
   try {
-    const Token = (globalThis as any).CONFIG.Token.documentClass;
-    await Token.createCombatants(late, { combat });
-    const made = [...(combat.combatants ?? [])].filter((c: any) =>
-      late.some((t) => t.id === c.tokenId),
-    );
+    const made = await enlist(combat, late);
     if (!made.length) return;
-    await combat.rollInitiative(made.map((c: any) => c.id));
-    const text = game.i18n.format("NOODLR.Combat.Joins", {
-      names: late.map((t) => t.name).join(", "),
-    });
+    const names = (list: any[]) => list.map((t) => t.name).join(", ");
+    const text = game.i18n.format("NOODLR.Combat.Joins", { names: names(late) });
     log(`combat entry: ${text}`);
     await writeLedger(
       {
@@ -300,6 +356,29 @@ async function reinforce(combat: any, meetings: { npc: any; pc: any }[]): Promis
   }
 }
 
+/**
+ * Whoever has come into the fight rolls initiative at once. A combat the GM set up by hand has no
+ * area: there only a hostile that comes face to face with a character joins.
+ */
+export async function reinforce(combat: any, meetings: { npc: any; pc: any }[]): Promise<void> {
+  const inIt = [...(combat.combatants ?? [])].map((c: any) => String(c.tokenId));
+  const zone = zoneOf(combat);
+  if (!zone) return joinFight(combat, latecomers(inIt, meetings));
+  const outsiders = [...(combat.scene?.tokens ?? [])].filter(
+    (t: any) => canFight(t) && !inIt.includes(String(t.id)),
+  );
+  await joinFight(
+    combat,
+    joiners(
+      outsiders,
+      (t) => inZone(zone, middle(t), measure),
+      (t) => gone.has(`${combat.id}:${t.id}`),
+      meetings,
+      (m) => distance(m.npc, m.pc) <= zone.reach,
+    ),
+  );
+}
+
 // --- the perception watcher ----------------------------------------------------------------
 
 /** Pairs already in view, per scene: the baseline a new sighting is measured against. */
@@ -315,8 +394,21 @@ function rebaseline(): void {
   if (scene) seen.set(scene.id, new Set(sightings(scene).map(pairKey)));
 }
 
+let working = false;
+
 async function check(): Promise<void> {
   timer = null;
+  // One at a time: two checks at once would enlist the same creature twice.
+  if (working) return schedule();
+  working = true;
+  try {
+    await look();
+  } finally {
+    working = false;
+  }
+}
+
+async function look(): Promise<void> {
   const scene = viewedScene();
   if (!scene || !isPrimaryGM() || !setting(SETTINGS.combatAutoStart)) return;
   const now = sightings(scene);
@@ -325,22 +417,21 @@ async function check(): Promise<void> {
   if ((game as any).paused) return;
   const running = combatOn(scene);
   if (running) {
-    if (running.started) await reinforce(running, now);
+    if (!running.started) return;
+    await reinforce(running, now);
+    await showPerceived(running);
     return;
   }
   const fresh = now.filter((p) => !before.has(pairKey(p)));
   if (!fresh.length) return;
   debug("combat entry: new sightings", { pairs: fresh.map(pairKey) });
-  const first = fresh[0];
+  // The closest pair sets it off: the fight is where they met.
+  const [first] = [...fresh].sort((p, q) => distance(p.npc, p.pc) - distance(q.npc, q.pc));
   const reason = game.i18n.format("NOODLR.Combat.Spotted", {
     npc: first.npc.name,
     pc: first.pc.name,
   });
-  await startCombatAround(
-    scene,
-    fresh.map((p) => p.npc),
-    reason,
-  );
+  await startCombatAround(scene, [first.npc, first.pc], reason);
 }
 
 function schedule(): void {
@@ -353,6 +444,7 @@ export function initCombatEntry(): void {
   if (!game.user?.isGM) return;
   Hooks.on("canvasReady", rebaseline);
   Hooks.on("deleteCombat", rebaseline);
+  Hooks.on("deleteCombatant", (c: any) => gone.add(`${c?.parent?.id}:${c?.tokenId}`));
   Hooks.on("updateToken", (_t: any, changes: any) => {
     if (
       ["x", "y", "elevation", "hidden", "disposition", "level"].some((k) => k in (changes ?? {}))
