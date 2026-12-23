@@ -41,8 +41,15 @@ g.canvas = {
 const { detects, perceptionModes, ORDINARY_EYES } = await import("../src/combat/entry");
 const { attackReport, drawnIn } = await import("../src/combat/attack-relay");
 const { heldByFight, inZone } = await import("../src/combat/zone");
-const { fightOver, isSameTurn, isStalemate, staysInFight, stillActing, turnToRestore } =
-  await import("../src/combat/runner");
+const {
+  afterChange,
+  fightOver,
+  isSameTurn,
+  isStalemate,
+  staysInFight,
+  stillActing,
+  turnToRestore,
+} = await import("../src/combat/runner");
 const { joiners, latecomers } = await import("../src/combat/entry");
 
 test("a turn is known by who is acting: initiative rolled meanwhile only shifts its number", () => {
@@ -64,6 +71,21 @@ test("creatures joining mid-turn do not take the turn from whoever is acting", (
   assert.equal(turnToRestore({ ...c, turns: [warrior] }, was), null, "it left the fight");
   assert.equal(turnToRestore({ ...c, id: "other" }, was), null);
   assert.equal(turnToRestore(c, null), null);
+});
+
+test("a turn change moves the note on, whichever of Foundry's two events comes first", () => {
+  const c = { id: "c" };
+  const flumph = { combatId: "c", round: 2, combatantId: "flumph" };
+  const guard = { combatId: "c", round: 2, combatantId: "guard" };
+  const wizard = { combatId: "c", round: 2, combatantId: "wizard" };
+  const change = [
+    { round: 2, combatantId: "flumph" },
+    { round: 2, combatantId: "guard" },
+  ] as const;
+  assert.deepEqual(afterChange(flumph, c, ...change), guard, "not noted yet");
+  assert.deepEqual(afterChange(guard, c, ...change), guard, "noted already");
+  assert.deepEqual(afterChange(wizard, c, ...change), wizard, "a late event changes nothing");
+  assert.equal(afterChange(null, c, ...change), null);
 });
 
 test("whose turn it is stands until the round moves on or the creature leaves", () => {

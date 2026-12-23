@@ -46,6 +46,22 @@ function noteTurn(combat: any): void {
       : null;
 }
 
+/**
+ * Whose turn it is after a turn change from `prior` to `current`: the new creature when the note still
+ * names the old one, else the note as it stands (it is as new, or newer). On a client that is not the
+ * primary GM, `combatTurnChange` comes before `updateCombat`: as a GM logged in mid-fight, the turn
+ * was taken for a slipped one and given back (2026-12-23).
+ */
+export function afterChange(was: Acting | null, combat: any, prior: any, current: any) {
+  const old =
+    was?.combatId === combat?.id &&
+    was?.round === prior?.round &&
+    was?.combatantId === prior?.combatantId;
+  return old && current?.combatantId
+    ? { combatId: combat.id, round: current.round, combatantId: current.combatantId }
+    : was;
+}
+
 /** Whether `was` still says whose turn it is in this combat: same round, still in the fight. */
 export function stillActing(combat: any, was: Acting | null): boolean {
   return Boolean(
@@ -292,7 +308,10 @@ export function initCombatRunner(): void {
     if (("turn" in changes || "round" in changes) && options?.turnEvents !== false)
       noteTurn(combat);
   });
-  Hooks.on("combatTurnChange", (combat: any) => void onTurn(combat));
+  Hooks.on("combatTurnChange", (combat: any, prior: any, current: any) => {
+    acting = afterChange(acting, combat, prior, current);
+    void onTurn(combat);
+  });
   // The last human GM left mid-fight: play (or time out) the turn that is already under way.
   Hooks.on(HOST_TOOK_CHARGE, () => {
     for (const c of (game as any).combats ?? []) if (c.started) void onTurn(c);

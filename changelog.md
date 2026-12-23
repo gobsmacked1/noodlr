@@ -2,6 +2,11 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.19.2
+
+- **A Gamemaster logging in mid-fight no longer sends the turn back** to the creature that has just
+  finished.
+
 ## 0.19.1
 
 - **No creature plays its turn twice.** A change to the turn order arriving just as a turn ended could

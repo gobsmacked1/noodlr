@@ -870,6 +870,16 @@ find in commit history, the changelog, or a backup of another module.
  `combatTurnChange` fires only after awaited end-of-turn work. `acting` is now noted in `updateCombat`,
  and `keepTurn` updates with `diff: false`. (7) "impossible move?" now measures along the waypoints.
  Harness: PCs list party members out of view and go to a fallen friend or the fighting.
+ **Tenth controller run (2026-12-23, noodlr 0.19.1 + tools 0.13.1): the best fight so far.** 12 rounds,
+ 106 turns, no stall, 45 of 45 NPC decisions by the model, no false mercy, all restored; Boss, Captain,
+ Warrior and Worg dead, three PCs down, the Rogue at 6 HP against the Hexer at the round limit. Found:
+ (1) with another GM just logged in, `combatTurnChange` fires *before* `updateCombat` (the await is only
+ on the active GM) and `keepTurn` gave a normal turn change back: `afterChange` (0.19.2) moves the note
+ in either order; (2) nothing ends Hiding on an attack here (Stealthy and Midi do not), so the Hexer shot
+ unseen for 12 rounds: tools 0.13.2 `endHiding` deletes the effect after a creature's attack (PCs' own
+ hiding is left to the table's modules); (3) speed is `speedOf(actor)` = the better of walk and fly
+ (Flumph 5/30, Ghost 5/40), never `movement.walk` alone. Harness: a light crossbow behind a shield hung
+ Midi 60 s (two-handed), 300 tokens cut replies off before their JSON.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
