@@ -765,7 +765,19 @@ find in commit history, the changelog, or a backup of another module.
  action that is a check makes its own roll. Harness: one hail per meeting, the talker walks up and
  targets first (contact is at ≤ 10 squares, NPCs answer within 6: nobody had ever replied); walk
  and door cells are logged; start it from `/opt/noodlr-playtest`, not a script in `/tmp` (the
- nightly reboot wipes it), and never `pgrep -f` a pattern in the same command line. Open: combat
+ nightly reboot wipes it), and never `pgrep -f` a pattern in the same command line.
+ **Third controller run (2026-12-23 UTC, noodlr 0.18.10):** doors opened when asked, the talker was
+ answered by every NPC he walked up to, no false fight; the leader paced between two wall-side
+ squares (their centres never in a clear sight line) and the party ended "nothing left to explore"
+ without reaching the hostiles. Pacing fixed in tools 0.11.2 (`tried` cells, neighbours of the
+ leader's square count as seen; checked live with `scripts/build-party-probe.mjs`). The dead end was
+ the **scene**: 45 orphaned Perceptive lock-peeking walls (`flags.perceptive.isLockpeekingWallFlag`,
+ listed by no door's `LockPeekingWallIDsFlag`, all `move` 20) lie over the building's real walls,
+ six of them across the west door `q9xllDopC8I7VkvP`; Perceptive opens only the walls a door lists,
+ so that door is impassable for anyone, open or not. They predate tools' door DCs (none carries our
+ flag). Removing them opens no hole (doors shut: 688 squares walkable and 928 visible either way)
+ and gives a route to four of five hostiles (the Hexer stands outside `sceneRect`). Probes:
+ `west-door.js`, `perceptive-orphans.js`, `perceptive-orphans-holes.js`. Open: combat
  moves (NPC turns in tools, PCs in the harness) are still straight lines, not `party/grid.ts` routes.
  Harness gap: the
  Hexer's save spells (Blindness/Deafness) wait 40 s for the emulated players' saving throws.
