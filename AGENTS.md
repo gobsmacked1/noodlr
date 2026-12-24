@@ -880,6 +880,14 @@ find in commit history, the changelog, or a backup of another module.
  hiding is left to the table's modules); (3) speed is `speedOf(actor)` = the better of walk and fly
  (Flumph 5/30, Ghost 5/40), never `movement.walk` alone. Harness: a light crossbow behind a shield hung
  Midi 60 s (two-handed), 300 tokens cut replies off before their JSON.
+ **Eleventh controller run (2026-12-23, noodlr 0.19.2 + tools 0.13.2): 15 rounds, 126 turns, no stall,
+ all checks passed.** Hiding ended on attacks and the party shot back at the Hexer; four of five hostiles
+ dead, all PCs up, the Captain left at the round limit. **Not a fair win: the emulated Cleric healed for
+ free 13 times.** DDB-imported spells can hold two activities, a casting (`consumption.spellSlot` true) and
+ a later step (false); completing the step alone spends nothing. tools 0.13.3 `isFollowUpStep` keeps such
+ steps off the NPC menu, the harness does the same. Also 0.13.3: weapons barred now are named in the menu
+ (the Boss kept choosing its Shortbow), `walkAway` can keep a target in range, a creature with no way to
+ any foe and none in view waits without a model call (`canReachAny`; the Flumph stands in a closed room).
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
