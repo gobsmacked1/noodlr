@@ -888,6 +888,12 @@ find in commit history, the changelog, or a backup of another module.
  steps off the NPC menu, the harness does the same. Also 0.13.3: weapons barred now are named in the menu
  (the Boss kept choosing its Shortbow), `walkAway` can keep a target in range, a creature with no way to
  any foe and none in view waits without a model call (`canReachAny`; the Flumph stands in a closed room).
+ **Twelfth controller run (2026-12-23, noodlr 0.19.2 + tools 0.13.3): the first fight to end by itself in
+ a defeat.** 10 rounds, 79 turns, no stall, all checks passed, no module bug found. All four PCs down;
+ with every foe down the Captain (17/66) and the Hexer chose mercy and took their gear, and the combat
+ closed. The Badger declined its opportunity attack; the Flumph fought for the party and died. **Not a
+ balance test:** the emulated PCs take one attack a turn (no Extra Attack), no bonus actions (so no Healing
+ Word) and no area spells, while creatures use Multiattack and bonus actions.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
