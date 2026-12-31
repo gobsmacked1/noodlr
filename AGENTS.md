@@ -15,21 +15,21 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.19.2**, **noodlr-tools-dnd5e 0.14.2**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.19.2**, **noodlr-tools-dnd5e 0.14.3**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat.
-- Playtests: party 2 won twice, party 3 once. Party 1 was losing at the 20-round limit on 0.14.1, but that
-  was not fair: its Fighter could not find the fight for 13 rounds (fixed in 0.14.2). **A rerun of party 1
-  on 0.14.2 is the open item.**
+- Playtests: **every party has now won.** Party 1 on 0.14.2: 7 rounds, all five hostiles down, only the Fighter
+  scratched (55/59), table identical afterwards. Party 2 won twice (0.14.0, 0.14.1), party 3 once (0.14.0).
+- 0.14.3 has only had unit tests, no live run: unique option keys (a Rogue with two shortswords), several
+  targets by range, empty model replies asked again without reasoning.
 - Next, in order:
-  1. Party 1's digest; fix what it shows.
-  2. An option with several targets checks only the first one's range (Bane was refused by Midi: the second
-     target stood at 40 ft of 30).
-  3. Ask the user whether the whisper "How they will fight" shows on the Spectator account, and try the role
+  1. When the user has installed 0.14.3 and is spectating: run party 3 (its only run was on 0.14.0). In the
+     digest, look for "no JSON object" (4 of about 14 creature replies were empty on 0.14.2).
+  2. Ask the user whether the whisper "How they will fight" shows on the Spectator account, and try the role
      picker on a creature's token HUD. Nobody has confirmed either.
-  4. A judgement of difficulty and fairness, once all three parties have had a fair run on one version.
+  3. A judgement of difficulty and fairness. So far from one-sided (party 1's win) to close
+     (party 2's Barbarian ended one at 7/50), on three different versions: too little to judge yet.
 - Later: the rest of roadmap item 5; a session with human players; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
-- noodlr-main and noodlr-playtest have local commits that are not pushed.
 
 ## Working with the user
 
@@ -153,7 +153,7 @@ ssh demiurge 'cd /opt/noodlr-playtest; PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host
 ```
 
 It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
-folder): automatic checks, plus a reviewer on OpenRouter (about 4 cents). The reviewer is a first pass, not a
+folder): automatic checks, plus a reviewer on OpenRouter (2 to 4 cents). The reviewer is a first pass, not a
 judge: it missed Turn Undead used on goblins. Table left wrong: `node restore.mjs runs/<folder>`. Stop a run
 with `kill -TERM` on `expedition.mjs`; it restores first. One snippet as the GM: `node probe.mjs probes/<file>.js`
 (cut off at 180 s, before any `finally`). Deploy by scp; commit in the repo.
