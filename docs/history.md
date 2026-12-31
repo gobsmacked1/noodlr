@@ -1011,6 +1011,14 @@ find in commit history, the changelog, or a backup of another module.
  whose bow Midi refuses behind his shield: tools 0.15.3 tells the leader who can shoot (`armsOf`). The Cleric cast
  Command three times: one failed save, "Grovel", and the Captain died before his turn. She saw the orders
  plain, the other three garbled.
+ **Party 3 with a leader (2026-12-31, tools 0.15.3): won in 4 rounds**, nobody down, Artificer 22/38, the others unhurt.
+ The Captain fell before his second turn; the Hexer led on; the Worg, shaken, fled the map (first time seen live)
+ and its undo put it back. Three orders, all on the Artificer, ready in 1.6 to 2.5 s; obeyed 2 of 4. The table
+ differed in one Worg "OA Region" and in the Knight's square: he had strolled. **Gambit's Premades makes an
+ opportunity-attack region for each combatant as a fight starts (`enableOpportunityAttack`) and keeps its id on
+ the combatant only**; what an earlier fight left behind stays attached to the token with its scripts live
+ (33 on Staging Area, six for the Wizard), and goes with the token when that is deleted. Nothing to restore.
+ That a stale one asks a second time is an inference: "Worg | Opportunity Attack" closed twice in one move.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
