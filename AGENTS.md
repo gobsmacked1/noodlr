@@ -15,24 +15,20 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.14.5**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
-  14.7.5, DAE 14.6.14, Gambit's Premades, cat.
-- Playtests: **every party has now won.** Party 1 on 0.14.2: 7 rounds, all five hostiles down, only the Fighter
-  scratched (55/59), table identical afterwards. Party 2 won twice (0.14.0, 0.14.1), party 3 twice
-  (0.14.0; 0.14.3 in 5 rounds, Paladin down and healed up again, table identical). **Party 1 lost on 0.14.4**
-  (all four down): until 0.14.5 every exploring party marched 30 ft apart, so the leader met the fight alone.
-- Not yet seen live: walking round a wall to a target close by (0.14.4); a party that keeps together, no
-  healing of the dead, several targets by reach, Parry answered, the role button on the token HUD (0.14.5);
-  a friendly creature that is attacked getting its turns (noodlr 0.19.3).
+- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.15.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+  14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
+- Playtests: every party has won at least once. Until 0.14.5 an exploring party marched 30 ft apart, so runs
+  before it say nothing about difficulty. **Baseline without a leader (party 1, 0.14.5):** won in 10 rounds, all
+  five hostiles down, Wizard down and stabilised, Fighter 44/59, Rogue and Cleric unhurt.
+- Not yet seen live: everything about the Leader (0.15.0); walking round a wall to a target close by (0.14.4);
+  no healing of the dead, Parry answered (0.14.5); a friendly creature that is attacked getting its turns
+  (noodlr 0.19.3).
 - Next, in order:
-  1. When the user has installed 0.19.3 and 0.14.5 and is spectating: run party 1 again. Look at how far apart
-     the party stands when the fight starts, and whether the Knight or Kobold gets turns once attacked.
-  2. Once a run with the party together gives a fair baseline: build Leader (below). (The role button and the
-     whisper "How they will fight" both show on the Spectator account: user, 2026-12-31.)
-  3. A judgement of difficulty and fairness, from runs on 0.14.5 or later only: the party stood too far apart
-     before. So far from one-sided (party 1's win) to close
-     (party 2's Barbarian ended one at 7/50; party 3's Paladin fell once), on four different versions: too
-     little to judge yet.
+  1. When the user has installed 0.15.0 and is spectating: run party 1 and compare with the baseline. The
+     digest has a "Leader" line: who led, orders given, turns as ordered.
+  2. Ask the user whether the shouted orders read well, and whether they come garbled to a player who does not
+     know Goblin (a GM account sees them plain; in party 1 only the Cleric knows it).
+  3. A judgement of difficulty and fairness: a few runs each with and without a leader.
 - Later: the rest of roadmap item 5; a session with human players; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
 
@@ -100,14 +96,14 @@ The test for all of it: **human players must not feel the hostiles cheat or deci
   initiative at once; others move freely until they enter the area, attack or are attacked.
 - **Ending it:** no hostile left standing. Neutral and friendly creatures caught in it need not be slain; they
   keep out of the way.
-- **Archetypes** (Artillery, Brute, Soldier, Skirmisher, Lurker, Controller, plus Leader) are read from the
+- **Archetypes** (Artillery, Brute, Soldier, Skirmisher, Lurker, Controller, plus Support) are read from the
   sheet, change what a creature does, and are visible to the GM (whisper, token HUD).
-- **Leader (user, 2026-12-31; not built yet):** one per hostile group, elected in code as each fight starts by CR,
-  then Int + Cha, then hit points, ties at random; Int 6 or more and an ally who understands it. On its turn it
-  names a target and a stance per ally; those who hear and understand it get the order as advice. Orders are
-  shouted in the group's own language, tagged for Polyglot (`flags.polyglot.language`), and not read aloud
-  unless in Common. It falls: the same formula elects the next from those left; only creatures of tier 3 or
-  lower are shaken, for one round. "Has abilities for allies" (today's Leader) becomes a Support trait.
+- **Leader (user, 2026-12-31; `leader-rules.ts`, `leader.ts`):** one per hostile band, elected in code as each fight
+  starts: a score of CR (3), Int + Cha (2) and hit points (1), each against the band's best; draws by lot; Int
+  6 or more and a companion who understands it. On its turn it names a target and a stance for each; those who
+  hear and understand it get the order as advice. Orders are shouted in the band's own language, tagged for
+  Polyglot, and not read aloud unless in Common. It falls: the next one by the same formula; only creatures of
+  tier 3 or lower are shaken, for one round. Abilities for allies are "Support", a separate mark.
 - **Minds:** nine Intelligence tiers set how cleverly a creature plays. Badly hurt ones may flee, surrender or,
   once the party has stopped fighting for a full round, show mercy. Mindless kinds never yield.
 - **Hiding:** creatures choose at world launch or scene activation whether to wait in ambush. An attack gives

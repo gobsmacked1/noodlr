@@ -974,6 +974,19 @@ find in commit history, the changelog, or a backup of another module.
  `comprehendLanguages` setting: casting the spell does nothing by itself unless an effect adds it.
  `maybeBanter` posts untagged and calls `api.speak` directly, past noodlr's own Polyglot check
  (`inCommonTongue`).
+ **Party 1 (2026-12-31, noodlr 0.19.3 + tools 0.14.5): won in 10 rounds**, 17 minutes with the exploring, every
+ check passed, table identical. Wizard down in round 8 and stabilised, Fighter 44/59, the others unhurt. NPC
+ choices 19 of 19 by the model, 15 in role, 1 out. Cleric, Rogue and Wizard stood within 10 ft of each other as it
+ began; the Fighter was 30 ft ahead: he saw a hostile and walked 25 ft on before anyone followed. The
+ playtest's leader now goes two squares at a time past a door and from the first hostile in sight (`wary`).
+ **The Leader built (tools 0.15.0).** On Staging Area the Captain and the Hexer are both CR 3, and the Hexer is one
+ point ahead in Int + Cha: compared in that order it would lead the Captain, so the election is a weighted
+ score. The plan is a model call of its own, made during the turn before the leader's (`prepare`, on
+ `combatTurnChange`; its own turn waits 8 s at most). A hidden leader gives no orders: a shout gives it away. All
+ five hostiles know Goblin; of party 1 only the Cleric does. **Comprehend Languages and Polyglot (from
+ reading both, not tried):** the spell's effect in most compendiums, and in this world's DDB import, adds the
+ language "ALL", which Polyglot does not expand; the Player's Handbook module's adds "standard" and "exotic",
+ which it does. Tongues only adds free text, which Polyglot takes for a language of that name.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
