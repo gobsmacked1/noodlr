@@ -930,6 +930,16 @@ find in commit history, the changelog, or a backup of another module.
  three tries, `node restore.mjs runs/<folder>` does it later, and no restore is a FAIL. It also missed
  used-up potions (the item is deleted; its data is in the usage message's `system.deltas.deleted`),
  temporary hit points and spell areas. The Hexer's square after the repair (14,17) is a guess by column.
+ **Party 2 again and party 1 (2026-12-31, tools 0.14.1), restores verified by diffing `probes/table-now.js`
+ before and after:** party 2 won in 6 rounds; party 1 was losing at the 20-round limit (four hostiles dead,
+ the Captain at 29/66; Cleric dead, Rogue and Wizard down). **Party 1's loss is not a measure of
+ difficulty:** the Fighter saw no enemy and ran to and fro for 13 rounds. tools 0.14.2: `NpcSnap.fighting`
+ (direction and feet to the nearest foe when none is in view; a dash goes there); **`onlyOn` / `typeOf`
+ (`sheet.ts`): neither dnd5e nor Midi stops Hold Person or Turn Undead on the wrong creature type, and 2024
+ goblins, hobgoblins and worgs are fey**; mercy gives a party that has not attacked yet two rounds
+ (`stoodDown`); placed cubes are shifted by half their side, not their side; `OFF_SQUARE_FT` 2 (a token
+ that stops between squares measured 6 ft and could not be struck); 20 s to decide with at most 12 s per
+ answer; option names accepted for keys. The log now shows how a reply without JSON ended.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
