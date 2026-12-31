@@ -27,8 +27,8 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 - Next, in order:
   1. When the user has installed 0.19.3 and 0.14.5 and is spectating: run party 1 again. Look at how far apart
      the party stands when the fight starts, and whether the Knight or Kobold gets turns once attacked.
-  2. Ask the user whether the chess knight on a creature's token HUD opens the list of roles. (The whisper
-     "How they will fight" does show on the Spectator account: user, 2026-12-31.)
+  2. Once a run with the party together gives a fair baseline: build Leader (below). (The role button and the
+     whisper "How they will fight" both show on the Spectator account: user, 2026-12-31.)
   3. A judgement of difficulty and fairness, from runs on 0.14.5 or later only: the party stood too far apart
      before. So far from one-sided (party 1's win) to close
      (party 2's Barbarian ended one at 7/50; party 3's Paladin fell once), on four different versions: too
@@ -102,6 +102,12 @@ The test for all of it: **human players must not feel the hostiles cheat or deci
   keep out of the way.
 - **Archetypes** (Artillery, Brute, Soldier, Skirmisher, Lurker, Controller, plus Leader) are read from the
   sheet, change what a creature does, and are visible to the GM (whisper, token HUD).
+- **Leader (user, 2026-12-31; not built yet):** one per hostile group, elected in code as each fight starts by CR,
+  then Int + Cha, then hit points, ties at random; Int 6 or more and an ally who understands it. On its turn it
+  names a target and a stance per ally; those who hear and understand it get the order as advice. Orders are
+  shouted in the group's own language, tagged for Polyglot (`flags.polyglot.language`), and not read aloud
+  unless in Common. It falls: the same formula elects the next from those left; only creatures of tier 3 or
+  lower are shaken, for one round. "Has abilities for allies" (today's Leader) becomes a Support trait.
 - **Minds:** nine Intelligence tiers set how cleverly a creature plays. Badly hurt ones may flee, surrender or,
   once the party has stopped fighting for a full round, show mercy. Mindless kinds never yield.
 - **Hiding:** creatures choose at world launch or scene activation whether to wait in ambush. An attack gives

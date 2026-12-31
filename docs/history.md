@@ -966,6 +966,14 @@ find in commit history, the changelog, or a backup of another module.
  bare dropdown the user could not find: now a button with Foundry's own palette (`data-action`
  "togglePalette"; the render hook runs before `_postRender` opens the active palette again, so it may be
  added there).
+ **Polyglot 2.11.2, read on the server (2026-12-31), for the Leader's orders:** a message created with
+ `flags.polyglot.language` set keeps that language; an untagged IC message may get the one selected in the
+ sender's chat box. Each client garbles the text when it is drawn, so the plain text does reach every client.
+ A GM sees it plain unless `runifyGM` is on. Languages come from `system.traits.languages`. Comprehend
+ Languages counts only when the character's own languages hold the entry named in Polyglot's
+ `comprehendLanguages` setting: casting the spell does nothing by itself unless an effect adds it.
+ `maybeBanter` posts untagged and calls `api.speak` directly, past noodlr's own Polyglot check
+ (`inCommonTongue`).
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
