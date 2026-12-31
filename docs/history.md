@@ -1003,6 +1003,14 @@ find in commit history, the changelog, or a backup of another module.
  reach. The Captain shouted "I'm healing" with nothing to heal with: the plan did not say what the leader itself
  can do. The four players' screens showed the Goblin orders garbled. tools 0.15.2: the leader's first try goes
  to noodlr's own chat model (`POLLYS_MODEL`, a request without a slug), the next to the NPC model.
+ **Party 1, leader on Polly's model (2026-12-31, tools 0.15.2): won in 7 rounds**, Wizard down twice and brought back
+ twice (8/37), the others at full hit points at the end; every check passed, table identical. Four orders, ready in
+ 4.2, 2.1, 3.1 and 1.5 s; six turns of his own chosen in 1.3 to 1.8 s; no empty reply (the cheap model still gives
+ them). All on the Wizard for four rounds; the first "fall back" was given and followed. Obeyed 2 of 5: one could
+ not reach, one was blinded, one found the Wizard behind total cover. "Warrior, shoot the wizard" to a Warrior
+ whose bow Midi refuses behind his shield: tools 0.15.3 tells the leader who can shoot (`armsOf`). The Cleric cast
+ Command three times: one failed save, "Grovel", and the Captain died before his turn. She saw the orders
+ plain, the other three garbled.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
