@@ -915,6 +915,21 @@ find in commit history, the changelog, or a backup of another module.
  Fighter/Barbarian/Paladin, Guest3 Rogue/Bard/Ranger, Guest4 Wizard/Druid/Sorcerer. Playtest parties:
  `expedition.mjs --party 1|2|3`; the bench stays where it stands (130 ft from the nearest hostile), and
  each guest's assigned character is switched for the run and put back.
+ **Parties 2 and 3 (2026-12-30, noodlr 0.19.2 + tools 0.14.0): both won, every hostile
+ down** (party 2 in 8 rounds, party 3 in 4; no stall; NPC choices in role 15 of 18 and 6 of 6). Not a measure of
+ difficulty: party 2's Monk and Druid saw no enemy all fight, because **Foundry selects a user's assigned
+ character at sign-in and the canvas shows what that one sees**; the harness now selects the character
+ whose turn it is. tools 0.14.1, from what they showed: a choice that comes to nothing before anything is
+ used gets the careful default from where the creature stands (`act.ts` `instead`, `Snapshot.again`); an
+ area is "in reach" by the walk to it (`walkForArea`), not by distance; a boon at work (`alreadyOn`) or a
+ mark being concentrated on is not offered again; marks (`MARKS`: Hunter's Mark, Hex…) are utilities by
+ their data but aimed at enemies, and go before the attacks; DDB Importer's `RegionExpiryDialog` on the
+ bot gets its default button. **Party 3's restore never ran and the report said "restored":** the run's
+ browser had lost its graphics after ten minutes of five sessions, no login worked in it, and the saved
+ state was only in memory. Now `saved.json` is written at setup, the restore has a browser of its own and
+ three tries, `node restore.mjs runs/<folder>` does it later, and no restore is a FAIL. It also missed
+ used-up potions (the item is deleted; its data is in the usage message's `system.deltas.deleted`),
+ temporary hit points and spell areas. The Hexer's square after the repair (14,17) is a guess by column.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
