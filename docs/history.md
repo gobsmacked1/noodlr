@@ -987,6 +987,15 @@ find in commit history, the changelog, or a backup of another module.
  reading both, not tried):** the spell's effect in most compendiums, and in this world's DDB import, adds the
  language "ALL", which Polyglot does not expand; the Player's Handbook module's adds "standard" and "exotic",
  which it does. Tongues only adds free text, which Polyglot takes for a language of that name.
+ **Party 1 with a leader (2026-12-31, tools 0.15.0): won in 6 rounds**, nobody down, Cleric 18/48, Rogue 26/33, every
+ check passed, table identical. The Hexer was elected first, and the Captain took over when he arrived four
+ seconds later; after his fall in round 3 the Hexer led again. Three orders, ready in 2.6 to 6.5 s, no turn held
+ up. Obeyed 4 of 6: one could not reach, one got the careful default (an empty reply, then "shortbow", which it
+ cannot use behind its shield). **Command was never obeyed:** Gambit's Premades 2024 keeps the word in
+ `flags.gambits-premades.commandWord` on the effect, removes it as the turn starts and only posts "must now
+ Halt"; the Hexer attacked twice (and after "Drop" in the run before). tools 0.15.1: `commanded.ts`, from the
+ live effect or from `deleteActiveEffect` on its own turn. The leader's prompt now says what each of the band
+ can do and what was ordered last; new stance "hinder"; an order to attack the common target is dropped.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
