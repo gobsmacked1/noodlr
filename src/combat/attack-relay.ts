@@ -55,8 +55,12 @@ export function attackReport(workflow: any): AttackReport | null {
  * someone who is fighting or an opponent; and an opponent it was used on. Pure.
  */
 export function drawnIn(attacker: any, targets: any[], inFight: (t: any) => boolean): any[] {
+  // A hostile's blow at any creature that is not hostile counts, not only at a character: a goblin
+  // struck down a Kobold, then went for a Knight, and neither ever had a turn (2026-12-31).
   const opposed = (t: any) =>
-    isCharacter(attacker) !== isCharacter(t) && isHostile(isCharacter(attacker) ? t : attacker);
+    isCharacter(attacker) !== isCharacter(t)
+      ? isHostile(isCharacter(attacker) ? t : attacker)
+      : !isCharacter(attacker) && isHostile(attacker) !== isHostile(t);
   const out: any[] = [];
   if (!inFight(attacker) && targets.some((t) => t.id !== attacker.id && (inFight(t) || opposed(t))))
     out.push(attacker);

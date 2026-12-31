@@ -950,6 +950,22 @@ find in commit history, the changelog, or a backup of another module.
  `api.turns.play`): it had cost the Ranger two turns. Neither has had a live run. **Open:** dnd5e warns
  that activity effects are to be read by `getEffect()` (may be asynchronous) and that the old way goes in
  6.2: `statusesOf` in `sheet.ts`.
+ **Party 1 (2026-12-31, tools 0.14.4): lost**, stopped at the 20-round limit; all four down (the Wizard dead),
+ Goblin Boss, Hexer and Worg dead, Captain 27/66, one Goblin Warrior left. NPC choices 54 of 55 by the
+ model, 42 in role, 9 out. **Not a measure of difficulty either:** the Fighter met five hostiles alone and
+ was at 0 before his first turn, because **the party marched 30 ft apart**: `leaderStep` put only the end of
+ each walk (up to 6 squares) in the trail, and `marchingSlots` goes one entry back per place. True of every
+ run with the party controller until now. noodlr 0.19.3 and tools 0.14.5, from what it showed:
+ `extendTrail` (every cell); `isDead` (`snapshot.ts`): neither dnd5e nor Midi stops healing on a character
+ with three failed death saves, and the Fighter came back twice (`raises`: Revivify and the like, on the
+ dead only); of several targets those in reach are kept (`validateChoice`); the fallback with nobody in
+ view dashes to the fight; `RollModifyDialog` (Midi: Parry) answered on the bot; `drawnIn`
+ (`attack-relay.ts`) counts a hostile's attack on any non-hostile creature, not only on characters (a
+ Kobold Inventor died and a Knight was struck for eight rounds, neither with a turn). Seen working live: the action
+ kept without its bonus (0.14.4), a Rogue with two shortswords (0.14.3). The role on the token HUD was a
+ bare dropdown the user could not find: now a button with Foundry's own palette (`data-action`
+ "togglePalette"; the render hook runs before `_postRender` opens the active palette again, so it may be
+ added there).
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on

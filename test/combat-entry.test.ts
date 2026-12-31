@@ -128,6 +128,15 @@ test("taking a hand in a fight from outside brings you into it", () => {
   assert.deepEqual(ids(drawnIn(pc("healer"), [pc("healer")], fighting)), [], "on themselves");
   assert.deepEqual(ids(drawnIn(orc("orc"), [pc("bard")], fighting)), ["bard"], "shot at");
   assert.deepEqual(ids(drawnIn(pc("cleric"), [orc("orc")], fighting)), [], "already in");
+  const npc = (id: string, disposition: number) => ({ ...orc(id), disposition });
+  assert.deepEqual(ids(drawnIn(orc("orc"), [npc("knight", 1)], fighting)), ["knight"], "a friend");
+  assert.deepEqual(ids(drawnIn(orc("orc"), [npc("guard", 0)], fighting)), ["guard"], "a bystander");
+  assert.deepEqual(
+    ids(drawnIn(npc("knight", 1), [orc("orc")], fighting)),
+    ["knight"],
+    "lends a hand",
+  );
+  assert.deepEqual(ids(drawnIn(orc("orc"), [orc("goblin")], fighting)), [], "its own side");
 });
 
 test("a fight holds those in it to their turns, and everyone when the GM set it up by hand", () => {

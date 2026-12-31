@@ -2,6 +2,12 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.19.3
+
+- **Anyone a hostile attacks is in the fight.** A friendly or neutral creature outside the fight's area now rolls
+  initiative when a hostile strikes at it, and so does one that strikes at a hostile in the fight. Before, only
+  characters were drawn in, and a friendly knight was attacked round after round without a turn.
+
 ## 0.19.2
 
 - **A Gamemaster logging in mid-fight no longer sends the turn back** to the creature that has just
