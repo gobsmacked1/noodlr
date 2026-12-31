@@ -28,8 +28,8 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 - Next, in order:
   1. When the user has installed 0.15.1 and is spectating: run party 2 (not run since 0.14.1). The digest's
      "Leader" lines say who led, how many obeyed, and which characters saw the orders garbled.
-  2. Ask the user whether the orders read well, and whether to try a stronger model for the leader (setting
-     "Model for a leader's orders"; about 3 calls a fight).
+  2. The leader on Polly's model (tools 0.15.2, built, not released: it waits for party 2's run on 0.15.1). Compare
+     its orders with that run's. (Orders do come garbled in Polyglot's fonts: user, 2026-12-31.)
   3. A judgement of difficulty and fairness: a few runs each with and without a leader.
 - Later: the rest of roadmap item 5; a session with human players; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
@@ -124,7 +124,9 @@ The test for all of it: **human players must not feel the hostiles cheat or deci
   GM is there; nothing waits for a timer.
 - **Exploring is by technique, not by the model:** a coded party controller walks, keeps order and works doors;
   the model talks and picks between branches.
-- Emulated players and creatures use a cheap model (`deepseek/deepseek-v4.1-flash-1214`), separate from Polly's.
+- Emulated players and creatures use a cheap model (`deepseek/deepseek-v4.1-flash-1214`), separate from Polly's. A
+  hostile leader uses Polly's, for its orders and its own turns, for as long as it leads (user, 2026-12-31);
+  asked again, and for reactions, which have only seconds, the cheap one.
 
 ## Repositories (all under `C:\Project\`, GitHub `gobsmacked1/…`)
 
