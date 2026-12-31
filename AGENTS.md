@@ -15,19 +15,22 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.19.2**, **noodlr-tools-dnd5e 0.14.3**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.19.2**, **noodlr-tools-dnd5e 0.14.4**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat.
 - Playtests: **every party has now won.** Party 1 on 0.14.2: 7 rounds, all five hostiles down, only the Fighter
-  scratched (55/59), table identical afterwards. Party 2 won twice (0.14.0, 0.14.1), party 3 once (0.14.0).
-- 0.14.3 has only had unit tests, no live run: unique option keys (a Rogue with two shortswords), several
-  targets by range, empty model replies asked again without reasoning.
+  scratched (55/59), table identical afterwards. Party 2 won twice (0.14.0, 0.14.1), party 3 twice
+  (0.14.0; 0.14.3 in 5 rounds, Paladin down and healed up again, table identical).
+- Seen working live on 0.14.3: bad or empty model replies asked again (3 of 3 recovered). Not yet seen live:
+  unique option keys (a Rogue with two shortswords), several targets by range (both 0.14.3); walking round a
+  wall to a target close by, a refused bonus action no longer costing the action (both 0.14.4).
 - Next, in order:
-  1. When the user has installed 0.14.3 and is spectating: run party 3 (its only run was on 0.14.0). In the
-     digest, look for "no JSON object" (4 of about 14 creature replies were empty on 0.14.2).
+  1. When the user has installed 0.14.4 and is spectating: run party 1 (it has the Rogue). In the digest, look
+     for refusals for total cover and "without the bonus action".
   2. Ask the user whether the whisper "How they will fight" shows on the Spectator account, and try the role
      picker on a creature's token HUD. Nobody has confirmed either.
   3. A judgement of difficulty and fairness. So far from one-sided (party 1's win) to close
-     (party 2's Barbarian ended one at 7/50), on three different versions: too little to judge yet.
+     (party 2's Barbarian ended one at 7/50; party 3's Paladin fell once), on four different versions: too
+     little to judge yet.
 - Later: the rest of roadmap item 5; a session with human players; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
 

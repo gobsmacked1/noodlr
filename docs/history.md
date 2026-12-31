@@ -940,6 +940,16 @@ find in commit history, the changelog, or a backup of another module.
  (`stoodDown`); placed cubes are shifted by half their side, not their side; `OFF_SQUARE_FT` 2 (a token
  that stops between squares measured 6 ft and could not be struck); 20 s to decide with at most 12 s per
  answer; option names accepted for keys. The log now shows how a reply without JSON ended.
+ **Party 3 again (2026-12-31, tools 0.14.3): won in 5 rounds**, 11.6 minutes, all five hostiles down, every
+ check passed, table identical. Paladin down in round 2 and healed up in round 4 (ended 13/44), Ranger
+ 15/44, Warlock 36/43. NPC choices 9 of 9 by the model, in role 9 of 9; 3 replies asked again (one malformed,
+ one cut off, one empty), all three answered the second time. tools 0.14.4, from what it showed: `closeOn`
+ (`act.ts`) took "within range" for "in reach" with a wall between (the menu had it right: 20 ft on foot),
+ so a potion was refused for total cover: `near()` now asks `wallBetween` too; and a bonus action the rules
+ refuse (second slot, out of reach) no longer costs the action (`withoutBonus`, `menu.ts`; `kept` in
+ `api.turns.play`): it had cost the Ranger two turns. Neither has had a live run. **Open:** dnd5e warns
+ that activity effects are to be read by `getEffect()` (may be asynchronous) and that the old way goes in
+ 6.2: `statusesOf` in `sheet.ts`.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
