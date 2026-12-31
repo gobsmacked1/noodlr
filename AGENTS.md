@@ -894,6 +894,27 @@ find in commit history, the changelog, or a backup of another module.
  closed. The Badger declined its opportunity attack; the Flumph fought for the party and died. **Not a
  balance test:** the emulated PCs take one attack a turn (no Extra Attack), no bonus actions (so no Healing
  Word) and no area spells, while creatures use Multiattack and bonus actions.
+ **One turn engine for both sides, roles that act (user, 2026-12-23; tools 0.14.0, 2026-12-30).** Creatures
+ and the playtest's emulated characters read the same sheet (`sheet.ts`), get the same menu (`menu.ts`)
+ and are held to the same 2024 rules (`rules.ts`: Multiattack parsed from its text, 300 of the Monster
+ Manual's 306; one slot a turn; smites after a hit) and carried out by the same code (`act.ts`). Players'
+ client API: `api.turns.read / play`. Roles (`roles.ts`) are scored against medians by CR, 41 of 43
+ well-known creatures as expected (`scripts/role-census.mjs`); `doctrine.ts` turns a role into advice with
+ names; `rolecard.ts` whispers them to GMs at the start of a fight, and the token HUD overrules one.
+ Facts measured: (1) stat-block spells are items flagged `dnd5e.cachedFor`; pay through
+ `cause: {activity: cast.relativeUUID, resources: true}`. (2) Areas: `measuredTemplate: false` hangs Midi
+ 40 s in AwaitTemplate; answer `dnd5e.canvas.TemplatePlacement.place` for that one use (`placeFor`) and
+ leave the targets to Midi. (3) **Foundry's `createTerrainMovementPath` collapses a multi-point route to a
+ straight line when it touches a region, and Gambit's gives every combatant one ("OA Region")**: walks
+ round corners stopped at the wall; `walk()` goes on square by square when `doc.movement.constrained`.
+ (4) Gambit's opportunity attack looks for an effect named exactly "Disengage". (5) At speed 0
+ `speedOf` must return 0. **Tests of new combat code run on a scene of their own, never activated
+ (`scripts/build-turn-probe.mjs`: areas, moves, heroes, menus); the user objected to test creatures beside
+ the party.** Probes are cut off at 180 s, before any `finally`.
+ **Thirteen PCs on Staging Area (user, 2026-12-30)**, Guest1 Cleric/Artificer/Monk/Warlock, Guest2
+ Fighter/Barbarian/Paladin, Guest3 Rogue/Bard/Ranger, Guest4 Wizard/Druid/Sorcerer. Playtest parties:
+ `expedition.mjs --party 1|2|3`; the bench stays where it stands (130 ft from the nearest hostile), and
+ each guest's assigned character is switched for the run and put back.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
