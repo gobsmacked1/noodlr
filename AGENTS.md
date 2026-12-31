@@ -15,22 +15,22 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.15.1**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.15.2**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: every party has won at least once. Until 0.14.5 an exploring party marched 30 ft apart, so runs
   before it say nothing about difficulty. **Baseline without a leader (party 1, 0.14.5):** won in 10 rounds, all
   five hostiles down, Wizard down and stabilised, Fighter 44/59, Rogue and Cleric unhurt.
 - **With a leader (party 1, 0.15.0):** won in 6 rounds, nobody down, Cleric 18/48, Rogue 26/33; the Flumph fought on
   the party's side. Election, orders in Goblin, obedience (4 of 6) and succession worked; every order was "attack".
-- Not yet seen live: the Command spell obeyed, livelier orders, a third try (0.15.1); weak minds shaken by their
-  leader's fall (0.15.0); walking round a wall to a target close by (0.14.4); no healing of the dead, Parry
-  answered (0.14.5); a friendly creature that is attacked getting its turns (noodlr 0.19.3).
+- **Party 2 with a leader on the cheap model (0.15.1):** won in 6 rounds; Monk down once and brought back, Barbarian
+  14/50, Monk 13/33. Orders varied (hinder one, attack another), 4 of 6 obeyed, garbled to all four players.
+- Not yet seen live: a leader on Polly's model (0.15.2); the Command spell obeyed (0.15.1); weak minds shaken by
+  their leader's fall (0.15.0); walking round a wall to a target close by (0.14.4); no healing of the dead,
+  Parry answered (0.14.5); a friendly creature that is attacked getting its turns (noodlr 0.19.3).
 - Next, in order:
-  1. When the user has installed 0.15.1 and is spectating: run party 2 (not run since 0.14.1). The digest's
-     "Leader" lines say who led, how many obeyed, and which characters saw the orders garbled.
-  2. The leader on Polly's model (tools 0.15.2, built, not released: it waits for party 2's run on 0.15.1). Compare
-     its orders with that run's. (Orders do come garbled in Polyglot's fonts: user, 2026-12-31.)
-  3. A judgement of difficulty and fairness: a few runs each with and without a leader.
+  1. When the user has installed 0.15.2 and is spectating: run party 1 (its Cleric casts Command and knows Goblin).
+     Compare the orders with party 2's; look at "orders ready in" for how long Polly's model takes.
+  2. A judgement of difficulty and fairness: a few runs each with and without a leader.
 - Later: the rest of roadmap item 5; a session with human players; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
 

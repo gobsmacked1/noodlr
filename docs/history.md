@@ -996,6 +996,13 @@ find in commit history, the changelog, or a backup of another module.
  Halt"; the Hexer attacked twice (and after "Drop" in the run before). tools 0.15.1: `commanded.ts`, from the
  live effect or from `deleteActiveEffect` on its own turn. The leader's prompt now says what each of the band
  can do and what was ordered last; new stance "hinder"; an order to attack the common target is dropped.
+ **Party 2 (2026-12-31, tools 0.15.1, leader on the cheap model): won in 6 rounds**, Monk down in round 3 and brought
+ back by a potion, Barbarian 14/50, Monk 13/33, Bard 31/38; every check passed, table identical. NPC choices 12 of
+ 12 by the model, 4 first replies empty (each costs about 7 s). Orders in rounds 1 to 4, ready in 4.3 to 8 s: "Hurt
+ barbarian first! Boss hit monk; Hexer blind bard; Warrior strike bard." Obeyed 4 of 6; the other two could not
+ reach. The Captain shouted "I'm healing" with nothing to heal with: the plan did not say what the leader itself
+ can do. The four players' screens showed the Goblin orders garbled. tools 0.15.2: the leader's first try goes
+ to noodlr's own chat model (`POLLYS_MODEL`, a request without a slug), the next to the NPC model.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
