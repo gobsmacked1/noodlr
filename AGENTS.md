@@ -108,6 +108,9 @@ The test for all of it: **human players must not feel the hostiles cheat or deci
   hear and understand it get the order as advice. Orders are shouted in the band's own language, tagged for
   Polyglot, and not read aloud unless in Common. It falls: the next one by the same formula; only creatures of
   tier 3 or lower are shaken, for one round. Abilities for allies are "Support", a separate mark.
+  **Whom it goes for (user, 2026-12-31):** the glass cannon first, then the healer, the controller, and so on, one
+  after the other, as a veteran human GM would. The players are not to be babied: do not soften this. It judges by
+  armour, weapons in hand and what it has seen them do (`deeds.ts`), not by their sheets.
 - **Minds:** nine Intelligence tiers set how cleverly a creature plays. Badly hurt ones may flee, surrender or,
   once the party has stopped fighting for a full round, show mercy. Mindless kinds never yield.
 - **Hiding:** creatures choose at world launch or scene activation whether to wait in ambush. An attack gives
