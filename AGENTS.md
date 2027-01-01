@@ -29,10 +29,12 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 - Not yet seen live: an ability paid for by another feature (0.15.6); walking round a wall to a target close by
   (0.14.4); no healing of the dead, Parry answered (0.14.5); a friendly creature that is attacked getting its turns
   (noodlr 0.19.3).
-- Next, in order:
-  1. Ask the user: a harder fight on Staging Area (they choose the creatures; a "moderate" one is about 3,000 XP for
-     four, "high" 4,400), to see whether creatures this well led are still fair when they are not outmatched.
-  2. A session with human players.
+- **Combat is proven enough (user, 2026-12-31):** quick, easy fights are fine; do not scale the difficulty up.
+- Next: the user's own roadmap items. Combat gaps found by searching the code, none asked for yet, best value first:
+  surprise (2024: disadvantage on initiative for those caught out); creatures open doors in a fight (a Flumph behind
+  one sits out every fight); legendary and lair actions (`timingOf` drops them); difficult terrain and standing danger
+  areas in `field.ts` (every square costs the same); flying creatures never change elevation; summoning and teleports
+  are left off the menu; the Ready action; short and long rests.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
 
