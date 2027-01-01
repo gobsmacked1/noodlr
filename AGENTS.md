@@ -15,32 +15,25 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.15.5**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.15.6**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
-- Playtests: every party has won at least once. Until 0.14.5 an exploring party marched 30 ft apart, so runs
-  before it say nothing about difficulty. **Baseline without a leader (party 1, 0.14.5):** won in 10 rounds, all
-  five hostiles down, Wizard down and stabilised, Fighter 44/59, Rogue and Cleric unhurt.
-- **With a leader (party 1, 0.15.0):** won in 6 rounds, nobody down, Cleric 18/48, Rogue 26/33; the Flumph fought on
-  the party's side. Election, orders in Goblin, obedience (4 of 6) and succession worked; every order was "attack".
-- **Party 2 with a leader on the cheap model (0.15.1):** won in 6 rounds; Monk down once and brought back, Barbarian
-  14/50, Monk 13/33. Orders varied (hinder one, attack another), 4 of 6 obeyed, garbled to all four players.
-- **Party 1 with the leader on Polly's model (0.15.2):** won in 7 rounds; Wizard down twice, ended 8/37, the others
-  unhurt at the end. Orders ready in 1.5 to 4.2 s, his own turns chosen in under 2 s, the cheap model never needed.
-- **Party 3 with a leader (0.15.3):** won in 4 rounds, nobody down, Artificer 22/38. The Captain fell in round 1 or 2,
-  the Hexer took over, the Worg was shaken and fled the map.
-- **Party 1, glass cannon first (0.15.4):** won in 4 rounds, nobody down, but the Wizard ended at 1/37: every order was
-  for him. The others unhurt.
-- **Party 2 with target doctrine (0.15.5):** won in 5 rounds, the hardest so far: all orders on the Bard, who was down at
-  the end (0/38, not dead) and more than once before; the Barbarian down once. The Druid was marked as "the healer"
-  after healing. Old "OA Region"s are cleared, the duplicate made as the fight began too, and none were left after.
-- Not yet seen live: the Command spell obeyed (0.15.1); walking round a wall to a target close by (0.14.4); no healing
-  of the dead, Parry answered (0.14.5); a friendly creature that is attacked getting its turns (noodlr 0.19.3).
+- Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
+
+  | | Fights | Rounds | Fights with someone down | Lowest at the end |
+  | --- | --- | --- | --- | --- |
+  | With a leader | 6 | 4 to 7 | 3 | 0/38, 1/37, 8/37 |
+  | Without | 4 | 5 to 10 | 1 | 0/37, then 19/33 at worst |
+
+  A leader does not cost the party more hit points in all; it puts them on one character. The five hostiles are worth
+  1,750 XP, under the 2024 "low" budget for four level 5 characters (2,000): the party winning is as it should be.
+- Not yet seen live: an ability paid for by another feature (0.15.6); walking round a wall to a target close by
+  (0.14.4); no healing of the dead, Parry answered (0.14.5); a friendly creature that is attacked getting its turns
+  (noodlr 0.19.3).
 - Next, in order:
-  1. **Waiting for the user's word:** three runs back to back without a leader, `--no-leader`, parties 1, 2 and 3 (no
-     update or restart needed), for a fair comparison.
-  2. Then a judgement of difficulty and fairness. With the party together: 7 wins in 7 (4 to 10 rounds), someone down
-     in four of them; only the first was without a leader.
-- Later: the rest of roadmap item 5; a session with human players; push-to-log and lorebook / author's note /
+  1. Ask the user: a harder fight on Staging Area (they choose the creatures; a "moderate" one is about 3,000 XP for
+     four, "high" 4,400), to see whether creatures this well led are still fair when they are not outmatched.
+  2. A session with human players.
+- Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
 
 ## Working with the user

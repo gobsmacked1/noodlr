@@ -1030,6 +1030,12 @@ find in commit history, the changelog, or a backup of another module.
  Warrior, fall back!" Obeyed 5 of 8 (three could not reach the Bard behind a wall). Bard down more than once and at
  the end, Barbarian down once and healed up. The Worg, shaken, fled the map. Ten seconds into the fight `tidy.ts`
  cleared one area: Gambit's does make a second one for a combatant as a fight starts. None were left after.
+ **Three runs without a leader (2026-12-31, tools 0.15.5, `--no-leader`), all won, nobody down, tables identical:** party 1
+ in 7 rounds (Wizard 30/37), party 2 in 6 (Barbarian 30/50, Bard 24/38, Monk 19/33), party 3 in 5 (Paladin 33/44,
+ Warlock 29/43). Each creature took the foe nearest or handiest, so the damage was spread. Hit points the party was
+ short of at the end, on average: about 33 without a leader (four fights), 37 with (six). **Command obeyed for the
+ first time:** the Captain, told to halt, did nothing that turn. Land's Aid was offered with no Wild Shape left
+ (`consumption.targets`, type `itemUses`, on another item): tools 0.15.6, `othersPay`.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
