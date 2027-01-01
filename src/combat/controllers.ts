@@ -12,6 +12,13 @@ export interface TurnContext {
   deadlineMs: number;
 }
 
+/** How a fight came about: the sides met, a character struck from ambush, or a peaceful creature was attacked. */
+export interface FightCause {
+  kind: "met" | "ambush" | "turned";
+  /** The attacker's token id (ambush, turned). */
+  attackerId?: string;
+}
+
 export interface TurnController {
   /** Shown in logs. */
   id: string;
@@ -20,6 +27,15 @@ export interface TurnController {
    * initiative on), or false to decline it (the turn timer runs instead). Never call nextTurn.
    */
   takeTurn(combat: any, combatant: any, ctx: TurnContext): Promise<boolean>;
+  /**
+   * As a fight starts, before anyone rolls initiative: mark whoever the game system wants marked (the
+   * surprised, say). May resolve to a function that takes the marks off again once the dice are rolled.
+   */
+  beforeInitiative?(
+    combat: any,
+    tokens: any[],
+    cause: FightCause,
+  ): Promise<(() => Promise<void>) | void>;
 }
 
 /**
@@ -54,6 +70,51 @@ export function registerTurnController(c: TurnController): boolean {
 
 export function turnController(): TurnController | null {
   return controller;
+}
+
+/** The longest a fight waits for `beforeInitiative`. */
+const BEFORE_MS = 10_000;
+
+/** Let the controller mark the combatants before initiative. Never throws; returns what to do after. */
+export async function beforeInitiative(
+  combat: any,
+  tokens: any[],
+  cause: FightCause,
+  waitMs = BEFORE_MS,
+): Promise<() => Promise<void>> {
+  const nothing = async () => undefined;
+  const c = controller;
+  if (!c?.beforeInitiative) return nothing;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let late = false;
+  const clear = async (undo: unknown) => {
+    try {
+      if (typeof undo === "function") await undo();
+    } catch (err) {
+      warn(`turn controller "${c.id}": after initiative:`, err);
+    }
+  };
+  try {
+    const work = Promise.resolve(c.beforeInitiative(combat, tokens, cause));
+    // Too slow for this fight: whatever it marks in the end is taken off at once.
+    work.then((undo) => (late ? clear(undo) : undefined)).catch(() => undefined);
+    const undo = await Promise.race([
+      work,
+      new Promise<void>((r) => {
+        timer = setTimeout(() => {
+          late = true;
+          warn(`turn controller "${c.id}" was too slow before initiative; rolling without it`);
+          r();
+        }, waitMs);
+      }),
+    ]);
+    return () => clear(undo);
+  } catch (err) {
+    warn(`turn controller "${c.id}" failed before initiative:`, err);
+    return nothing;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

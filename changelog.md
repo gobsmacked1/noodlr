@@ -2,6 +2,10 @@
 
 All notable changes to Noodlr, newest first. Written for GMs rather than developers.
 
+## 0.20.0
+
+- **A game system's module has a say before initiative is rolled.** As Noodlr starts a fight it tells the module that plays the creatures how it came about (the sides met, a character struck from ambush, a peaceful creature was attacked). Noodlr's tools for dnd5e use it for surprise.
+
 ## 0.19.3
 
 - **Anyone a hostile attacks is in the fight.** A friendly or neutral creature outside the fight's area now rolls

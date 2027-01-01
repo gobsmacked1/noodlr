@@ -21,6 +21,7 @@ import { getAssistantName } from "../chat/assistant";
 import { isPrimaryGM } from "../util/gm";
 import { writeLedger } from "../verbs/ledger";
 import type { UndoOp } from "../verbs/types";
+import { beforeInitiative, type FightCause } from "./controllers";
 import { ZONE_SQUARES, inZone, middle, zoneOf, type Point, type Zone } from "./zone";
 
 const SETTLE_MS = 500;
@@ -209,7 +210,7 @@ const rollsText = (): string => {
  * a roll, so nobody misses the first round (user, 2026-12-23). A hostile that no character perceives
  * takes its place unseen (Foundry's hidden combatant) until someone does.
  */
-async function enlist(combat: any, tokens: any[]): Promise<any[]> {
+async function enlist(combat: any, tokens: any[], cause?: FightCause): Promise<any[]> {
   const Token = (globalThis as any).CONFIG.Token.documentClass;
   await Token.createCombatants(tokens, { combat });
   const made = [...(combat.combatants ?? [])].filter((c: any) =>
@@ -223,7 +224,13 @@ async function enlist(combat: any, tokens: any[]): Promise<any[]> {
       lurking.map((c: any) => ({ _id: c.id, hidden: true, [`flags.${MODULE_ID}.unseen`]: true })),
     );
   const toRoll = made.filter((c: any) => c.initiative === null).map((c: any) => c.id);
-  if (toRoll.length) await combat.rollInitiative(toRoll);
+  // Those who join a fight under way have heard it: only its start can catch anyone out.
+  const after = cause ? await beforeInitiative(combat, tokens, cause) : null;
+  try {
+    if (toRoll.length) await combat.rollInitiative(toRoll);
+  } finally {
+    await after?.();
+  }
   return made;
 }
 
@@ -254,6 +261,7 @@ export async function startCombatAround(
   triggers: any[],
   reason: string,
   extraUndo: UndoOp[] = [],
+  cause: FightCause = { kind: "met" },
 ): Promise<void> {
   if (!scene || !game.user?.isGM || combatOn(scene) || !triggers.length) return;
   const zone: Zone = {
@@ -274,7 +282,7 @@ export async function startCombatAround(
       active: true,
       flags: { [MODULE_ID]: { zone } },
     });
-    await enlist(combat, fighters);
+    await enlist(combat, fighters, cause);
     await combat.startCombat();
     const others = fighters.filter((t: any) => !hostiles.includes(t));
     const summary = `${reason} Combat started: ${hostiles.map((t: any) => t.name).join(", ")} against ${others.map((t: any) => t.name).join(", ")}.`;

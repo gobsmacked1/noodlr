@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.15.6**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.16.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -30,11 +30,19 @@ Before changing an area, grep both for its name. Add new measured facts and run 
   (0.14.4); no healing of the dead, Parry answered (0.14.5); a friendly creature that is attacked getting its turns
   (noodlr 0.19.3).
 - **Combat is proven enough (user, 2026-12-31):** quick, easy fights are fine; do not scale the difficulty up.
-- Next: the user's own roadmap items. Combat gaps found by searching the code, none asked for yet, best value first:
-  surprise (2024: disadvantage on initiative for those caught out); creatures open doors in a fight (a Flumph behind
-  one sits out every fight); legendary and lair actions (`timingOf` drops them); difficult terrain and standing danger
-  areas in `field.ts` (every square costs the same); flying creatures never change elevation; summoning and teleports
-  are left off the menu; the Ready action; short and long rests.
+- **The work in hand (user, 2027-01-01), one release and playtest each, for creatures and emulated characters alike:**
+  1. Surprise and doors in a fight: built (0.16.0), not seen live yet.
+  2. Ground and movement: difficult terrain costs double, dangerous areas are seen and gone round, in and out of a
+     fight; flying, climbing (spiders too), swimming, burrowing, jumping, with elevation. Distances and cover in 3D are
+     on, the user believes: check.
+  3. Things in the scene: stairs, ladders, levers, traps, teleporting regions.
+  4. Teleporting within the scene, summoning (for a time), animal companions and familiars (lasting).
+  5. Flanking: take the flanking square when it costs no opportunity attack (Midi QoL's own option is on, the user
+     believes: check).
+  6. Rests: with no human GM the bot grants or denies them, never in hostile territory (a fight on, hostiles within
+     60 ft of the party's middle, harm from the surroundings), moves the clock on and gives everyone their due.
+  7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
+  8. Then legendary and lair actions: the user puts a low-CR legendary creature on Staging Area.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
 
@@ -98,7 +106,8 @@ The test for all of it: **human players must not feel the hostiles cheat or deci
 - **By the 2024 rules, for creatures and characters alike**, through one engine: speed honoured, no walking
   through walls, no ending on an occupied square, action economy, one spell slot a turn, right creature types.
 - **Starting a fight:** a hostile that perceives *and could walk to* a PC, or a deliberate attack. PCs may sneak
-  past or ambush. Nobody is teleported to force a fight. Everyone within 60 ft of where it breaks out rolls
+  past or ambush. Surprise is judged one by one (`surprise.ts`): who has noticed no foe, with no companion within 30 ft
+  to warn them, has disadvantage on initiative; no free round. Nobody is teleported to force a fight. Everyone within 60 ft of where it breaks out rolls
   initiative at once; others move freely until they enter the area, attack or are attacked.
 - **Ending it:** no hostile left standing. Neutral and friendly creatures caught in it need not be slain; they
   keep out of the way.

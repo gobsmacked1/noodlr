@@ -112,14 +112,20 @@ export async function handleAttackReport(data: unknown, sender: any): Promise<vo
         npc: target.name,
         pc: attacker.name,
       });
-      await startCombatAround(scene, [attacker, target], reason, undo);
+      await startCombatAround(scene, [attacker, target], reason, undo, {
+        kind: "turned",
+        attackerId: attacker.id,
+      });
     }
     return join();
   }
   const hostiles = targets.filter(isHostile);
   if (!started && hostiles.length && game.settings.get(MODULE_ID, SETTINGS.combatAutoStart)) {
     const reason = game.i18n.format("NOODLR.Combat.Ambush", { pc: attacker.name });
-    await startCombatAround(scene, [attacker, ...hostiles], reason);
+    await startCombatAround(scene, [attacker, ...hostiles], reason, [], {
+      kind: "ambush",
+      attackerId: attacker.id,
+    });
     return;
   }
   await join();

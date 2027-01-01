@@ -1036,6 +1036,17 @@ find in commit history, the changelog, or a backup of another module.
  short of at the end, on average: about 33 without a leader (four fights), 37 with (six). **Command obeyed for the
  first time:** the Captain, told to halt, did nothing that turn. Land's Aid was offered with no Wild Shape left
  (`consumption.targets`, type `itemUses`, on another item): tools 0.15.6, `othersPay`.
+ **Surprise (2027-01-01, noodlr 0.20.0 + tools 0.16.0).** Read on the server: dnd5e 6 has a status `surprised`, and
+ `conditionEffects.initiativeDisadvantage` holds it (not under the legacy rules), so the status is all it takes. Midi
+ QoL 14.7.5 knows nothing of surprise. Stealthy 14.0.0 sets each hider's banked Stealth against the onlooker's
+ (passive) Perception inside Foundry's visibility test, which noodlr's `detects` already asks. The user proposed the
+ best passive Perception of all and a free round for the side that noticed first; built instead: each creature for
+ itself, warned by a companion within 30 ft, and disadvantage on initiative (2024; the free round is 2014). A fight
+ starts by itself when a hostile perceives a character it could walk to, so after an attack from ambush no hostile
+ had noticed anyone in the open; the attacker, seen only once the blow fell, does not count as noticed. Doors:
+ `party/doorway.ts` asks the walls themselves (one closed door and nothing else between two squares), since
+ `testCollision` answers only yes or no in mode "any". Also installed and of use later: Stairways, Monk's Active
+ Tiles, Smart Doors, Terrain Mapper, POI Teleport, TokenWarp, Automated Evocations, Rest Recovery, Rideable.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
