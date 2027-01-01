@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.17.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.18.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -31,11 +31,11 @@ Before changing an area, grep both for its name. Add new measured facts and run 
   (noodlr 0.19.3).
 - **Combat is proven enough (user, 2026-12-31):** quick, easy fights are fine; do not scale the difficulty up.
 - **The work in hand (user, 2027-01-01), one release and playtest each, for creatures and emulated characters alike:**
-  1. Surprise and doors in a fight (0.16.0): run once, nobody surprised (rightly: the Worg stands in the open), no door
-     opened (Perceptive's keyhole wall: 0.17.0). **Next run: party 1 with `--ambush`** (every hostile hides first).
-  2. Ground and movement. Built (0.17.0), not seen live: difficult and dangerous ground (`party/terrain.ts`). To do:
-     flying, climbing (spiders too), swimming, burrowing, jumping, with elevation. Measured: Midi QoL counts height in
-     distances (`distanceIncludesHeight`), cover is Simple Cover 5e's.
+  1. Surprise and doors in a fight: **done, seen live** (party 1 with `--ambush`, 0.17.0: the party rolled with
+     disadvantage, the Flumph opened its door; won in 7 rounds, nobody down).
+  2. Ground and movement: built, **not seen live**: difficult and dangerous ground (0.17.0, `party/terrain.ts`); flying,
+     falling, Spider Climb, burrowing, jumping, heights (0.18.0, `party/motion.ts`, `fall.ts`). Next run: party 1; the
+     Flumph flies. A hostile flier or a giant spider on the scene would show more (suggested to the user).
      **Remind the user (asked 2027-01-01) before the next run:** draw two regions between the party's start and the
      goblins, one with dnd5e's Difficult Terrain behaviour, one named "Lava", visible to everyone, with a way round.
   3. Things in the scene: **stairs, ladders and levers are put off (user, 2027-01-01):** Stairways 0.12.2 breaks on

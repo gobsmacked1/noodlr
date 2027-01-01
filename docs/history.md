@@ -1056,6 +1056,15 @@ find in commit history, the changelog, or a backup of another module.
  terrain, null for what cannot be crossed); dnd5e adds the same for a square someone stands in
  (`isOccupiedGridSpaceDifficult`). Nothing marks an area as harmful: a spell's region carries
  `flags.dnd5e.activity`, and the rest goes by name. Stairways 0.12.2: "A deleteAll operation must pass no IDs".
+ **Party 1 with every hostile hidden (2027-01-01, tools 0.17.0, `--ambush`): won in 7 rounds**, nobody down, Rogue 14/33,
+ Wizard 15/37, every check passed, table identical. The four characters and the Flumph were surprised and rolled
+ `2d20dis` (checked in the messages); the hostiles went first but for the Goblin Warrior, and the status was gone
+ after. The Flumph opened its door and fought the Captain all along. Command obeyed twice (Grovel, Drop). **Movement,
+ read on the server:** `measurePath` takes `elevation` and counts it by the scene's diagonal rule; levels have
+ `elevation.top` (20 ft on Staging Area) and `base`; movement speeds are in `movement.speeds`. dnd5e marks a creature
+ in the air without a fly speed (or prone or incapacitated, unless it hovers) as `falling`, and `TokenDocument5e#plummet`
+ takes it down and posts the damage, which somebody has to apply: `fall.ts` does, when the bot runs the table. It
+ marks a clinging spider as falling too; that is taken off again.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
