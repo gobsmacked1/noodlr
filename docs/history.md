@@ -1047,6 +1047,15 @@ find in commit history, the changelog, or a backup of another module.
  `party/doorway.ts` asks the walls themselves (one closed door and nothing else between two squares), since
  `testCollision` answers only yes or no in mode "any". Also installed and of use later: Stairways, Monk's Active
  Tiles, Smart Doors, Terrain Mapper, POI Teleport, TokenWarp, Automated Evocations, Rest Recovery, Rideable.
+ **Party 1 (2027-01-01, noodlr 0.20.0 + tools 0.16.0): won in 8 rounds**, nobody down, Wizard 10/37, every check passed,
+ table identical. Nobody surprised. Command obeyed twice (Halt, Drop). The Flumph stayed shut in: its door (25,28) is
+ plain and closed, but Perceptive lays a second wall over it (`flags.perceptive.isLockpeekingWallFlag`) and moves it
+ away on `updateWall`, on a GM's client. tools 0.17.0 looks past it and waits for the way to clear. Terrain, read on
+ the server: a region behaviour answers `_getTerrainEffects(token, segment)`, and
+ `CONFIG.Token.movement.TerrainData.resolveTerrainEffects` makes a difficulty of the answers (2 for dnd5e's difficult
+ terrain, null for what cannot be crossed); dnd5e adds the same for a square someone stands in
+ (`isOccupiedGridSpaceDifficult`). Nothing marks an area as harmful: a spell's region carries
+ `flags.dnd5e.activity`, and the rest goes by name. Stairways 0.12.2: "A deleteAll operation must pass no IDs".
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on

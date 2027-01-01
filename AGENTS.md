@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.16.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.17.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -31,14 +31,17 @@ Before changing an area, grep both for its name. Add new measured facts and run 
   (noodlr 0.19.3).
 - **Combat is proven enough (user, 2026-12-31):** quick, easy fights are fine; do not scale the difficulty up.
 - **The work in hand (user, 2027-01-01), one release and playtest each, for creatures and emulated characters alike:**
-  1. Surprise and doors in a fight: built (0.16.0), not seen live yet.
-  2. Ground and movement: difficult terrain costs double, dangerous areas are seen and gone round, in and out of a
-     fight; flying, climbing (spiders too), swimming, burrowing, jumping, with elevation. Distances and cover in 3D are
-     on, the user believes: check.
-  3. Things in the scene: stairs, ladders, levers, traps, teleporting regions.
+  1. Surprise and doors in a fight (0.16.0): run once, nobody surprised (rightly: the Worg stands in the open), no door
+     opened (Perceptive's keyhole wall: 0.17.0). **Next run: party 1 with `--ambush`** (every hostile hides first).
+  2. Ground and movement. Built (0.17.0), not seen live: difficult and dangerous ground (`party/terrain.ts`). To do:
+     flying, climbing (spiders too), swimming, burrowing, jumping, with elevation. Measured: Midi QoL counts height in
+     distances (`distanceIncludesHeight`), cover is Simple Cover 5e's.
+  3. Things in the scene: **stairs, ladders and levers are put off (user, 2027-01-01):** Stairways 0.12.2 breaks on
+     Foundry 14. Foundry's own "Teleport Token" region behaviour would do for stairs, if the user places a pair.
+     Traps that are regions count as dangerous ground.
   4. Teleporting within the scene, summoning (for a time), animal companions and familiars (lasting).
-  5. Flanking: take the flanking square when it costs no opportunity attack (Midi QoL's own option is on, the user
-     believes: check).
+  5. Flanking: take the flanking square when it costs no opportunity attack. Midi QoL's rule is on (`midiFlankedNoConga`:
+     advantage, both flankers must see the foe).
   6. Rests: with no human GM the bot grants or denies them, never in hostile territory (a fight on, hostiles within
      60 ft of the party's middle, harm from the surroundings), moves the clock on and gives everyone their due.
   7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
@@ -179,7 +182,7 @@ Staging Area. Thirteen level 5 PCs named "PT <Class>"; those not in the party st
 ssh demiurge 'cd /opt/noodlr-playtest; PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers node playtest.mjs --party 1 --minutes 45 --rounds 20 --budget 1'
 ```
 
-`--no-leader`: the hostiles without a leader for that run. It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
+`--no-leader`: the hostiles without a leader for that run; `--ambush`: all of them hidden first. It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
 folder): automatic checks, plus a reviewer on OpenRouter (2 to 4 cents). The reviewer is a first pass, not a
 judge: it missed Turn Undead used on goblins. Table left wrong: `node restore.mjs runs/<folder>`. Stop a run
 with `kill -TERM` on `expedition.mjs`; it restores first. One snippet as the GM: `node probe.mjs probes/<file>.js`
