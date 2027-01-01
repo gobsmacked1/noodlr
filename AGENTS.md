@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2026-12-31)
 
-- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.15.4**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.19.3**, **noodlr-tools-dnd5e 0.15.5**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: every party has won at least once. Until 0.14.5 an exploring party marched 30 ft apart, so runs
   before it say nothing about difficulty. **Baseline without a leader (party 1, 0.14.5):** won in 10 rounds, all
@@ -28,14 +28,15 @@ Before changing an area, grep both for its name. Add new measured facts and run 
   unhurt at the end. Orders ready in 1.5 to 4.2 s, his own turns chosen in under 2 s, the cheap model never needed.
 - **Party 3 with a leader (0.15.3):** won in 4 rounds, nobody down, Artificer 22/38. The Captain fell in round 1 or 2,
   the Hexer took over, the Worg was shaken and fled the map.
-- Not yet seen live: a leader choosing the glass cannon first (0.15.4); the Command spell obeyed (0.15.1); walking
-  round a wall to a target close by (0.14.4); no healing of the dead, Parry answered (0.14.5); a friendly creature
-  that is attacked getting its turns (noodlr 0.19.3).
+- **Party 1, glass cannon first (0.15.4):** won in 4 rounds, nobody down, but the Wizard ended at 1/37: every order was
+  for him. The others unhurt.
+- Not yet seen live: old "OA Region"s cleared (0.15.5, `tidy.ts`); a leader moving on to the healer once the glass
+  cannon is down (0.15.4); the Command spell obeyed (0.15.1); walking round a wall to a target close by (0.14.4); no
+  healing of the dead, Parry answered (0.14.5); a friendly creature that is attacked getting its turns (0.19.3).
 - Next, in order:
-  1. When the user has installed 0.15.4 and is spectating: run party 1 or 2 and see whom the leader goes for.
-  2. **Waiting for the user's yes:** delete the 32 old "OA Region"s on Staging Area (backup first). Gambit's makes new
-     ones each fight and leaves some behind; the stale ones may ask for opportunity attacks a second time.
-  3. A judgement of difficulty and fairness. With the party together: 5 wins in 5 (4 to 10 rounds), one character
+  1. When the user has installed 0.15.5: look in the bot's log for "cleared 32 old opportunity-attack area(s)", ten
+     seconds after the world loads. Then run party 2 (Bard and Druid: healers and controllers).
+  2. A judgement of difficulty and fairness. With the party together: 6 wins in 6 (4 to 10 rounds), one character
      down in three of them. Only the first was without a leader: more of those are needed.
 - Later: the rest of roadmap item 5; a session with human players; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.

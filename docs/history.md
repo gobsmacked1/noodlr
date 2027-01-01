@@ -1019,6 +1019,12 @@ find in commit history, the changelog, or a backup of another module.
  the combatant only**; what an earlier fight left behind stays attached to the token with its scripts live
  (33 on Staging Area, six for the Wizard), and goes with the token when that is deleted. Nothing to restore.
  That a stale one asks a second time is an inference: "Worg | Opportunity Attack" closed twice in one move.
+ **Party 1 with target doctrine (2026-12-31, tools 0.15.4): won in 4 rounds**, nobody down, Wizard 1/37, the others unhurt;
+ every check passed, table identical. All orders on the Wizard, the Cleric to be hindered, the hurt Worg to fall
+ back; obeyed 3 of 4 (the other was blinded). Succession Captain, Hexer, Worg; the Hexer took over while held by
+ Hypnotic Pattern (0.15.5: `helpless`). `tidy.ts` (0.15.5, user's idea): Gambit's 3.0.8 removes only the area a
+ combatant remembers, so any second one made for it stays; outside a fight all are deleted, in one all but those
+ in use.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on
