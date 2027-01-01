@@ -36,6 +36,8 @@ Before changing an area, grep both for its name. Add new measured facts and run 
   2. Ground and movement. Built (0.17.0), not seen live: difficult and dangerous ground (`party/terrain.ts`). To do:
      flying, climbing (spiders too), swimming, burrowing, jumping, with elevation. Measured: Midi QoL counts height in
      distances (`distanceIncludesHeight`), cover is Simple Cover 5e's.
+     **Remind the user (asked 2027-01-01) before the next run:** draw two regions between the party's start and the
+     goblins, one with dnd5e's Difficult Terrain behaviour, one named "Lava", visible to everyone, with a way round.
   3. Things in the scene: **stairs, ladders and levers are put off (user, 2027-01-01):** Stairways 0.12.2 breaks on
      Foundry 14. Foundry's own "Teleport Token" region behaviour would do for stairs, if the user places a pair.
      Traps that are regions count as dangerous ground.
