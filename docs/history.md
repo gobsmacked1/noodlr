@@ -1025,6 +1025,11 @@ find in commit history, the changelog, or a backup of another module.
  Hypnotic Pattern (0.15.5: `helpless`). `tidy.ts` (0.15.5, user's idea): Gambit's 3.0.8 removes only the area a
  combatant remembers, so any second one made for it stays; outside a fight all are deleted, in one all but those
  in use.
+ **Party 2 with target doctrine (2026-12-31, tools 0.15.5): won in 5 rounds**, every check passed, table identical. Three
+ orders, all on the Bard; after the Druid had healed twice: "Worg, on the bard with me; Hexer, stop the healer;
+ Warrior, fall back!" Obeyed 5 of 8 (three could not reach the Bard behind a wall). Bard down more than once and at
+ the end, Barbarian down once and healed up. The Worg, shaken, fled the map. Ten seconds into the fight `tidy.ts`
+ cleared one area: Gambit's does make a second one for a combatant as a fight starts. None were left after.
  **Phase 4 built (tools 0.7.0, 2026-12-19):** `dealings-rules.ts` (pure: wage
  table, coin math with change, DC by skill, tier by natural 20/1, cooldown 0 / 24 h / 1 week, fee
  paid unless a plain failure), `dealings.ts` (TokenHUD handshake button for players; DialogV2 steps on

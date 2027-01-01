@@ -30,14 +30,16 @@ Before changing an area, grep both for its name. Add new measured facts and run 
   the Hexer took over, the Worg was shaken and fled the map.
 - **Party 1, glass cannon first (0.15.4):** won in 4 rounds, nobody down, but the Wizard ended at 1/37: every order was
   for him. The others unhurt.
-- Not yet seen live: old "OA Region"s cleared (0.15.5, `tidy.ts`); a leader moving on to the healer once the glass
-  cannon is down (0.15.4); the Command spell obeyed (0.15.1); walking round a wall to a target close by (0.14.4); no
-  healing of the dead, Parry answered (0.14.5); a friendly creature that is attacked getting its turns (0.19.3).
+- **Party 2 with target doctrine (0.15.5):** won in 5 rounds, the hardest so far: all orders on the Bard, who was down at
+  the end (0/38, not dead) and more than once before; the Barbarian down once. The Druid was marked as "the healer"
+  after healing. Old "OA Region"s are cleared, the duplicate made as the fight began too, and none were left after.
+- Not yet seen live: the Command spell obeyed (0.15.1); walking round a wall to a target close by (0.14.4); no healing
+  of the dead, Parry answered (0.14.5); a friendly creature that is attacked getting its turns (noodlr 0.19.3).
 - Next, in order:
-  1. When the user has installed 0.15.5: look in the bot's log for "cleared 32 old opportunity-attack area(s)", ten
-     seconds after the world loads. Then run party 2 (Bard and Druid: healers and controllers).
-  2. A judgement of difficulty and fairness. With the party together: 6 wins in 6 (4 to 10 rounds), one character
-     down in three of them. Only the first was without a leader: more of those are needed.
+  1. **Waiting for the user's word:** three runs back to back without a leader, `--no-leader`, parties 1, 2 and 3 (no
+     update or restart needed), for a fair comparison.
+  2. Then a judgement of difficulty and fairness. With the party together: 7 wins in 7 (4 to 10 rounds), someone down
+     in four of them; only the first was without a leader.
 - Later: the rest of roadmap item 5; a session with human players; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
 
@@ -173,7 +175,7 @@ Staging Area. Thirteen level 5 PCs named "PT <Class>"; those not in the party st
 ssh demiurge 'cd /opt/noodlr-playtest; PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers node playtest.mjs --party 1 --minutes 45 --rounds 20 --budget 1'
 ```
 
-It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
+`--no-leader`: the hostiles without a leader for that run. It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
 folder): automatic checks, plus a reviewer on OpenRouter (2 to 4 cents). The reviewer is a first pass, not a
 judge: it missed Turn Undead used on goblins. Table left wrong: `node restore.mjs runs/<folder>`. Stop a run
 with `kill -TERM` on `expedition.mjs`; it restores first. One snippet as the GM: `node probe.mjs probes/<file>.js`
