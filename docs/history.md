@@ -1151,6 +1151,16 @@ find in commit history, the changelog, or a backup of another module.
  token when concentration ends. Its `move()` did not begin in two of three tries, without an error: it is checked, and
  the token is put in place. A summoned creature's initiative is its caller's less 0.001.
 
+ **Party 1 with both test regions on its way (2027-01-01, noodlr 0.20.0 + tools 0.19.0): won in 8 rounds**, every check
+ passed, table identical. The Wizard went down and was brought back; ended Cleric 38/48, Wizard 19/37, Fighter and Rogue
+ unhurt. Regions in squares of the scene: "Lava" 25.5 to 27.5 by 8 to 12, "Difficult Terrain" 14 to 17.5 by 9 to 17.
+ The party no longer walked 27,10 - 24,10 but went round by 29,17 - 23,22 - 24,19 - 24,13; it crossed the difficult
+ ground from 18,9 to 12,15, where going round is no shorter. No fight took place on either. The Blink Dog bit and
+ teleported away. Spiritual Weapon was on the Cleric's menu every turn and Misty Step on the Wizard's; neither was
+ chosen (she held Bane, which needs concentration too). Twice she gave Divine Spark as her bonus action on both tries
+ and lost it, once with the Wizard down: the refusal now names the bonus actions she has. The reviewer said she healed
+ foes: they were allies. `tools/ask-run.mjs` (playtest) reads such questions out of a run's events.jsonl.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and
