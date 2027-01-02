@@ -1230,6 +1230,14 @@ find in commit history, the changelog, or a backup of another module.
  on"); the first retry, after the fight, put the party and 21 others to sleep, and the clock went on 8 hours. So
  Calendaria's clock does tick with only the bot in charge. Flanked: the Worg, the Fighter, the Rogue.
 
+ **Party 1 again (2027-01-01, noodlr 0.20.0 + tools 0.24.0): won in 10 rounds, the Rogue dead.** He dashed 90 ft ahead
+ alone, fell in round 1 and rolled a 1 and a 2 on his death saves. In between the Cleric gave a slot to Guiding Bolt and to
+ a bonus action, was refused twice, and the engine kept the attack (`withoutBonus`): now a healing bonus action for a friend
+ who is down is kept instead (`rescue()` in `menu.ts`, unreleased). **Spiritual Weapon seen live:** cast in round 7, it
+ struck again in round 8. Both rests afterwards were refused, in Polly's answer and as a warning after the sheet's button:
+ every hostile but the Pixie was dead, and it stays within 60 ft of where they stood. Nobody was asked, so the playtest has
+ `--rest` now: no exploring, the party at a fifth of its hit points, both rests where it stands.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and

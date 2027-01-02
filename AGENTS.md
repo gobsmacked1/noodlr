@@ -41,7 +41,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
      Foundry 14. Foundry's own "Teleport Token" region behaviour would do for stairs, if the user places a pair.
      Traps that are regions count as dangerous ground.
   4. Teleporting, summoning, companions that follow: built (0.19.0, `summons.ts`). Seen live: the Blink Dog's teleport,
-     the Steel Defender and its turns. **Not seen live:** Spiritual Weapon and Misty Step (offered, not chosen), a steed,
+     the Steel Defender and its turns. Spiritual Weapon, twice. **Not seen live:** Misty Step (offered, not chosen),
      following out of combat. Find Familiar is left to people: dnd5e asks which creature.
   5. Flanking: **done, seen live** (0.20.0, `party/flank.ts`, party 2: six times, both sides).
   6. Rests (0.24.0, `rests.ts`). **The user's rules (2027-01-01):** never during a fight or in hostile territory; the
