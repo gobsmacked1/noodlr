@@ -50,8 +50,8 @@ Before changing an area, grep both for its name. Add new measured facts and run 
      asked or not (not within 16 hours of the last long rest; tried again every 10 minutes). A day without a long rest
      costs a level of exhaustion unless immune, and the sixth kills: do not soften this. The game clock runs at real
      speed (Calendaria). A human GM who moves the clock on tells of a journey: a safe, fed long rest for everyone on
-     the active scene, never exhaustion. What a rest gives is Rest Recovery's business. Seen live: the short rest through Polly.
-     **Not seen live:** the sheet's button, players being asked, the night, a journey, exhaustion.
+     the active scene, never exhaustion. What a rest gives is Rest Recovery's business. Seen live: the short rest through Polly, the night (waited for a fight to end).
+     **Not seen live:** the sheet's button, players being asked, a journey, exhaustion.
   7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
   8. Then legendary and lair actions: the user puts a low-CR legendary creature on Staging Area.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /

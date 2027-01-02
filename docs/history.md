@@ -1225,6 +1225,11 @@ find in commit history, the changelog, or a backup of another module.
  dehydration and Rest Recovery's starvation count; shorter jumps only push `awake` on. Rest Recovery judges food only when
  its own dialog is open, so rests of ours never starve anyone. Setting `journeyRest` (off to correct a date).
 
+ **Party 1 with `--night` (2027-01-01, noodlr 0.20.0 + tools 0.24.0): won in 4 rounds**, nobody hurt at the end, every check
+ passed, table identical. **The night seen live:** one in the morning struck in round 1 ("has to wait: there is a fight
+ on"); the next try but one, after the fight, put the party and 21 others to sleep, and the clock went on 8 hours. So
+ Calendaria's clock does tick with only the bot in charge. Flanked: the Worg, the Fighter, the Rogue.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and
