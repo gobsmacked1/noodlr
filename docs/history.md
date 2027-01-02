@@ -1238,6 +1238,10 @@ find in commit history, the changelog, or a backup of another module.
  every hostile but the Pixie was dead, and it stays within 60 ft of where they stood. Nobody was asked, so the playtest has
  `--rest` now: no exploring, the party at a fifth of its hit points, both rests where it stands.
 
+ **`--rest` with party 1 (2027-01-01, tools 0.24.0): both rests granted**, short through Polly (+1 h), long with the
+ button (+8 h), table identical afterwards. The three others were asked both times and chose to rest and, for the short one,
+ to spend hit dice. The message named the number of creatures that slept, hidden ones included (fixed, unreleased).
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and
