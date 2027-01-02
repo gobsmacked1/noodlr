@@ -1242,6 +1242,17 @@ find in commit history, the changelog, or a backup of another module.
  button (+8 h), table identical afterwards. The three others were asked both times and chose to rest and, for the short one,
  to spend hit dice. The message named the number of creatures that slept, hidden ones included (fixed, unreleased).
 
+ **Ready (2027-01-01, tools 0.25.0, `ready.ts`).** The user's rulings: the player is asked when the trigger comes, and no
+ answer means it does not go off; any perceivable trigger, common ones in code, others by the cheap model; creatures
+ sparingly, only when they can reach nobody. Player verb `ready` (Polly judges the rules; `on` is one of `TRIGGERS`); what is
+ held is the token flag `ready`, watched by the active GM's client (`moveToken`, doors, hit points, usage cards, turns), at
+ most 15 questions to the model for one. `readiedDone()` makes a creature that walked up wait with its blow. Facts: Midi
+ marks an attack out of turn as the reaction by itself, other uses need `MidiQOL.setReactionUsed`; dnd5e refuses
+ `beginConcentrating` for a spell that needs no concentration, so the effect is made here with its flags; usage cards name
+ targets by `actor`, not `uuid`. Probe (`… ready`): a Knight struck before the Ogre that walked up, a Fireball paid in
+ advance caught two, a friend's attack and a trigger only the model could judge set theirs off, and what was held was lost
+ at the next turn. Asking a player is untried there (needs a player online): playtest `--ready`.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and

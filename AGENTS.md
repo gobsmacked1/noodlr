@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2027-01-01)
 
-- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.24.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.25.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -53,7 +53,9 @@ Before changing an area, grep both for its name. Add new measured facts and run 
      the active scene, never exhaustion. What a rest gives is Rest Recovery's business. Seen live: the short rest through Polly, the night (waited for a fight to end).
      The button and the questions to
      the other players too (`--rest`). **Not seen live:** a journey, exhaustion.
-  7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
+  7. Ready: built (0.25.0, `ready.ts`), tried on a scene of its own, **not seen live**. **The user's rules:** the player
+     types action and trigger to Polly, who judges it; when the trigger comes the player is asked, and no answer means
+     no; any perceivable trigger; creatures only when they can reach nobody.
   8. Then legendary and lair actions: the user puts a low-CR legendary creature on Staging Area.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /
   post-history injection have never been checked at a table.
@@ -191,7 +193,7 @@ Staging Area. Thirteen level 5 PCs named "PT <Class>"; those not in the party st
 ssh demiurge 'cd /opt/noodlr-playtest; PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers node playtest.mjs --party 1 --minutes 45 --rounds 20 --budget 1'
 ```
 
-`--no-leader`: the hostiles without a leader for that run; `--ambush`: all of them hidden first; `--night`: the clock starts at 00:56. It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
+`--no-leader`: the hostiles without a leader for that run; `--ambush`: all of them hidden first; `--night`: the clock starts at 00:56; `--rest`: the party only rests; `--ready`: two players ask Polly for Ready. It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
 folder): automatic checks, plus a reviewer on OpenRouter (2 to 4 cents). The reviewer is a first pass, not a
 judge: it missed Turn Undead used on goblins. Table left wrong: `node restore.mjs runs/<folder>`. Stop a run
 with `kill -TERM` on `expedition.mjs`; it restores first. One snippet as the GM: `node probe.mjs probes/<file>.js`
