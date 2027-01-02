@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2027-01-01)
 
-- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.20.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.21.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -43,10 +43,9 @@ Before changing an area, grep both for its name. Add new measured facts and run 
   4. Teleporting, summoning, companions that follow: built (0.19.0, `summons.ts`). Seen live: the Blink Dog's teleport,
      the Steel Defender and its turns. **Not seen live:** Spiritual Weapon and Misty Step (offered, not chosen), a steed,
      following out of combat. Find Familiar is left to people: dnd5e asks which creature.
-  5. Flanking: built (0.20.0, `party/flank.ts`), tried on a scene of its own, **not seen live**.
-  6. Rests: with no human GM the bot grants or denies them, never in hostile territory (a fight on, hostiles within
-     60 ft of the party's middle, harm from the surroundings), moves the clock on and gives everyone their due.
-     With them: characters call their lasting companions (steed, Steel Defender) before setting out.
+  5. Flanking: **done, seen live** (0.20.0, `party/flank.ts`, party 2: six times, both sides).
+  6. Rests, and lasting companions called before setting out: built (0.21.0, `rests.ts`), tried on a scene of its own,
+     **not seen live**. Code rules on safety and on who is due one; Rest Recovery is on in the world and its rules hold.
   7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
   8. Then legendary and lair actions: the user puts a low-CR legendary creature on Staging Area.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /

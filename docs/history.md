@@ -1177,6 +1177,22 @@ find in commit history, the changelog, or a backup of another module.
  blow at a Goblin Boss hung for 40 s both times (Redirect Attack, declined there by closing its dialog), and Midi asked
  "Reaction Used" once in two runs; neither has been seen live, where the bot answers.
 
+ **Party 2 (2027-01-01, noodlr 0.20.0 + tools 0.20.0): won in 6 rounds**, the Monk down once and brought back; ended
+ Monk 10/33, Druid 43/53, Barbarian and Bard unhurt; table identical. **Flanking seen live** six times: Goblin Boss and
+ Giant Spider round the Monk, the Flumph round the Captain, the Barbarian round the Goblin Boss and the Worg, the Monk
+ round the Hexer. None of those walks provoked anything, and no blow hung. Two errors, both harmless: a reaction prompt
+ timed out (declined), and Foundry's `#stopMovement` threw when the Pixie was struck down in the middle of its flight
+ (0.21.0 lets it lie).
+
+ **Rests (2027-01-01, tools 0.21.0, `rests.ts`).** `ruling()` decides, `restParty()` carries out; the player verb
+ `take_rest` (through Polly) and the hidden GM verb `party_rest` (the sheet's button, asked over the socket) both end
+ there. Measured: **Rest Recovery 7.0.2 is on in this world.** It returns false from `dnd5e.preRestCompleted` and
+ finishes the rest by itself, so `initiateRest()` resolves too early: wait for `dnd5e.restCompleted`. It also answers
+ `dnd5e.preShortRest` / `preLongRest` with its own dialog and false, so our hook is registered as the module loads, before
+ its. Its own rules apply (a Paladin who sleeps in heavy armour gets one hit die back). Hit dice are spent while an
+ average roll would not be wasted; a player who wants to keep them says so to Polly. The world clock cannot go in the
+ ledger's undo. `callCompanions()` (api.party) is for emulated players before they set out; people call their own.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and
