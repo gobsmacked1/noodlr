@@ -36,8 +36,9 @@ Before changing an area, grep both for its name. Add new measured facts and run 
   2. Ground and movement: built, **not seen live**: difficult and dangerous ground (0.17.0, `party/terrain.ts`); flying,
      falling, Spider Climb, burrowing, jumping, heights (0.18.0, `party/motion.ts`, `fall.ts`). Next run: party 1; the
      Flumph flies. A hostile flier or a giant spider on the scene would show more (suggested to the user).
-     **Remind the user (asked 2027-01-01) before the next run:** draw two regions between the party's start and the
-     goblins, one with dnd5e's Difficult Terrain behaviour, one named "Lava", visible to everyone, with a way round.
+     Staging Area has since 2027-01-01: regions "Lava" (35.5,19, 2 by 4 squares) and "Difficult Terrain" (29,29.5,
+     3.5 by 8, plants), a hostile Giant Spider (Spider Climb) and Pixie (flies), a friendly Blink Dog (teleports). The
+     Worg no longer stands at the dwelling's door. The hostiles are worth 2,000 XP now.
   3. Things in the scene: **stairs, ladders and levers are put off (user, 2027-01-01):** Stairways 0.12.2 breaks on
      Foundry 14. Foundry's own "Teleport Token" region behaviour would do for stairs, if the user places a pair.
      Traps that are regions count as dangerous ground.
