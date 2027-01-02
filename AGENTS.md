@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2027-01-01)
 
-- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.21.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.22.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -44,8 +44,11 @@ Before changing an area, grep both for its name. Add new measured facts and run 
      the Steel Defender and its turns. **Not seen live:** Spiritual Weapon and Misty Step (offered, not chosen), a steed,
      following out of combat. Find Familiar is left to people: dnd5e asks which creature.
   5. Flanking: **done, seen live** (0.20.0, `party/flank.ts`, party 2: six times, both sides).
-  6. Rests, and lasting companions called before setting out: built (0.21.0, `rests.ts`), tried on a scene of its own,
-     **not seen live**. Code rules on safety and on who is due one; Rest Recovery is on in the world and its rules hold.
+  6. Rests (0.22.0, `rests.ts`). **The user's rules (2027-01-01):** never during a fight or in hostile territory; the
+     clock moves 1 or 8 hours for everybody, whoever agreed; every actor on the scene rests, hostiles too; at most two
+     short rests a day, none owed; elves need 4 hours; a missed long rest costs a level of exhaustion unless immune.
+     What a rest gives is Rest Recovery's business (on in this world). Seen live: the short rest through Polly (0.21.0).
+     **Not seen live:** the sheet's button, players being asked, exhaustion.
   7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
   8. Then legendary and lair actions: the user puts a low-CR legendary creature on Staging Area.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /

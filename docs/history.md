@@ -1193,6 +1193,21 @@ find in commit history, the changelog, or a backup of another module.
  average roll would not be wasted; a player who wants to keep them says so to Polly. The world clock cannot go in the
  ledger's undo. `callCompanions()` (api.party) is for emulated players before they set out; people call their own.
 
+ **Party 3 (2027-01-01, noodlr 0.20.0 + tools 0.21.0): won in 3 rounds**, no failed check. Paladin and Artificer set out
+ with steed and Steel Defender. The short rest asked of Polly was granted (+1 h, the Warlock 15 to 37 with 3 hit dice).
+ The sheet's button did nothing: this world has dnd5e's `allowRests` off, and `initiateRest` returns before its hooks
+ (the playtest turns it on for its run). The Steel Defender stayed behind at a corner: it followed in a straight line.
+
+ **Rests by the user's rules (2027-01-01, tools 0.22.0).** The hours pass for everybody: every creature on the scene
+ rests, the other players are asked (`rest-join`, 30 s, else they rest and keep their hit dice), two short rests a day
+ (Rest Recovery's `max-short-rests-per-long-rest` if set; here 0), elves 4 hours and warforged 6 by feature or species, a
+ level of exhaustion for 24 h without a long rest (`flags.noodlr-tools-dnd5e.rest`: `long`, `shorts`, `awake`). Rest
+ Recovery has no rule for any of this; what a rest gives stays with it. Ours, not the user's: exhaustion stops at 5, and one
+ jump of the clock costs one level at most. In dnd5e 6 exhaustion is an effect with `system.level`.
+ **Ways (0.22.0):** `createTerrainMovementPath` drops corners wherever a region touches the way, so a creature could cross a
+ foe or a fire it had gone round: `walk()` now asks for the redrawn way first and goes leg by leg when a corner is missing.
+ The middle of a 2 by 2 creature lies on grid lines, where walls run: a step that ends on a wall does not cross it.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and
