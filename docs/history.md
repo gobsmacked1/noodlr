@@ -1217,6 +1217,14 @@ find in commit history, the changelog, or a backup of another module.
  the pause, running in combat, updated every 60 s. `checkNight()` listens to `updateWorldTime`; `lastNight()` reads the
  calendar's components. Playtest: `--night` sets the clock to 00:56 and waits for the night after the fight.
 
+ **A Gamemaster moves the clock (user, 2027-01-01, tools 0.24.0).** His ruling: a human GM does that for the story only (a
+ long, uneventful journey), never as a punishment; every actor on the active scene gets a safe, satiated 8-hour long rest,
+ and no exhaustion, ever. `updateWorldTime` names the user who moved it: 10 minutes or more by a GM who is not the bot is a
+ jump (Calendaria ticks by 60 s, a round is 6 s). From 8 hours on `time_passed` / `restJourney()` rests everyone alive,
+ without regard to hostiles or the 16 hours, takes away one level of exhaustion a night, and clears malnutrition,
+ dehydration and Rest Recovery's starvation count; shorter jumps only push `awake` on. Rest Recovery judges food only when
+ its own dialog is open, so rests of ours never starve anyone. Setting `journeyRest` (off to correct a date).
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and

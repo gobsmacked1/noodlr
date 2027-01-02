@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2027-01-01)
 
-- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.23.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.24.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -44,13 +44,14 @@ Before changing an area, grep both for its name. Add new measured facts and run 
      the Steel Defender and its turns. **Not seen live:** Spiritual Weapon and Misty Step (offered, not chosen), a steed,
      following out of combat. Find Familiar is left to people: dnd5e asks which creature.
   5. Flanking: **done, seen live** (0.20.0, `party/flank.ts`, party 2: six times, both sides).
-  6. Rests (0.23.0, `rests.ts`). **The user's rules (2027-01-01):** never during a fight or in hostile territory; the
+  6. Rests (0.24.0, `rests.ts`). **The user's rules (2027-01-01):** never during a fight or in hostile territory; the
      clock moves 1 or 8 hours for everybody, whoever agreed; every actor on the scene rests, hostiles too; at most two
      short rests a day, none owed; 8 hours for every species. At 1 a.m. game time everyone on the active scene sleeps,
      asked or not (not within 16 hours of the last long rest; tried again every 10 minutes). A day without a long rest
      costs a level of exhaustion unless immune, and the sixth kills: do not soften this. The game clock runs at real
-     speed (Calendaria). What a rest gives is Rest Recovery's business. Seen live: the short rest through Polly.
-     **Not seen live:** the sheet's button, players being asked, the night, exhaustion.
+     speed (Calendaria). A human GM who moves the clock on tells of a journey: a safe, fed long rest for everyone on
+     the active scene, never exhaustion. What a rest gives is Rest Recovery's business. Seen live: the short rest through Polly.
+     **Not seen live:** the sheet's button, players being asked, the night, a journey, exhaustion.
   7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
   8. Then legendary and lair actions: the user puts a low-CR legendary creature on Staging Area.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /
