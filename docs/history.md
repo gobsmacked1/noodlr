@@ -1208,6 +1208,15 @@ find in commit history, the changelog, or a backup of another module.
  foe or a fire it had gone round: `walk()` now asks for the redrawn way first and goes leg by leg when a corner is missing.
  The middle of a 2 by 2 creature lies on grid lines, where walls run: a step that ends on a wall does not cross it.
 
+ **The night's rest (user, 2027-01-01, tools 0.23.0).** His ruling: with the game running, no human GM, no fight and no
+ hostile within 60 ft, one in the morning means an 8-hour long rest for every actor on the active scene that has had none
+ for 16 hours; missed, it is tried again every 10 minutes. From one to nine, it is due again at one. Long rests are 8 hours
+ for every species (the 4 hours of elves were taken back the same evening: needlessly confusing), and the sixth level of
+ exhaustion kills: "a teachable moment". dnd5e only counts levels, so `no_sleep` sets 0 hit points and `dead`.
+ **The clock:** Calendaria 1.5.2 does what the user wants by its settings here: 1 game second a real second, stopped with
+ the pause, running in combat, updated every 60 s. `checkNight()` listens to `updateWorldTime`; `lastNight()` reads the
+ calendar's components. Playtest: `--night` sets the clock to 00:56 and waits for the night after the fight.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and

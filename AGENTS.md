@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2027-01-01)
 
-- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.22.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.23.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -44,11 +44,13 @@ Before changing an area, grep both for its name. Add new measured facts and run 
      the Steel Defender and its turns. **Not seen live:** Spiritual Weapon and Misty Step (offered, not chosen), a steed,
      following out of combat. Find Familiar is left to people: dnd5e asks which creature.
   5. Flanking: **done, seen live** (0.20.0, `party/flank.ts`, party 2: six times, both sides).
-  6. Rests (0.22.0, `rests.ts`). **The user's rules (2027-01-01):** never during a fight or in hostile territory; the
+  6. Rests (0.23.0, `rests.ts`). **The user's rules (2027-01-01):** never during a fight or in hostile territory; the
      clock moves 1 or 8 hours for everybody, whoever agreed; every actor on the scene rests, hostiles too; at most two
-     short rests a day, none owed; elves need 4 hours; a missed long rest costs a level of exhaustion unless immune.
-     What a rest gives is Rest Recovery's business (on in this world). Seen live: the short rest through Polly (0.21.0).
-     **Not seen live:** the sheet's button, players being asked, exhaustion.
+     short rests a day, none owed; 8 hours for every species. At 1 a.m. game time everyone on the active scene sleeps,
+     asked or not (not within 16 hours of the last long rest; tried again every 10 minutes). A day without a long rest
+     costs a level of exhaustion unless immune, and the sixth kills: do not soften this. The game clock runs at real
+     speed (Calendaria). What a rest gives is Rest Recovery's business. Seen live: the short rest through Polly.
+     **Not seen live:** the sheet's button, players being asked, the night, exhaustion.
   7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
   8. Then legendary and lair actions: the user puts a low-CR legendary creature on Staging Area.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /
@@ -187,7 +189,7 @@ Staging Area. Thirteen level 5 PCs named "PT <Class>"; those not in the party st
 ssh demiurge 'cd /opt/noodlr-playtest; PLAYWRIGHT_BROWSERS_PATH=/opt/noodlr-host/browsers node playtest.mjs --party 1 --minutes 45 --rounds 20 --budget 1'
 ```
 
-`--no-leader`: the hostiles without a leader for that run; `--ambush`: all of them hidden first. It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
+`--no-leader`: the hostiles without a leader for that run; `--ambush`: all of them hidden first; `--night`: the clock starts at 00:56. It reads the table, runs, restores, compares the table, and prints a digest (also `digest.md` in the run's
 folder): automatic checks, plus a reviewer on OpenRouter (2 to 4 cents). The reviewer is a first pass, not a
 judge: it missed Turn Undead used on goblins. Table left wrong: `node restore.mjs runs/<folder>`. Stop a run
 with `kill -TERM` on `expedition.mjs`; it restores first. One snippet as the GM: `node probe.mjs probes/<file>.js`
