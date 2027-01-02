@@ -1133,6 +1133,24 @@ find in commit history, the changelog, or a backup of another module.
       own), never in noodlr's system-agnostic core. It must not become the rejected rules compiler
       (item 6): no model-emitted rule descriptors executed by code.
 
+ **Party 1 on the enlarged Staging Area (2027-01-01, noodlr 0.20.0 + tools 0.18.0): won in 11 rounds**, the hardest
+ win so far. Rogue (down rounds 2 to 6), Wizard and Fighter all went down and were brought back; ended Fighter 22/59,
+ Rogue 17/33, Wizard 22/37, Cleric unhurt; the Flumph died. The Pixie flew 15 ft up, shot from hiding and put two to
+ sleep; the Giant Spider webbed two, and was not seen to climb. Neither test region was on the party's route: in
+ squares of the scene (absolute less 10,8) it runs 27,10 - 24,10 - 24,5 - 18,5 - 23,5 - 22,7 - 20,7 - 18,9 - 12,15 -
+ 8,19 - 6,19 - 4,21, "Lava" covers 25.5 to 27.5 by 11 to 15 and "Difficult Terrain" 19 to 22.5 by 21.5 to 29.5. Found:
+ Divine Spark refused as a bonus action without saying it is an action; Bane offered while concentrating on it; a
+ flier overhead called "beyond a wall" (all fixed in 0.19.0).
+
+ **Summoning (2027-01-01, tools 0.19.0, `summons.ts`), measured in a probe on a scene of its own.** dnd5e's
+ `SummonActivity` asks where with `dnd5e.canvas.TokenPlacement.place`, which waits for a click: it is answered for that
+ one use, as templates are. The creature's actor is imported once (`flags.dnd5e.isAutoImported`); that takes
+ ACTOR_CREATE, which the guests here have; a player without it asks the active GM's client over the socket. A summoned
+ token knows its item (`flags.dnd5e.summon.origin`). Spiritual Weapon is a summon activity (concentration, slot) plus
+ an attack activity (neither): the second strike costs nothing and leaves the concentration alone, and Midi deletes the
+ token when concentration ends. Its `move()` did not begin in two of three tries, without an error: it is checked, and
+ the token is put in place. A summoned creature's initiative is its caller's less 0.001.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and
