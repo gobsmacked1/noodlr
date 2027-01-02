@@ -15,7 +15,7 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 
 ## Now (2027-01-01)
 
-- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.19.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
+- Released: **noodlr 0.20.0**, **noodlr-tools-dnd5e 0.20.0**. Server: Foundry 14.371, dnd5e 6.1.2, Midi QoL
   14.7.5, DAE 14.6.14, Gambit's Premades, cat, Polyglot 2.11.2.
 - Playtests: runs before 0.14.5 say nothing about difficulty (the party marched 30 ft apart). Since then 10 wins in 10:
 
@@ -33,21 +33,20 @@ Before changing an area, grep both for its name. Add new measured facts and run 
 - **The work in hand (user, 2027-01-01), one release and playtest each, for creatures and emulated characters alike:**
   1. Surprise and doors in a fight: **done, seen live** (party 1 with `--ambush`, 0.17.0: the party rolled with
      disadvantage, the Flumph opened its door; won in 7 rounds, nobody down).
-  2. Ground and movement: built. Flying seen live (0.18.0, party 1 won in 11 rounds, three went down and were brought
-     back). **Not seen live:** difficult and dangerous ground, climbing, jumping. Both test regions lie off the party's
-     route (`docs/history.md` has it in squares): move them onto it.
-     Staging Area has since 2027-01-01: regions "Lava" and "Difficult Terrain", a hostile Giant Spider and Pixie, a
-     friendly Blink Dog (teleports). The hostiles are worth 2,000 XP now.
+  2. Ground and movement: built. Seen live: flying (0.18.0); the party going round "Lava" and straight over "Difficult
+     Terrain" where that is no longer (0.19.0). **Not seen live:** either of them in a fight, climbing, jumping.
+     Staging Area has since 2027-01-01 a hostile Giant Spider and Pixie and a friendly Blink Dog; the hostiles are worth
+     2,000 XP now.
   3. Things in the scene: **stairs, ladders and levers are put off (user, 2027-01-01):** Stairways 0.12.2 breaks on
      Foundry 14. Foundry's own "Teleport Token" region behaviour would do for stairs, if the user places a pair.
      Traps that are regions count as dangerous ground.
-  4. Teleporting, summoning, companions that follow: built (0.19.0, `summons.ts`), tried on a scene of its own, **not
-     seen live**. To see: party 1 (Spiritual Weapon, Misty Step, the Blink Dog), party 3 (Steel Defender, Steed).
-     Find Familiar is left to people: dnd5e asks which creature.
-  5. Flanking: take the flanking square when it costs no opportunity attack. Midi QoL's rule is on (`midiFlankedNoConga`:
-     advantage, both flankers must see the foe).
+  4. Teleporting, summoning, companions that follow: built (0.19.0, `summons.ts`). Seen live: the Blink Dog's teleport,
+     the Steel Defender and its turns. **Not seen live:** Spiritual Weapon and Misty Step (offered, not chosen), a steed,
+     following out of combat. Find Familiar is left to people: dnd5e asks which creature.
+  5. Flanking: built (0.20.0, `party/flank.ts`), tried on a scene of its own, **not seen live**.
   6. Rests: with no human GM the bot grants or denies them, never in hostile territory (a fight on, hostiles within
      60 ft of the party's middle, harm from the surroundings), moves the clock on and gives everyone their due.
+     With them: characters call their lasting companions (steed, Steel Defender) before setting out.
   7. Ready: the player types action and trigger to Polly, who judges case by case whether the rules allow it.
   8. Then legendary and lair actions: the user puts a low-CR legendary creature on Staging Area.
 - Later: the rest of roadmap item 5; push-to-log and lorebook / author's note /

@@ -1161,6 +1161,22 @@ find in commit history, the changelog, or a backup of another module.
  and lost it, once with the Wizard down: the refusal now names the bonus actions she has. The reviewer said she healed
  foes: they were allies. `tools/ask-run.mjs` (playtest) reads such questions out of a run's events.jsonl.
 
+ **Party 3 (2027-01-01, noodlr 0.20.0 + tools 0.19.0): won in 3 rounds**, nobody down, every check passed, table
+ identical. The Artificer called the Steel Defender in round 1 as a bonus action; it took its turn right after him each
+ round, struck twice, drew the Goblin Boss's blows and was offered healing. The Paladin had Find Steed on his menu
+ twice (an action) and struck instead: lasting companions belong before the fight, so calling them goes with the rests.
+ Following out of combat is still unseen.
+
+ **Flanking (2027-01-01, tools 0.20.0, `party/flank.ts`, `flankSquare` and `walkToFlank` in `party/battle.ts`).** Read in
+ Midi QoL 14.7.5: with `midiFlankedNoConga` the *target* gets the status `flanked` when two creatures of another
+ disposition touch it and the line between two of their squares' middles crosses opposite sides; not those at 0 hit
+ points, incapacitated, or flanked themselves. Midi counts a Spiritual Weapon as a flanker; we do not look for a square
+ on its account. The square is taken when movement allows and the way leaves nobody's reach; whoever means to move on
+ after its action takes it only when it is no further than walking up. Probe (`build-turn-probe.mjs … flank`): Fighter,
+ Rogue and Worg each went to the far side and rolled `2d20adv`; a Fighter alone rolled 1d20. In the probe the Rogue's
+ blow at a Goblin Boss hung for 40 s both times (Redirect Attack, declined there by closing its dialog), and Midi asked
+ "Reaction Used" once in two runs; neither has been seen live, where the bot answers.
+
 6. **Rejected, measured, and not to be proposed again.**
    - **A runtime rules compiler** (a frontier model reads each creature's sheet prose at scene
      load and emits machine-readable descriptors that deterministic code executes). Built and
